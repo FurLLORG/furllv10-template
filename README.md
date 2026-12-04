@@ -6,7 +6,7 @@ FurLLV10，魔方业务系统V10的React前台模板，包含官网与会员中�
 
 ## 前置插件
 
-必须安装`furllv10-home-plugin`：
+必须安装 [`furllv10-home-plugin`](https://github.com/FurLLORG/furllv10-home-plugin)：
 
 ```
 public/plugins/addon/furll_home/
@@ -46,15 +46,15 @@ node deploy.mjs
 
 ## 配置
 
-| 变量 | 说明 |
-| --- | --- |
-| `VITE_API_PROXY_TARGET` | 开发代理目标 |
-| `VITE_APP_SITE_NAME` | 站点名兜底 |
-| `VITE_APP_TITLE` | 浏览器标题 |
-| `VITE_APP_DESCRIPTION` | SEO描述 |
-| `VITE_APP_KEYWORDS` | SEO关键词 |
-| `VITE_TOAST_POSITION` | 提示位置 |
-| `VITE_FORCE_OFFICIAL_GOODS` | 强制官方商品选配，默认1 |
+| 变量                            | 说明           |
+| ----------------------------- | ------------ |
+| `VITE_API_PROXY_TARGET`       | 开发代理目标       |
+| `VITE_APP_SITE_NAME`          | 站点名兜底        |
+| `VITE_APP_TITLE`              | 浏览器标题        |
+| `VITE_APP_DESCRIPTION`        | SEO描述        |
+| `VITE_APP_KEYWORDS`           | SEO关键词       |
+| `VITE_TOAST_POSITION`         | 提示位置         |
+| `VITE_FORCE_OFFICIAL_GOODS`   | 强制官方商品选配，默认1 |
 | `VITE_FORCE_OFFICIAL_CONSOLE` | 强制官方产品管理，默认1 |
 
 ## 部署
