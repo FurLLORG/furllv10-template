@@ -4,6 +4,9 @@ FurLLV10，魔方业务系统V10的React前台模板，包含官网与会员中�
 
 基于satnaing/shadcn-admin二次开发，技术栈为Vite、React 19、TypeScript、Tailwind CSS v4、shadcn/ui、TanStack Router/Query/Table、Zustand与axios。
 
+> [!WARNING]
+> **已知问题**：产品选配和管理页面可能有问题。
+
 ## 前置插件
 
 必须安装 [`furllv10-home-plugin`](https://github.com/FurLLORG/furllv10-home-plugin)：
