@@ -11,22 +11,18 @@ node_modules
 dist
 dist-ssr
 
-# 发行包由用户自行构建，禁止打包/提交源码 zip（版权风险）
 release.zip
 *.zip
 
-# 构建产物（release.sh 输出到 public/，不提交，用户自行打包）
 /public/
 *.local
 
 .env
 
-# CI / tooling / docs（暂不纳入公开仓库）
 /.github/
 /.tanstack/
 /docs/
 
-# Editor directories and files
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
@@ -38,12 +34,11 @@ release.zip
 *.sln
 *.sw?
 
-# Test coverage
 /coverage
 
-# Vitest artifacts (browser screenshots/attachments)
 **/__screenshots__/
 .vitest-attachments/
 
-# 魔方系统源码（第三方商业软件，不进开源仓库）
-/10.7.2/
+# 魔方系统源码
+/10.7.4/
+
