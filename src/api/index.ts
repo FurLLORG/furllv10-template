@@ -859,6 +859,8 @@ export async function fetchProductDetail(
 export interface ProductConfigOptionData {
   product_name: string
   content: string
+  /** 模块路由名（如 mf_finance / remf_finance / idcsmart_common / reidcsmart_common） */
+  module?: string
 }
 
 /**
@@ -1184,6 +1186,163 @@ export async function fetchRemfCascader(
   return data
 }
 
+// ---------- 独立资源（idcsmart_common）配置页原生渲染 ----------
+
+/** idcsmart_common API 命名空间：server 自营 / reserver 代理 */
+export type CommonModuleNamespace = 'idcsmart_common' | 'reidcsmart_common'
+
+/** 配置项类型（官方 common_product.js 的字符串 option_type） */
+export type CommonOptionType =
+  | 'os'
+  | 'select'
+  | 'multi_select'
+  | 'yes_no'
+  | 'quantity'
+  | 'quantity_range'
+  | 'radio'
+  | 'area'
+  | 'cascade'
+
+/** 镜像版本（option_type=os 的 version 列表项） */
+export interface CommonOsVersion {
+  id: number
+  option_name: string
+}
+
+/** 配置子项 */
+export interface CommonConfigSub {
+  id: number
+  option_name: string
+  /** option_type=os 的系统分组名 */
+  os?: string
+  /** option_type=os 的版本列表 */
+  version?: CommonOsVersion[]
+  /** 数量类子项区间 */
+  qty_min?: number
+  qty_max?: number
+  /** option_type=area 的国家代码（图片 /upload/common/country/{country}.png） */
+  country?: string
+  [key: string]: unknown
+}
+
+/** 级联节点价格区间 */
+export interface CommonCascadePriceRange {
+  qty_min: number
+  qty_max: number
+}
+
+/** 级联树节点（option_type=cascade） */
+export interface CommonCascadeNode {
+  item_id: number
+  item_name: string
+  /** 1=叶子节点 */
+  is_leaf: number
+  /** fixed=固定价（数量固定 1），其余按 price 区间计价 */
+  fee_type?: string
+  price?: CommonCascadePriceRange[]
+  children?: CommonCascadeNode[]
+}
+
+/** 配置项 */
+export interface CommonConfigOption {
+  id: number
+  option_name: string
+  option_type: CommonOptionType | string
+  subs: CommonConfigSub[]
+  qty_min?: number
+  qty_max?: number
+  qty_change?: number
+  unit?: string
+  description?: string
+  is_show?: number
+  /** option_type=cascade 的级联树 */
+  tree?: CommonCascadeNode[]
+  /** option_type=cascade 的层级名 */
+  cascade_group?: Array<{ group_name?: string }>
+  /** option_type=quantity_range 的可选数量（运行时派生） */
+  rangeOption?: number[]
+}
+
+/** 高级规则条件/结果取值 */
+export interface CommonAdvancedRuleValue {
+  configoption_sub_id?: number | string
+  qty_min?: number | string | null
+  qty_max?: number | string | null
+}
+
+/** 高级规则项（role=condition 条件 / role=result 结果） */
+export interface CommonAdvancedRuleTerm {
+  role: 'condition' | 'result' | string
+  configoption_id: number
+  operator?: 'in' | 'not_in' | string
+  values?: CommonAdvancedRuleValue[]
+}
+
+/** 高级规则（官方 advanced_config_rules.js） */
+export interface CommonAdvancedRule {
+  enabled?: number | string | boolean
+  combine_mode?: 'all' | 'any' | 'and' | 'or' | string
+  terms?: CommonAdvancedRuleTerm[]
+}
+
+/** 周期项 */
+export interface CommonCycleItem {
+  id: number | string
+  name: string
+  amount?: string | number
+  cycle_amount?: string | number
+  is_default?: number
+}
+
+/** 商品基础信息（common_product） */
+export interface CommonProductBasic {
+  pay_type?: 'onetime' | 'free' | 'recurring_prepayment' | 'recurring_postpaid' | string
+  allow_qty?: number
+  order_page_description?: string
+  [key: string]: unknown
+}
+
+/** 商品配置页初始化数据（官方 GET /console/v1/{ns}/product/:id/configoption） */
+export interface CommonConfigOptionData {
+  common_product: CommonProductBasic
+  configoptions: CommonConfigOption[]
+  advanced_rules: CommonAdvancedRule[]
+  custom_cycles: CommonCycleItem[]
+  cycles: { onetime?: string }
+}
+
+/** 配置变更后重算周期（官方 POST /console/v1/{ns}/product/:id/configoption/calculate） */
+export interface CommonConfigCalculateData {
+  custom_cycles: CommonCycleItem[]
+  cycles: { onetime?: string }
+}
+
+/** 配置页初始化（官方 getCommonDetail） */
+export async function fetchCommonConfigOption(
+  id: number,
+  namespace: CommonModuleNamespace
+): Promise<ApiResponse<CommonConfigOptionData>> {
+  const { data } = await api.get(`/${namespace}/product/${id}/configoption`)
+  return data
+}
+
+/** 配置变更后重算周期（官方 calculate） */
+export async function fetchCommonConfigCalculate(
+  id: number,
+  namespace: CommonModuleNamespace,
+  params: {
+    id?: number
+    config_options?: Record<string, unknown>
+    qty?: number
+  }
+): Promise<ApiResponse<CommonConfigCalculateData>> {
+  const { data } = await api.post(
+    `/${namespace}/product/${id}/configoption/calculate`,
+    params
+  )
+  return data
+}
+
 export interface AddCartParams {
   product_id: number
   config_options: {
@@ -1191,6 +1350,8 @@ export interface AddCartParams {
     cycle: string
     host?: string
     password?: string
+    /** idcsmart_common 级联配置项结果（官方 cascade_configoption） */
+    cascade_configoption?: Record<string, unknown>
   }
   qty: number
   customfield: Record<string, unknown>

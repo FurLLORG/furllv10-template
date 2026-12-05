@@ -36,16 +36,16 @@ interface LegacyGoodsProps {
 }
 
 /**
- * 未适配商品配置页的官方兼容渲染：iframe 真实跳转静态壳页 legacy-goods.html?id=<productId>。
+ * 未适配商品配置页的官方兼容渲染：iframe 跳转插件 /console/v1/furll_home/default-cart-goods，
+ * 由插件在服务端渲染官方 goods_iframe.php（强制 pc/default 主题）。
  *
- * 壳页复刻官方 goods.php，官方 goods.js 在 iframe 内自行拉取 /product/:id/config_option
- * 并 jQuery 注入模块选配 HTML（模块自带 Vue2 脚本在独立 document 渲染）。官方模块自带的
- * 购买/加购按钮被壳 CSS 隐藏，动作由父页面 React 按钮触发：postMessage {type:"iframeBuy"}
- * → 模块校验并回传 {type:"iframeBuy", params, price}（见 LegacyGoodsHandle.submit）。
+ * 官方 goods.js 在 iframe 内自行拉取 /product/:id/config_option 并 jQuery 注入模块选配 HTML
+ * （模块自带 Vue2 脚本在独立 document 渲染）。官方模块自带的购买/加购按钮由官方壳的
+ * .ifram-hiden 隐藏，动作由父页面 React 按钮触发：postMessage {type:"iframeBuy"}
+ * → 模块校验配置并回传 {type:"iframeBuy", params, price}（见 LegacyGoodsHandle.submit）。
  *
  * 顶栏/侧边栏/切换商品由 FurLLV10 React 布局提供，本组件只占主内容区。
- * 运行时配置（addons/system_version/theme_color/__LANG_CONFIG__/commonData）在跳转前写入
- * 同源 sessionStorage，由 legacy-goods.html 读取（common_set_before 由壳页写入 localStorage）。
+ * commonData 在跳转前写入同源 localStorage.common_set_before（goods.js 与模块 js 读取）。
  */
 export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
   function LegacyGoods(

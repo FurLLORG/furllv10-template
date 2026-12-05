@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { getErrorMessage } from '@/lib/api'
+import { detectCommonModule } from '@/lib/common-module'
 import { detectRemfModule } from '@/lib/remf-module'
 import { useAuthStore } from '@/stores/auth-store'
 import { cn } from '@/lib/utils'
@@ -43,6 +44,7 @@ import {
 } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MfFinanceConfigPage } from '@/features/cart/config-page'
+import { CommonConfigPage } from '@/features/cart/common-config-page'
 import {
   LegacyGoods,
   type LegacyGoodsHandle,
@@ -95,9 +97,13 @@ export function GoodsPage() {
   const productName = contentQuery.data?.data.product_name
 
   // 模块检测：后端返回的配置页 HTML 引用 remf 系列模块模板（mf_finance / mf_finance_common /
-  // mf_finance_dcim）→ 原生 React 渲染；其余模块（mf_cloud/mf_dcim/idcsmart_common/第三方）
-  // 走官方 pc/default 壳 iframe 渲染选配表单，动作按钮由本页 React 提供
+  // mf_finance_dcim）→ 原生 React 渲染；idcsmart_common（独立资源）→ 原生 React 渲染；
+  // 其余模块（mf_cloud/mf_dcim/第三方）走官方 pc/default 壳 iframe 渲染选配表单，
+  // 动作按钮由本页 React 提供
   const remfModule = content ? detectRemfModule(content) : null
+  const commonModule = content
+    ? detectCommonModule(content, contentQuery.data?.data.module)
+    : null
 
   // 切换商品数据（官方 goods.js getGoodDetail → getProductGroup_second → getProductGoodList）
   const detailQuery = useQuery({
@@ -277,7 +283,10 @@ export function GoodsPage() {
   // 内部滚动、页面右侧不出现上下滚动条
   const legacyMode =
     (FORCE_OFFICIAL_GOODS && id > 0) ||
-    (remfModule === null && id > 0 && content != null)
+    (remfModule === null &&
+      commonModule === null &&
+      id > 0 &&
+      content != null)
 
   // 未适配模块（或强制官方模式）的官方选配表单块：iframe 壳渲染官方配置，
   // React 提供动作栏（经 iframeBuy 协议收集最终配置）与加购成功弹窗。
@@ -482,6 +491,14 @@ export function GoodsPage() {
           commonData={commonData}
           change={change}
           module={remfModule}
+        />
+      ) : commonModule && id > 0 ? (
+        <CommonConfigPage
+          key={id}
+          id={id}
+          commonData={commonData}
+          change={change}
+          module={commonModule}
         />
       ) : (
         <>
