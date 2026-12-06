@@ -28,6 +28,7 @@ import {
   type AuthCommonConfig,
 } from '../../auth-common'
 import { CaptchaDialog } from '../../components/captcha-dialog'
+import { EmailPhoneSwitch } from '../../components/email-phone-switch'
 import { PhoneCodeInput } from '../../components/phone-code-input'
 
 const EMAIL_RE =
@@ -318,22 +319,13 @@ export function ForgetPasswordForm({
     <div className='grid gap-4'>
       <div className='grid gap-3'>
         {/* 账号类型切换（官方 login-top） */}
-        <div className='flex border-b text-sm'>
-          <button
-            type='button'
-            className={`border-b-2 px-4 py-2 ${isEmailOrPhone ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground'}`}
-            onClick={() => changeType(true)}
-          >
-            {t('login_email', '邮箱')}
-          </button>
-          <button
-            type='button'
-            className={`border-b-2 px-4 py-2 ${!isEmailOrPhone ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground'}`}
-            onClick={() => changeType(false)}
-          >
-            {t('login_phone', '手机号')}
-          </button>
-        </div>
+        <EmailPhoneSwitch
+          isEmail={isEmailOrPhone}
+          emailLabel={t('login_email', '邮箱')}
+          phoneLabel={t('login_phone', '手机号')}
+          onChange={changeType}
+          label='账号类型'
+        />
 
         {isEmailOrPhone ? (
           <Input

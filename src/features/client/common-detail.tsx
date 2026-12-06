@@ -669,7 +669,7 @@ export function CommonDetailPage({
             onValueChange={setActiveTab}
             className='mt-14 gap-3'
           >
-            <TabsList className='h-auto flex-wrap'>
+            <TabsList>
               <TabsTrigger value='info'>
                 {t('common_cloud_text227', '基础信息')}
               </TabsTrigger>

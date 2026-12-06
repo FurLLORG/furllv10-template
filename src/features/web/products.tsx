@@ -6,14 +6,13 @@ import {
   fetchProductList,
   type ProductListItem,
 } from '@/api'
-import { ArrowRight } from 'lucide-react'
 import { sanitizeHtml } from '@/lib/sanitize-html'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PRODUCT_TABS } from './data'
 import { AnimatedContent } from './reactbits/animated-content'
-import { SpotlightCard } from './reactbits/spotlight-card'
+import { PixelCard } from './reactbits/pixel-card'
 
 export function SectionHead({
   title,
@@ -58,13 +57,21 @@ function ProductCard({
   href: string
 }) {
   return (
-    <SpotlightCard
-      spotlightColor='#0e52ff'
-      intensity={0.22}
-      spotlightSize={260}
-      className='group flex h-full flex-col justify-between rounded-2xl p-7 transition-transform duration-200 hover:-translate-y-1'
+    <PixelCard
+      variant='default'
+      theme='light'
+      radius={16}
+      opacity={0.35}
+      fade={0.7}
+      trigger='hover'
+      clickPulse={false}
+      intro={false}
+      className='group h-full w-full transition-transform duration-200 hover:-translate-y-1'
     >
-      <a href={href} className='flex h-full flex-col justify-between'>
+      <a
+        href={href}
+        className='flex h-full w-full flex-col justify-between p-7'
+      >
         <div>
           <div className='flex items-start justify-between gap-3'>
             <h3 className='text-base font-medium text-[#1a1a1a] transition-colors group-hover:text-[#0e52ff]'>
@@ -89,10 +96,9 @@ function ProductCard({
         </div>
         <span className='mt-5 inline-flex items-center gap-1 text-sm font-medium text-[#0e52ff] transition-transform group-hover:translate-x-1'>
           了解详情
-          <ArrowRight className='size-3.5' />
         </span>
       </a>
-    </SpotlightCard>
+    </PixelCard>
   )
 }
 
@@ -131,13 +137,9 @@ function ApiProducts({ groups }: { groups: { id: number; name: string }[] }) {
 
   return (
     <Tabs value={active} onValueChange={setActive} className='mt-10'>
-      <TabsList className='h-auto flex-wrap bg-transparent px-1 max-md:bg-muted max-md:p-1'>
+      <TabsList>
         {groups.map((g) => (
-          <TabsTrigger
-            key={g.id}
-            value={String(g.id)}
-            className='px-6 max-md:px-3.5'
-          >
+          <TabsTrigger key={g.id} value={String(g.id)}>
             {g.name}
           </TabsTrigger>
         ))}
@@ -208,13 +210,9 @@ export function Products() {
           <ApiProducts groups={secondGroups} />
         ) : (
           <Tabs defaultValue='hot' className='mt-10'>
-            <TabsList className='h-auto flex-wrap bg-transparent px-1 max-md:bg-muted max-md:p-1'>
+            <TabsList>
               {PRODUCT_TABS.map((t) => (
-                <TabsTrigger
-                  key={t.key}
-                  value={t.key}
-                  className='px-6 max-md:px-3.5'
-                >
+                <TabsTrigger key={t.key} value={t.key}>
                   {t.label}
                 </TabsTrigger>
               ))}

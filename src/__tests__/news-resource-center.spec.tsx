@@ -155,14 +155,14 @@ describe('新闻插件资源中心页面渲染', () => {
     })
 
     // 当前激活 tab 为新闻中心（header 公告同源，tab 按钮文案可能重复，取第一个）
-    const helpTab = screen.getAllByRole('button', { name: '帮助中心' })[0]
-    const newsTab = screen.getAllByRole('button', { name: '新闻中心' })[0]
+    const helpTab = screen.getAllByRole('tab', { name: '帮助中心' })[0]
+    const newsTab = screen.getAllByRole('tab', { name: '新闻中心' })[0]
     expect(helpTab).toBeTruthy()
     expect(newsTab).toBeTruthy()
 
-    // 切换前：新闻中心为选中态（text-primary），帮助中心为未选中（text-[#303133]）
-    expect(newsTab.className).toContain('text-primary')
-    expect(helpTab.className).toContain('text-[#303133]')
+    // 切换前：新闻中心为选中态，帮助中心未选中（aria-selected 由分段控件维护）
+    expect(newsTab.getAttribute('aria-selected')).toBe('true')
+    expect(helpTab.getAttribute('aria-selected')).toBe('false')
 
     helpTab.dispatchEvent(
       new MouseEvent('click', { bubbles: true, cancelable: true })
@@ -173,10 +173,10 @@ describe('新闻插件资源中心页面渲染', () => {
       expect(window.location.pathname).toContain('/plugin/26/source.htm')
     })
 
-    // 选中高亮切换到帮助中心（text-primary），新闻中心失选（text-[#303133]）
+    // 选中高亮切换到帮助中心，新闻中心失选
     await waitFor(() => {
-      expect(helpTab.className).toContain('text-primary')
-      expect(newsTab.className).toContain('text-[#303133]')
+      expect(helpTab.getAttribute('aria-selected')).toBe('true')
+      expect(newsTab.getAttribute('aria-selected')).toBe('false')
     })
   })
 })

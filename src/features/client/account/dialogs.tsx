@@ -15,7 +15,6 @@ import {
 } from '@/api'
 import { getErrorMessage } from '@/lib/api'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { cn } from '@/lib/utils'
 import { CountdownButton } from '@/components/countdown-button'
 import { Button } from '@/components/ui/button'
 import {
@@ -35,6 +34,7 @@ import {
 } from '@/components/ui/select'
 import { PasswordInput } from '@/components/password-input'
 import { useAuthStore } from '@/stores/auth-store'
+import { EmailPhoneSwitch } from '@/features/auth/components/email-phone-switch'
 import type {
   EmailEditState,
   PhoneEditState,
@@ -435,34 +435,16 @@ export function CodeResetPasswordDialog({
         </>
       }
     >
-      <div className='flex gap-6 text-sm'>
-        <button
-          type='button'
-          className={cn(
-            'pb-2',
-            isEmail ? 'border-b-2 border-primary font-medium text-primary' : 'text-muted-foreground'
-          )}
-          onClick={() => {
-            setIsEmail(true)
-            setCode('')
-          }}
-        >
-          {t('account_label14', '电子邮件')}
-        </button>
-        <button
-          type='button'
-          className={cn(
-            'pb-2',
-            !isEmail ? 'border-b-2 border-primary font-medium text-primary' : 'text-muted-foreground'
-          )}
-          onClick={() => {
-            setIsEmail(false)
-            setCode('')
-          }}
-        >
-          {t('account_label15', '手机号码')}
-        </button>
-      </div>
+      <EmailPhoneSwitch
+        isEmail={isEmail}
+        emailLabel={t('account_label14', '电子邮件')}
+        phoneLabel={t('account_label15', '手机号码')}
+        onChange={(next) => {
+          setIsEmail(next)
+          setCode('')
+        }}
+        label='验证方式'
+      />
 
       <div className='space-y-2'>
         <Label>{isEmail ? t('account_label7', '邮箱') : t('account_label6', '手机')}</Label>

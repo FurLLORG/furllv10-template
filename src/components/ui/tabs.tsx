@@ -1,129 +1,157 @@
 import * as React from 'react'
-import * as TabsPrimitive from '@radix-ui/react-tabs'
 import { cn } from '@/lib/utils'
+import { RubberSegment } from '@/components/ui/rubber-segment'
+
+interface TabsContextValue {
+  value: string | undefined
+  setValue: (value: string) => void
+}
+
+const TabsContext = React.createContext<TabsContextValue | null>(null)
+
+function useTabsContext() {
+  const context = React.useContext(TabsContext)
+  if (!context) throw new Error('Tabs 子组件必须在 <Tabs> 内使用')
+  return context
+}
+
+interface TabsProps extends Omit<
+  React.ComponentProps<'div'>,
+  'defaultValue' | 'onChange'
+> {
+  value?: string
+  defaultValue?: string
+  onValueChange?: (value: string) => void
+}
 
 function Tabs({
+  value,
+  defaultValue,
+  onValueChange,
   className,
+  children,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Root>) {
-  return (
-    <TabsPrimitive.Root
-      data-slot='tabs'
-      className={cn('flex flex-col gap-2', className)}
-      {...props}
-    />
+}: TabsProps) {
+  const [inner, setInner] = React.useState<string | undefined>(defaultValue)
+  const current = value !== undefined ? value : inner
+
+  const setValue = React.useCallback(
+    (next: string) => {
+      if (value === undefined) setInner(next)
+      onValueChange?.(next)
+    },
+    [value, onValueChange]
   )
+
+  return (
+    <TabsContext.Provider value={{ value: current, setValue }}>
+      <div
+        data-slot='tabs'
+        className={cn('flex flex-col gap-2', className)}
+        {...props}
+      >
+        {children}
+      </div>
+    </TabsContext.Provider>
+  )
+}
+
+interface TabsTriggerProps {
+  value: string
+  children?: React.ReactNode
+  onClick?: () => void
+  disabled?: boolean
+  className?: string
+}
+
+type TabsTriggerElement = React.ReactElement<TabsTriggerProps>
+
+/**
+ * TabsTrigger 只作为 TabsList 的配置项存在：值与标签会被抽出来交给 RubberSegment
+ * 渲染，自身不产出 DOM（旧 Radix 的 role/键盘/滑块逻辑由 RubberSegment 接管）。
+ */
+function TabsTrigger(_props: TabsTriggerProps) {
+  return null
+}
+
+const isTriggerElement = (node: React.ReactNode): node is TabsTriggerElement =>
+  React.isValidElement(node) && node.type === TabsTrigger
+
+interface TabsListProps extends Omit<React.ComponentProps<'div'>, 'children'> {
+  children?: React.ReactNode
+  /** 撑满容器并平均分配每个槽位（旧 TabsList 的 w-full + flex-1 效果） */
+  stretch?: boolean
 }
 
 function TabsList({
   className,
+  children,
+  stretch = false,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List>) {
-  const listRef = React.useRef<HTMLDivElement>(null)
-  const [slider, setSlider] = React.useState({
-    left: 0,
-    top: 0,
-    width: 0,
-    height: 0,
-  })
+}: TabsListProps) {
+  const { value, setValue } = useTabsContext()
+  const triggers = React.Children.toArray(children).filter(isTriggerElement)
+  const items = triggers.map((trigger) => ({
+    value: trigger.props.value,
+    label: trigger.props.children,
+  }))
+  const active =
+    value !== undefined && items.some((item) => item.value === value)
+      ? value
+      : undefined
 
-  // 滑块定位到当前激活的 trigger（Linear 风格：left/top/width/height 过渡实现滑动）。
-  // 用 getBoundingClientRect 相对 list 计算，兼容 flex-wrap 换行（第二排 trigger 的 top 不再固定为 3）
-  const updateSlider = React.useCallback(() => {
-    const list = listRef.current
-    if (!list) return
-    const active = list.querySelector<HTMLElement>(
-      '[data-slot="tabs-trigger"][data-state="active"]'
-    )
-    if (!active) return
-    const listRect = list.getBoundingClientRect()
-    const rect = active.getBoundingClientRect()
-    setSlider({
-      left: rect.left - listRect.left,
-      top: rect.top - listRect.top,
-      width: rect.width,
-      height: rect.height - 6,
-    })
-  }, [])
+  const handleChange = (next: string, index: number) => {
+    setValue(next)
+    // 兼容旧用法：TabsTrigger 上的 onClick（例如打开某个区域链接）继续生效
+    triggers[index]?.props.onClick?.()
+  }
 
-  React.useEffect(() => {
-    const list = listRef.current
-    if (!list) return
-    updateSlider()
-    // Radix 通过 data-state 标记激活项，监听其切换以重算滑块位置
-    const observer = new MutationObserver(updateSlider)
-    observer.observe(list, {
-      attributes: true,
-      subtree: true,
-      attributeFilter: ['data-state'],
-    })
-    // 容器尺寸变化（窗口缩放/字体加载）时重算；jsdom 无 ResizeObserver，需防御
-    let resizeObserver: ResizeObserver | undefined
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(updateSlider)
-      resizeObserver.observe(list)
-    }
-    return () => {
-      observer.disconnect()
-      resizeObserver?.disconnect()
-    }
-  }, [updateSlider])
+  if (items.length === 0) return null
 
   return (
-    <TabsPrimitive.List
-      ref={listRef}
+    <div
       data-slot='tabs-list'
       className={cn(
-        'relative inline-flex h-9 w-fit items-center justify-center rounded-lg bg-muted p-0.75 text-muted-foreground',
+        '-my-1 no-scrollbar flex max-w-full overflow-x-auto px-1 py-1',
         className
       )}
       {...props}
     >
-      {/* 激活滑块：先定位完成再显示，避免首帧从 0 滑动 */}
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute z-0 rounded-md border border-transparent bg-background shadow-sm transition-[left,top,width,height,opacity] duration-300 ease-out dark:border-input dark:bg-input/30',
-          slider.width > 0 && slider.height > 0 ? 'opacity-100' : 'opacity-0'
-        )}
-        style={{
-          left: slider.left,
-          top: slider.top,
-          width: slider.width,
-          height: slider.height,
-        }}
+      <RubberSegment
+        items={items}
+        value={active}
+        defaultValue={items[0]?.value}
+        onChange={handleChange}
+        equalSlots={stretch}
+        className={stretch ? 'w-full' : 'w-max'}
+        aria-label='选项卡'
       />
-      {props.children}
-    </TabsPrimitive.List>
+    </div>
   )
 }
 
-function TabsTrigger({
-  className,
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
-  return (
-    <TabsPrimitive.Trigger
-      data-slot='tabs-trigger'
-      className={cn(
-        "relative z-10 inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground transition-[color,box-shadow] duration-200 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 dark:text-muted-foreground data-[state=active]:text-foreground dark:data-[state=active]:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
-      {...props}
-    />
-  )
+interface TabsContentProps extends React.ComponentProps<'div'> {
+  value: string
 }
 
 function TabsContent({
+  value,
   className,
+  children,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Content>) {
+}: TabsContentProps) {
+  const context = useTabsContext()
+  if (context.value !== value) return null
+
   return (
-    <TabsPrimitive.Content
+    <div
       data-slot='tabs-content'
+      role='tabpanel'
       className={cn('flex-1 outline-none', className)}
       {...props}
-    />
+    >
+      {children}
+    </div>
   )
 }
 

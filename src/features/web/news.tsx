@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchAnnouncement, fetchNews, type NewsItem } from '@/api'
 import { ArrowRight } from 'lucide-react'
+import { RubberSegment } from '@/components/ui/rubber-segment'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SAMPLE_NEWS } from './data'
 import { AnimatedContent } from './reactbits/animated-content'
@@ -124,22 +125,13 @@ export function NewsSection() {
 
             <div className='overflow-hidden rounded-2xl bg-white shadow-[0_2px_10px_rgba(64,66,67,0.16)]'>
               <div className='flex items-center justify-between border-b border-[#f0f0f0] px-6 py-4'>
-                <div className='flex items-center gap-1 rounded-md bg-[#f0f3f8] p-1'>
-                  {tabs.map((t) => (
-                    <button
-                      key={t.key}
-                      type='button'
-                      onClick={() => setTabKey(t.key)}
-                      className={`rounded-md px-4 py-1.5 text-sm transition-colors ${
-                        tabKey === t.key
-                          ? 'bg-white font-medium text-[#0e52ff] shadow-sm'
-                          : 'text-[#6b7688] hover:text-[#0e52ff]'
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
+                <RubberSegment
+                  items={tabs.map((t) => ({ value: t.key, label: t.label }))}
+                  value={tabKey}
+                  onChange={(next) => setTabKey(next as 'announce' | 'news')}
+                  size='sm'
+                  aria-label='资讯类型'
+                />
                 <a
                   href='/source.htm'
                   className='inline-flex items-center gap-1 text-sm text-[#0e52ff] transition-colors hover:text-[#0080ff]'

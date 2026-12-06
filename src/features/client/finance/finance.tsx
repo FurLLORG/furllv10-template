@@ -323,7 +323,7 @@ export function FinancePage() {
           }}
         >
           <div className='overflow-x-auto pb-1'>
-            <TabsList className='w-full justify-start'>
+            <TabsList stretch>
               <TabsTrigger value='order'>
                 {t('finance_tab1', '订单记录')}
               </TabsTrigger>

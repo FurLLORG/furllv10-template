@@ -135,6 +135,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { RubberSegment } from '@/components/ui/rubber-segment'
 import { Switch } from '@/components/ui/switch'
 import {
   Table,
@@ -1531,7 +1532,7 @@ export function CloudDetailPage({
             onValueChange={setActiveTab}
             className='mt-14 gap-3'
           >
-            <TabsList className='h-auto flex-wrap'>
+            <TabsList>
               {hasTab('monitor') && (
                 <TabsTrigger value='monitor'>
                   {t('common_cloud_tab1')}
@@ -4497,32 +4498,17 @@ function UpgradeDialog({
         </DialogHeader>
 
         {showProUpdate && showOptionUpdate && (
-          <div className='flex gap-1 rounded-lg bg-muted p-1'>
-            <button
-              type='button'
-              onClick={() => setTab('product')}
-              className={cn(
-                'flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                tab === 'product'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {t('common_cloud_text230')}
-            </button>
-            <button
-              type='button'
-              onClick={() => setTab('config')}
-              className={cn(
-                'flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                tab === 'config'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {t('common_cloud_text231')}
-            </button>
-          </div>
+          <RubberSegment
+            items={[
+              { value: 'product', label: t('common_cloud_text230') },
+              { value: 'config', label: t('common_cloud_text231') },
+            ]}
+            value={tab}
+            onChange={(next) => setTab(next as 'product' | 'config')}
+            stretch={0}
+            className='w-full'
+            aria-label='升级方式'
+          />
         )}
 
         {tab === 'product' && (

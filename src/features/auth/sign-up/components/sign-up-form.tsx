@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { PhoneCodeInput } from '../../components/phone-code-input'
+import { EmailPhoneSwitch } from '../../components/email-phone-switch'
 import { CaptchaDialog } from '../../components/captcha-dialog'
 import {
   asBool,
@@ -385,26 +386,15 @@ export function SignUpForm({ common, countryList }: SignUpFormProps) {
       <div className='grid gap-3'>
         {/* 注册方式切换 */}
         {(emailTabShow || phoneTabShow) && (
-          <div className='flex border-b text-sm'>
-            {emailTabShow && (
-              <button
-                type='button'
-                className={`border-b-2 px-4 py-2 ${isEmailOrPhone ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground'}`}
-                onClick={() => changeType(true)}
-              >
-                {t('login_email', '邮箱')}
-              </button>
-            )}
-            {phoneTabShow && (
-              <button
-                type='button'
-                className={`border-b-2 px-4 py-2 ${!isEmailOrPhone ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground'}`}
-                onClick={() => changeType(false)}
-              >
-                {t('login_phone', '手机号')}
-              </button>
-            )}
-          </div>
+          <EmailPhoneSwitch
+            isEmail={isEmailOrPhone}
+            emailLabel={t('login_email', '邮箱')}
+            phoneLabel={t('login_phone', '手机号')}
+            showEmail={emailTabShow}
+            showPhone={phoneTabShow}
+            onChange={changeType}
+            label='注册方式'
+          />
         )}
 
         {isEmailOrPhone ? (
