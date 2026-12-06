@@ -14,6 +14,16 @@ import tailwindcss from '@tailwindcss/vite'
 
 import { playwright } from '@vitest/browser-playwright'
 
+// /cart 整段被代理到系统，直连这些 SPA 页面会拿到远程官方 PHP 页面从而完全绕过 React；
+// 开发环境必须由 Vite index.html 承载（对应 deploy.mjs 的 CART_PAGES）。
+// 注意 goods_iframe.htm 不在名单内：它是 React 壳 iframe 内嵌的官方页面，必须继续走代理。
+const SPA_CART_PAGES = new Set([
+  '/cart/goodsList.htm',
+  '/cart/goods.htm',
+  '/cart/shoppingCar.htm',
+  '/cart/settlement.htm',
+])
+
 // dev 兼容：经由 proxy 拉到远程 php 壳（ViewCartController/ViewClientController 输出）引用的
 // 是构建产物 /web/FurLLV10/assets/index.js|css（见 scripts/shells/）。dev 无该产物，且 /web
 // 不在 proxy 也不在 publicDir → 直接访问 proxied 页面时 404/拿到 index.html 当模块加载失败。
@@ -26,12 +36,12 @@ function devShellAssets(): Plugin {
       server.middlewares.use(async (req, res, next) => {
         const url = (req.url ?? '').split('?')[0]
 
-        // /cart 被开发代理转发到系统时，直接访问 goods.htm 会拿到远程官方 goods.php，
+        // /cart 被开发代理转发到系统时，直接访问购物车页会拿到远程官方 PHP，
         // 从而完全绕过 React。开发环境中这些 SPA 页始终由 Vite index.html 承载；
         // 官方 default 内容只能出现在页面内部的 legacy iframe。
         if (
           req.method === 'GET' &&
-          (url === '/cart/goods.htm' || url === '/productdetail.htm')
+          (SPA_CART_PAGES.has(url) || url === '/productdetail.htm')
         ) {
           const indexPath = path.resolve(__dirname, 'index.html')
           const html = await fs.readFile(indexPath, 'utf-8')

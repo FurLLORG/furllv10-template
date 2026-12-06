@@ -3,12 +3,22 @@
    --------------------------------------------------------------------------
    本文件只被 legacy-goods.tsx 以 ?raw 读入并注入到官方 goods_iframe 文档，
    不会进入主应用构建产物（dist/assets/index.css 不含任何一条规则）。
+
+   桌面端（iframe 宽 > 750px）本文件不产生任何覆盖：官方 goods_iframe.css 原样生效
+   （html 锁 100px rem、文档滚动、f-order 固定在 iframe 底部），嵌入后的配置页与官方
+   独立页 /cart/goods_iframe.htm 逐像素一致，也就不存在「两套 CSS 互相打架」。
+   全部规则都包在下方 @media (max-width: 750px) 里，只在手机端生效 —— 官方把根字号
+   锁死 100px（官方后台 iframe 场景），手机端必须恢复 common.js 的 7.5 设计稿基准并
+   补齐移动端布局，否则模块的 @media(max-width:750px) 样式全部失效。
+
    为保证「里面的 CSS 和外面的互不干扰」，本文件所有选择器必须满足其一：
    1. 以 .goods 开头 —— 官方配置页专有容器（<div class="goods">），React 侧不存在；
    2. 以 html.furll-goods-shell 开头 —— legacy-goods.tsx 注入样式前在该 iframe 的
       <html> 上打的作用域标记，用于 document 根与 Element 挂到 body 上的弹层。
    新增规则请沿用以上前缀；legacy-goods.spec.tsx 有守卫用例校验该约定。
    ========================================================================== */
+
+@media (max-width: 750px) {
 
 /* 官方 goods_iframe.php 没有 el-main 滚动容器：iframe 内由 .config-box 负责滚动，
    整页不出现滚动条（外层 React 布局已固定 iframe 高度）。 */
@@ -49,18 +59,12 @@ html.furll-goods-shell body {
   min-height: 100%;
 }
 
-/* 官方 goods_iframe.css 把根字号锁死 100px（官方后台 iframe 场景）。前台 iframe 宽度随窗口
-   变化，这里恢复 common.js 的动态 rem 基准（桌面 19.2 / 手机 7.5 设计稿），否则手机端模块
-   @media(max-width:750px) 样式按 PC 基准计算而失效。本样式由 legacy-goods.tsx 注入 iframe
-   head，位于 goods_iframe.css 之后，同为 !important 时后加载者胜出。 */
+/* 官方 goods_iframe.css 把根字号锁死 100px（官方后台 iframe 场景），手机端必须恢复
+   common.js 的动态 rem 基准（7.5 设计稿），否则模块 @media(max-width:750px) 样式按 PC
+   基准计算而失效。本样式由 legacy-goods.tsx 注入 iframe head，位于 goods_iframe.css
+   之后，同为 !important 时后加载者胜出。桌面端不覆盖，官方 100px 基准原样生效。 */
 html.furll-goods-shell {
-  font-size: calc(100vw / 19.2) !important;
-}
-
-@media (max-width: 750px) {
-  html.furll-goods-shell {
-    font-size: calc(100vw / 7.5) !important;
-  }
+  font-size: calc(100vw / 7.5) !important;
 }
 
 .goods {
@@ -123,7 +127,9 @@ html.furll-goods-shell {
 
 .goods .template .common-box {
   box-sizing: border-box !important;
-  padding: 0 16px 136px !important;
+  /* 外层 React 内容区已贴齐外壳内容边缘（返回按钮/动作按钮同一条线），
+     这里不再叠一层左右内边距，否则配置内容会比外壳元素多缩进 16px。 */
+  padding: 0 0 136px !important;
   background: var(--furll-surface) !important;
 }
 
@@ -284,22 +290,24 @@ html.furll-goods-shell {
 
 .goods .template .mf-cloud .con {
   box-sizing: border-box !important;
-  /* 不再用 1280px 居中：iframe 已经是 React 内容区，居中会凭空多出左右空白 */
+  /* iframe 本身就是 React 内容区：左右边缘直接对齐外壳的返回按钮/动作按钮，
+     不叠加额外内边距；1280px 居中也会凭空多出左右空白。 */
   max-width: none !important;
   margin: 0 !important;
-  padding: 0 16px !important;
+  padding: 0 !important;
 }
 
 .goods .template .mf-cloud .top-tab > .el-tabs__header {
   box-sizing: border-box !important;
-  max-width: 1280px !important;
-  margin: 0 auto 22px !important;
-  padding: 0 28px !important;
+  /* 去掉 1280px 居中与 28px 内边距，让标签页文字与分区标题文字同一条左边界。 */
+  max-width: none !important;
+  margin: 0 0 22px !important;
+  padding: 0 !important;
 }
 
 .goods .template .mf-cloud .top-tab > .el-tabs__header .el-tabs__item {
   height: 44px !important;
-  padding: 0 20px !important;
+  padding: 0 16px !important;
   color: var(--furll-muted) !important;
   font-size: 14px !important;
   line-height: 44px !important;
@@ -338,7 +346,8 @@ html.furll-goods-shell {
 
 .goods .template .mf-cloud .el-form .el-form-item {
   margin-bottom: 22px !important;
-  padding-left: 0 !important;
+  /* 与分区标题、标签页文字统一到同一条 16px 竖线 */
+  padding-left: 16px !important;
 }
 
 .goods .template .mf-cloud .el-form .el-form-item__label {
@@ -379,7 +388,11 @@ html.furll-goods-shell {
 
 .goods .template .mf-cloud .cloud-box {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+  /* 官方套餐卡是 2.8rem 定宽左对齐；auto-fit + 1fr 会把单张卡拉满整行，右侧留下
+     大片空白，与官方 goods_iframe 不一致。iframe 的 rem 基准是 iframe 宽度/19.2，
+     窄窗口下 2.8rem 只有 140px 左右，故加 200px 下限避免卡内文字换行。 */
+  grid-template-columns: repeat(auto-fill, max(2.8rem, 200px)) !important;
+  justify-content: start !important;
   gap: 12px !important;
   margin: 0 !important;
 }
@@ -2343,8 +2356,10 @@ html.furll-goods-shell .free-content .c-item > .price {
 }
 
 /* 只有真正的双栏结构（含 .main-left）才走 flex 横排。单栏 .con 结构（如 mf_dcim 机型
-   配置页）如果也被设成 flex 容器，.con 会按内容宽度收缩，右侧留出大片空白。 */
-.goods .template .main-card {
+   配置页）如果也被设成 flex 容器，.con 会按内容宽度收缩，右侧留出大片空白。
+   必须限定为 .template 的直属子节点：官方 f-order 结算条的 .main-card 也在这个
+   .template 里，误命中会把官方 flex 横排打成 block，底栏就折成两行。 */
+.goods .template > .main-card {
   display: block !important;
   width: 100% !important;
   /* 原 max-width:1280px + margin:auto 会在宽屏下左右各留出空白 */
@@ -2352,19 +2367,29 @@ html.furll-goods-shell .free-content .c-item > .price {
   margin: 0 !important;
 }
 
-.goods .template .main-card:has(> .main-left) {
+.goods .template > .main-card:has(> .main-left) {
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
 }
 
-/* 单栏内容区：占满可用宽度并收紧官方 0.3rem 的左右内边距 */
+/* 单栏内容区：占满可用宽度，左右直接贴齐外壳内容边缘（外层 React 已提供间距） */
 .goods .template .main-card > .con {
   width: 100% !important;
   max-width: none !important;
   flex: 1 1 auto !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* 分区标题文字与表单标签、标签页文字统一到同一条竖线；蓝色竖条仍贴内容区左边缘。 */
+.goods .template .com-tit {
   padding-left: 16px !important;
-  padding-right: 16px !important;
+}
+
+/* 只作用于内容区直属表单项，避免影响 el-table 单元格内嵌的表单项。 */
+.goods .template .con > .el-form > .el-form-item {
+  padding-left: 16px !important;
 }
 
 .goods .template .main-left {
@@ -2393,35 +2418,6 @@ html.furll-goods-shell .free-content .c-item > .price {
 
 .goods .template .free-content.furll-click-popover:not(.furll-click-hidden) {
   display: flex !important;
-}
-
-/* 桌面端 iframe 高度由外层 flex 布局固定，超出的配置内容必须交给官方主内容区滚动。
-   官方 body 默认 overflow:hidden，若不覆盖，main-left 的长表单会被直接裁掉。 */
-@media (min-width: 751px) {
-  html.furll-goods-shell,
-  html.furll-goods-shell body,
-  .goods,
-  .goods > .el-container,
-  .goods > .el-container > .el-container,
-  .goods > .el-container > .el-container > .el-main {
-    min-height: 0 !important;
-  }
-
-  html.furll-goods-shell,
-  html.furll-goods-shell body {
-    height: 100% !important;
-  }
-
-  .goods > .el-container,
-  .goods > .el-container > .el-container,
-  .goods > .el-container > .el-container > .el-main {
-    height: 100% !important;
-  }
-
-  .goods > .el-container > .el-container > .el-main {
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-  }
 }
 
 @media (max-width: 750px) {
@@ -2539,3 +2535,5 @@ html.furll-goods-shell .free-content .c-item > .price {
     width: 100% !important;
   }
 }
+
+} /* @media (max-width: 750px) —— 桌面端不注入任何覆盖 */

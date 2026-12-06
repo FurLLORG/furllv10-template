@@ -31,6 +31,8 @@ const SHELL_ROOT_CLASS = 'furll-goods-shell'
  * 样式只写进 iframe 的 document（?raw 引入，不进主应用产物），且所有规则都以
  * `html.furll-goods-shell` 或官方容器 `.goods` 开头，因此不会与 React 外壳的
  * Tailwind/主题样式互相干扰；即使该文件将来被误引入主应用也不会命中任何元素。
+ * 样式表整体包在 `@media (max-width: 750px)` 里：桌面端一条覆盖都不生效，官方
+ * goods_iframe.css 原样渲染，嵌入效果与官方独立页一致。
  */
 function applyScopedStyles(doc: Document): void {
   if (!doc.head) return
@@ -454,6 +456,12 @@ export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
 
       applyScopedStyles(doc)
 
+      // 桌面端完全交给官方 CSS 与官方交互（hover 弹层、点击展开镜像版本、官方 marks、
+      // 官方下拉宽度），下面这些适配器只在手机端运行：它们都是为配合
+      // legacy-goods-iframe.css 的手机端覆盖而写的，桌面端跑会与官方样式互相打架。
+      const isMobile =
+        doc.defaultView?.matchMedia('(max-width: 750px)').matches ?? false
+
       const measureDropdowns = () => {
         doc
           .querySelectorAll<HTMLElement>('.op-sysyem .el-select, .f-order .duration-select')
@@ -514,23 +522,25 @@ export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
           })
       }
 
-      measureDropdowns()
-      requestAnimationFrame(measureDropdowns)
+      if (isMobile) {
+        measureDropdowns()
+        requestAnimationFrame(measureDropdowns)
 
-      scheduleSliderLabels()
-      const sliderObserver = new MutationObserver(scheduleSliderLabels)
-      sliderObserver.observe(doc.body, { childList: true, subtree: true })
-      let sliderPolls = 0
-      const sliderPoll = setInterval(() => {
-        sliderPolls += 1
-        if (setupSliderLabels() || sliderPolls >= 100) {
-          clearInterval(sliderPoll)
-        }
-      }, 100)
+        scheduleSliderLabels()
+        const sliderObserver = new MutationObserver(scheduleSliderLabels)
+        sliderObserver.observe(doc.body, { childList: true, subtree: true })
+        let sliderPolls = 0
+        const sliderPoll = setInterval(() => {
+          sliderPolls += 1
+          if (setupSliderLabels() || sliderPolls >= 100) {
+            clearInterval(sliderPoll)
+          }
+        }, 100)
 
-      setupFOrderToggle()
-      setupPopoverClick()
-      setupImageVersionToggle()
+        setupFOrderToggle()
+        setupPopoverClick()
+        setupImageVersionToggle()
+      }
     }
 
     return (

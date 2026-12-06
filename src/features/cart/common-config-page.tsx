@@ -23,7 +23,6 @@ import { Check, Loader2, Minus, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
 import { stripPreviewPrefix } from '@/lib/preview'
-import { PreviewIcon } from '@/lib/preview-icon'
 import { useAuthStore } from '@/stores/auth-store'
 import { commonLangModule, type CommonModule } from '@/lib/common-module'
 import { cn } from '@/lib/utils'
@@ -985,7 +984,7 @@ export function CommonConfigPage({
       )}
 
       {!loading && !configQuery.error && initialized && (
-        <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
+        <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
           {/* 左侧：配置区 */}
           <div className='min-w-0 overflow-hidden rounded-lg border bg-card shadow-sm'>
             <div className='divide-y divide-border/70'>
@@ -1134,47 +1133,74 @@ export function CommonConfigPage({
             </div>
           </div>
 
-          {/* 右侧：配置概要 */}
-          <div className='w-full shrink-0 overflow-hidden rounded-lg border bg-card shadow-sm lg:sticky lg:top-24 lg:w-80'>
+          {/* 右侧：配置预览（结构对齐官方 .order-right：名称 + 配置明细 → 小计 →
+              数量/合计/费用明细 → 购买按钮；无周期商品官方同样拿不到价格，固定显示 0.00） */}
+          <div className='flex w-full shrink-0 flex-col overflow-hidden rounded-lg border bg-card shadow-sm lg:w-80'>
             <div className='border-b bg-muted/40 px-4 py-3'>
               <h3 className='text-sm font-bold text-foreground'>
-                {t('product_preview', '配置概要')}
+                {t('product_preview', '配置预览')}
               </h3>
             </div>
             <div className='p-4'>
               <div className='summary-scroll max-h-72 space-y-2 overflow-y-auto pr-1 text-sm'>
-                {showInfo.length > 0 ? (
-                  showInfo.map((row, index) => (
-                    <div
-                      key={index}
-                      className='flex items-center justify-between gap-3'
+                {/* 官方第一条固定是商品名称，不依赖算价结果 */}
+                <div className='flex items-start justify-between gap-3'>
+                  <span className='min-w-0 break-words text-foreground'>
+                    {productName || String(basic?.name ?? '')}
+                  </span>
+                </div>
+                {showInfo.map((row, index) => (
+                  <div
+                    key={index}
+                    className='flex items-start justify-between gap-3'
+                  >
+                    <span
+                      className='min-w-0 break-words text-muted-foreground'
+                      title={`${row.name ? `${row.name}：` : ''}${row.value ?? ''}`}
                     >
-                      <span className='shrink-0 text-muted-foreground'>
-                        {row.name}
+                      {row.name ? `${row.name}：` : ''}
+                      {stripPreviewPrefix(row.value)}
+                    </span>
+                    {row.price !== undefined && row.price !== '' && (
+                      <span className='shrink-0 text-foreground'>
+                        {currencyPrefix}
+                        {formatMoney(row.price)}
                       </span>
-                      <span className='flex min-w-0 items-center gap-1.5'>
-                        <PreviewIcon
-                          name={row.name}
-                          value={row.value}
-                          className='shrink-0'
-                        />
-                        <span className='min-w-0 text-right break-words text-foreground'>
-                          {stripPreviewPrefix(row.value)}
-                        </span>
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <p className='text-xs text-muted-foreground'>加载中…</p>
-                )}
+                    )}
+                  </div>
+                ))}
               </div>
 
               <hr className='my-3 border-border/70' />
 
-              {Number(basic?.allow_qty) !== 0 && (
-                <div className='flex items-center justify-between'>
+              {/* 小计（官方 .subtotal，固定显示） */}
+              <div className='flex items-center justify-between gap-3 text-sm'>
+                <span className='text-muted-foreground'>
+                  {t('shoppingCar_goodsTotalPrice', '小计')}：
+                </span>
+                <span className='text-foreground'>
+                  {currencyPrefix}
+                  {priceLoading ? (
+                    <Loader2 className='inline h-4 w-4 animate-spin' />
+                  ) : (
+                    formatMoney(originalPrice)
+                  )}
+                </span>
+              </div>
+
+              {dueTime > 0 && (
+                <p className='mt-3 text-xs text-muted-foreground'>
+                  {t('order_due_time', '订购后到期时间')}：
+                  {new Date(dueTime * 1000).toLocaleString()}
+                </p>
+              )}
+            </div>
+
+            <div className='mt-auto border-t border-border/70 bg-muted/40 p-4'>
+              {Number(basic?.allow_qty ?? 0) > 0 && (
+                <div className='mb-3 flex items-center justify-between'>
                   <span className='text-sm text-muted-foreground'>
-                    {t('shoppingCar_goodsNums', '购买数量')}
+                    {t('shoppingCar_goodsNums', '数量')}
                   </span>
                   <div className='flex items-center overflow-hidden rounded-md border border-border'>
                     <button
@@ -1201,15 +1227,6 @@ export function CommonConfigPage({
                 </div>
               )}
 
-              {dueTime > 0 && (
-                <p className='mt-3 text-xs text-muted-foreground'>
-                  {t('order_due_time', '到期时间')}：
-                  {new Date(dueTime * 1000).toLocaleString()}
-                </p>
-              )}
-            </div>
-
-            <div className='border-t border-border/70 bg-muted/40 p-4'>
               <div className='flex items-baseline justify-between gap-2'>
                 <span className='text-sm text-muted-foreground'>
                   {t('shoppingCar_tip_text3', '合计')}
@@ -1259,7 +1276,7 @@ export function CommonConfigPage({
                           </p>
                         )}
                         <p className='text-muted-foreground'>
-                          {t('shoppingCar_goodsTotalPrice', '原价')}：
+                          {t('shoppingCar_original_price', '原价')}：
                           {currencyPrefix}
                           {formatMoney(originalPrice)}
                         </p>
@@ -1269,7 +1286,7 @@ export function CommonConfigPage({
                 </div>
               )}
 
-              <div className='mt-4 space-y-2'>
+              <div className='mt-4'>
                 {isUpdate ? (
                   <Button
                     className='w-full bg-primary py-3 font-bold text-primary-foreground hover:bg-primary/90'
@@ -1279,23 +1296,23 @@ export function CommonConfigPage({
                     {t('product_sure_check', '确认修改')}
                   </Button>
                 ) : (
-                  <>
+                  <div className='flex gap-2'>
                     <Button
-                      className='w-full bg-primary py-3 font-bold text-primary-foreground hover:bg-primary/90'
-                      disabled={submitting}
-                      onClick={buyNow}
-                    >
-                      {t('product_buy_now', '立即购买')}
-                    </Button>
-                    <Button
-                      className='w-full py-2'
+                      className='flex-1 py-3'
                       variant='outline'
                       disabled={submitting}
                       onClick={addCart}
                     >
                       {t('product_add_cart', '加入购物车')}
                     </Button>
-                  </>
+                    <Button
+                      className='flex-1 bg-primary py-3 font-bold text-primary-foreground hover:bg-primary/90'
+                      disabled={submitting}
+                      onClick={buyNow}
+                    >
+                      {t('product_buy_now', '立即购买')}
+                    </Button>
+                  </div>
                 )}
               </div>
             </div>

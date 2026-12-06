@@ -1,133 +1,35 @@
+/* 官方 common.css 有 .template:first-child{display:none}。插件壳接口在游客态会剥离
+   aside-menu/top-menu，.product_detail 因此成为 body 首个子元素而被整块隐藏（iframe 全白）。
+   插件侧已修正，这里在 iframe 内再兜底一次，兼容未同步更新的站点。 */
+.product_detail.template:first-child {
+  display: block !important;
+}
+
+/* 官方 productdetail 页面本身没有背景色（白底），这里不再铺灰底，避免与 React 壳的白色
+   内容区冲突。 */
 .product_detail {
-  background: #f8fafc !important;
+  background: #fff !important;
 }
 
 .product_detail .content {
   min-height: 100% !important;
 }
 
-/* 官方模板的 rem 基准会按 iframe 内宽度缩小；仅恢复 PC 信息密度，不改 rem 布局宽度。 */
+/* 根字号：官方 common.js 用 documentElement.clientWidth / 19.2（1200~1920 夹取）算 rem。
+   iframe 只有 React 主内容区宽度，比官方整页窄，rem 偏小（1600px 宽时 1rem≈83px，
+   0.14rem≈11.7px），与 React 壳 14px 正文不一致，字号忽大忽小。这里锁到官方 1920 设计
+   基准 1rem=100px，官方 rem 样式即可按原比例渲染；容器窄于 13rem 时按 100vw/13 等比缩小，
+   避免官方固定 rem 宽度（如 9.5rem 弹窗）溢出。 */
 @media (min-width: 751px) {
-  #product_detail_cloud .operation-row1 .top-product-name,
-  .common_product_detail .main-card-title .title {
-    font-size: 22px !important;
-    line-height: 32px !important;
+  html {
+    font-size: min(100px, calc(100vw / 13)) !important;
   }
 
-  #product_detail_cloud .operation-row1 .host-status,
-  .common_product_detail .main-card-title .tag {
-    min-width: 54px !important;
-    height: 26px !important;
-    padding: 0 9px !important;
-    font-size: 13px !important;
-    line-height: 26px !important;
-  }
-
-  #product_detail_cloud .operation-row1 .top-area .country,
-  #product_detail_cloud .operation-row1 .top-area .city,
-  #product_detail_cloud .operation-row1 .top-area .area,
-  #product_detail_cloud .operation-row2 .row2-left,
-  #product_detail_cloud .operation-row2 .row2-left .name,
-  #product_detail_cloud .operation-row2 .row2-left .ip,
-  #product_detail_cloud .operation-row2 .row2-left .vpc-ip,
-  #product_detail_cloud .operation-row3,
-  .common_product_detail .notes {
-    font-size: 14px !important;
-    line-height: 22px !important;
-  }
-
-  #product_detail_cloud .top-msg .msg-l,
-  #product_detail_cloud .top-msg .msg-r {
-    padding: 20px !important;
-  }
-
-  #product_detail_cloud .top-msg .msg-l .l-t,
-  #product_detail_cloud .top-msg .msg-r .r-t {
-    margin-top: 0 !important;
-  }
-
-  #product_detail_cloud .top-msg .msg-l .l-t .l-t-l-text,
-  #product_detail_cloud .top-msg .msg-r .r-t .r-t-l .r-t-l-text,
-  .common_product_detail .s-tit {
-    font-size: 18px !important;
-    line-height: 28px !important;
-  }
-
-  #product_detail_cloud .top-msg .l-b,
-  #product_detail_cloud .top-msg .msg-r .r-b {
-    margin-top: 20px !important;
-  }
-
-  #product_detail_cloud .top-msg .l-b .row,
-  #product_detail_cloud .top-msg .l-b .info-item,
-  #product_detail_cloud .top-msg .msg-r .r-b .row {
-    margin-bottom: 14px !important;
-  }
-
-  #product_detail_cloud .top-msg .label,
-  #product_detail_cloud .top-msg .value,
-  #product_detail_cloud .top-msg .over-text,
-  #product_detail_cloud .top-msg .copy-btn,
-  #product_detail_cloud .top-msg .renew-btn,
-  #product_detail_cloud .top-msg .refund-btn,
-  #product_detail_cloud .top-msg .refund-status,
-  #product_detail_cloud .top-msg .refund-stop-btn {
-    font-size: 14px !important;
-    line-height: 22px !important;
-  }
-
-  #product_detail_cloud .top-msg .renew-btn {
-    min-width: 52px !important;
-    height: 30px !important;
-    padding: 0 10px !important;
-  }
-
-  #product_detail_cloud .el-tabs__item,
-  .common_product_detail .el-tabs__item {
-    height: 44px !important;
-    padding: 0 20px !important;
-    font-size: 15px !important;
-    line-height: 44px !important;
-  }
-
-  #product_detail_cloud .manage-content .manage-item {
-    min-height: 120px !important;
-    padding: 20px !important;
-  }
-
-  #product_detail_cloud .manage-content .manage-item .item-top-btn {
-    min-width: 96px !important;
-    height: 36px !important;
-    padding: 0 14px !important;
-    font-size: 14px !important;
-    line-height: 36px !important;
-  }
-
-  #product_detail_cloud .manage-content .manage-item .item-bottom,
-  #product_detail_cloud .manage-content .manage-item .bottom-row,
-  #product_detail_cloud .net,
-  #product_detail_cloud .log,
-  #product_detail_cloud .main-content {
-    font-size: 14px !important;
-    line-height: 22px !important;
-  }
-
-  .common_product_detail .finance-info .box {
-    padding: 20px !important;
-  }
-
-  .common_product_detail .finance-info .item,
-  .common_product_detail .basic-info .box .item,
-  .common_product_detail .basic-info .box .item .name,
-  .common_product_detail .basic-info .box .item .r-info {
-    font-size: 14px !important;
-    line-height: 22px !important;
-  }
-
-  .common_product_detail .finance-info .btn {
-    min-height: 30px !important;
-    padding: 0 10px !important;
-    line-height: 30px !important;
+  /* 官方 element-comment.css 的 .el-container:nth-child(2) > .el-main 白色卡片（margin /
+     padding / border-radius）被插件壳样式清零，内容贴到 iframe 边缘；补回官方 0.24rem
+     内边距。放在桌面断点内，避免盖掉下方手机端的 padding: 0。 */
+  .product_detail > .el-container > .el-container > .el-main {
+    padding: 0.24rem !important;
   }
 }
 

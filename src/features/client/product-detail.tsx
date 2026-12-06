@@ -129,8 +129,11 @@ export function ProductDetailPage() {
   }
 
   return (
-    <div className='space-y-4'>
-      <div className='mb-2 flex flex-wrap items-center justify-between gap-3'>
+    // 外层页面由 ClientLayout 的 fixed 布局锁在视口高度内：这里作为 flex 列容器，
+    // 官方兼容 iframe（LegacyHost）用 flex-1 撑满剩余高度并在 iframe 内部滚动，
+    // React 原生详情页则在本容器内滚动，都不会再出现外层滚动条。
+    <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto'>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
         <Button
           variant='ghost'
           size='sm'

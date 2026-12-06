@@ -65,6 +65,10 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     pathname.endsWith('/ticketDetails.htm') ||
     /\/(plugin\/[^/]+\/)(ticket|ticketDetails)(\.htm)?$/.test(pathname)
 
+  // 产品详情页同样用 fixed 布局：官方兼容 iframe（LegacyHost）撑满主内容区并只在
+  // iframe 内部滚动，外层页面不再出现第二条滚动条；React 原生详情页在自身容器内滚动。
+  const isFixedPage = isTicketPage || isProductDetailPage
+
   useEffect(() => {
     useCartSidebarStore.setState({ mode: null })
   }, [pathname])
@@ -126,7 +130,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
             <ClientHeader isGuest={isGuest} />
             <Main
               fluid
-              fixed={isTicketPage}
+              fixed={isFixedPage}
               className={
                 isGoodsPage || isProductDetailPage ? 'py-0 md:py-6' : undefined
               }
