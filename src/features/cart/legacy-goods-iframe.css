@@ -1,11 +1,77 @@
+/* ==========================================================================
+   作用域约定（与 React 外壳 CSS 完全隔离）
+   --------------------------------------------------------------------------
+   本文件只被 legacy-goods.tsx 以 ?raw 读入并注入到官方 goods_iframe 文档，
+   不会进入主应用构建产物（dist/assets/index.css 不含任何一条规则）。
+   为保证「里面的 CSS 和外面的互不干扰」，本文件所有选择器必须满足其一：
+   1. 以 .goods 开头 —— 官方配置页专有容器（<div class="goods">），React 侧不存在；
+   2. 以 html.furll-goods-shell 开头 —— legacy-goods.tsx 注入样式前在该 iframe 的
+      <html> 上打的作用域标记，用于 document 根与 Element 挂到 body 上的弹层。
+   新增规则请沿用以上前缀；legacy-goods.spec.tsx 有守卫用例校验该约定。
+   ========================================================================== */
+
+/* 官方 goods_iframe.php 没有 el-main 滚动容器：iframe 内由 .config-box 负责滚动，
+   整页不出现滚动条（外层 React 布局已固定 iframe 高度）。 */
+html.furll-goods-shell,
+html.furll-goods-shell body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.goods,
+.goods > .el-container,
+.goods > .el-container > .el-container {
+  height: 100%;
+}
+
+.goods .config-box {
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* 官方 goods_iframe.css 的 .content/.template 是固定 height:100%（视口高），内容超高后
+     溢出到本滚动容器；这里给滚动容器铺白底，否则往下翻会露出 .goods 的灰底。 */
+  background: #fff !important;
+}
+
+/* 官方 .content/.template 的 height:100% 会把盒子高度锁在视口高、白色背景不随内容延伸，
+   改为 auto 高度 + min-height，让白色背景覆盖完整内容高度。 */
+.goods .content {
+  height: auto !important;
+  min-height: 100%;
+  background: #fff !important;
+}
+
+.goods .template {
+  height: auto !important;
+  min-height: 100%;
+}
+
+/* 官方 goods_iframe.css 把根字号锁死 100px（官方后台 iframe 场景）。前台 iframe 宽度随窗口
+   变化，这里恢复 common.js 的动态 rem 基准（桌面 19.2 / 手机 7.5 设计稿），否则手机端模块
+   @media(max-width:750px) 样式按 PC 基准计算而失效。本样式由 legacy-goods.tsx 注入 iframe
+   head，位于 goods_iframe.css 之后，同为 !important 时后加载者胜出。 */
+html.furll-goods-shell {
+  font-size: calc(100vw / 19.2) !important;
+}
+
+@media (max-width: 750px) {
+  html.furll-goods-shell {
+    font-size: calc(100vw / 7.5) !important;
+  }
+}
+
 .goods {
   --furll-ink: #172033;
   --furll-muted: #64748b;
   --furll-border: #e2e8f0;
   --furll-surface: #ffffff;
-  --furll-canvas: #f8fafc;
   --furll-primary: #0e52ff;
-  background: var(--furll-canvas) !important;
+  /* 配置区整页白底：官方各模块内容容器本身无背景色，靠 .goods 兜底，
+     避免内容区出现灰底/无背景。 */
+  background: var(--furll-surface) !important;
   color: var(--furll-ink) !important;
   font-family:
     'AlibabaPuHuiTi-3', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;
@@ -57,7 +123,7 @@
 
 .goods .template .common-box {
   box-sizing: border-box !important;
-  padding: 0 28px 136px !important;
+  padding: 0 16px 136px !important;
   background: var(--furll-surface) !important;
 }
 
@@ -218,9 +284,10 @@
 
 .goods .template .mf-cloud .con {
   box-sizing: border-box !important;
-  max-width: 1280px !important;
-  margin: 0 auto !important;
-  padding: 0 28px !important;
+  /* 不再用 1280px 居中：iframe 已经是 React 内容区，居中会凭空多出左右空白 */
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
 }
 
 .goods .template .mf-cloud .top-tab > .el-tabs__header {
@@ -959,16 +1026,16 @@
 }
 
 .goods .f-order .duration-pup,
-.el-select-dropdown.duration-pup,
-.el-select-dropdown.duration-select-dropdown {
+html.furll-goods-shell .el-select-dropdown.duration-pup,
+html.furll-goods-shell .el-select-dropdown.duration-select-dropdown {
   width: 100px !important;
   min-width: 100px !important;
   max-width: 100px !important;
 }
 
 .goods .f-order .duration-pup .el-select-dropdown__item,
-.el-select-dropdown.duration-pup .el-select-dropdown__item,
-.el-select-dropdown.duration-select-dropdown .el-select-dropdown__item {
+html.furll-goods-shell .el-select-dropdown.duration-pup .el-select-dropdown__item,
+html.furll-goods-shell .el-select-dropdown.duration-select-dropdown .el-select-dropdown__item {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
@@ -1009,10 +1076,11 @@
   font-size: 22px !important;
 }
 
-/* 当前配置 / 配置费用弹窗：加宽，所有配置项一次性全部显示完全（弹层高度自适应，
-   不做内部滚动截断，即使内容较长也完整展示；弹层向上固定于触发元素上方） */
-.cur-content,
-.free-content {
+/* 当前配置 / 配置费用弹窗（Element 挂到 body 上，故用 document 根作用域）：
+   加宽，所有配置项一次性全部显示完全（弹层高度自适应，不做内部滚动截断，
+   即使内容较长也完整展示；弹层向上固定于触发元素上方） */
+html.furll-goods-shell .cur-content,
+html.furll-goods-shell .free-content {
   box-sizing: border-box !important;
   width: fit-content !important;
   max-width: min(560px, calc(100vw - 24px)) !important;
@@ -1026,31 +1094,31 @@
 
 /* The layout rule above is important so it can override module CSS. The click
    adapter needs a stronger closed state because Vue may briefly render block. */
-.cur-content.furll-click-hidden,
-.free-content.furll-click-hidden {
+html.furll-goods-shell .cur-content.furll-click-hidden,
+html.furll-goods-shell .free-content.furll-click-hidden {
   display: none !important;
 }
 
-.cur-content .content,
-.free-content .content {
+html.furll-goods-shell .cur-content .content,
+html.furll-goods-shell .free-content .content {
   width: max-content !important;
   min-width: 100% !important;
 }
 
-.free-content .con {
+html.furll-goods-shell .free-content .con {
   display: block !important;
   min-height: 0 !important;
 }
 
-.cur-content .tit,
-.free-content .tit {
+html.furll-goods-shell .cur-content .tit,
+html.furll-goods-shell .free-content .tit {
   color: var(--furll-ink) !important;
   font-size: 15px !important;
   font-weight: 600 !important;
 }
 
-.cur-content .c-item,
-.free-content .c-item {
+html.furll-goods-shell .cur-content .c-item,
+html.furll-goods-shell .free-content .c-item {
   display: flex !important;
   width: 100% !important;
   margin: 0 !important;
@@ -1065,37 +1133,37 @@
 
 /* 当前配置的 value 是原始文本节点。把所有行放入共享两列网格：名称统一左对齐，
    内容从同一列开始。每个 p 仅贡献「名称、内容」这一行。 */
-.cur-content .con {
+html.furll-goods-shell .cur-content .con {
   display: grid !important;
   grid-template-columns: max-content max-content !important;
   column-gap: 8px !important;
   min-height: 0 !important;
 }
 
-.cur-content .c-item {
+html.furll-goods-shell .cur-content .c-item {
   display: contents !important;
 }
 
-.cur-content .c-item > .l-txt {
+html.furll-goods-shell .cur-content .c-item > .l-txt {
   white-space: nowrap !important;
 }
 
 /* 费用明细同样一项一行；所有行共享弹层内容宽度，金额统一贴在右侧。 */
-.free-content .bot {
+html.furll-goods-shell .free-content .bot {
   display: block !important;
 }
 
-.free-content .c-item {
+html.furll-goods-shell .free-content .c-item {
   justify-content: space-between !important;
   gap: 20px !important;
 }
 
-.free-content .c-item > span {
+html.furll-goods-shell .free-content .c-item > span {
   min-width: 0 !important;
   white-space: nowrap !important;
 }
 
-.free-content .c-item > .price {
+html.furll-goods-shell .free-content .c-item > .price {
   text-align: right !important;
 }
 
@@ -2274,13 +2342,29 @@
   min-width: 0 !important;
 }
 
+/* 只有真正的双栏结构（含 .main-left）才走 flex 横排。单栏 .con 结构（如 mf_dcim 机型
+   配置页）如果也被设成 flex 容器，.con 会按内容宽度收缩，右侧留出大片空白。 */
 .goods .template .main-card {
+  display: block !important;
+  width: 100% !important;
+  /* 原 max-width:1280px + margin:auto 会在宽屏下左右各留出空白 */
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+.goods .template .main-card:has(> .main-left) {
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
+}
+
+/* 单栏内容区：占满可用宽度并收紧官方 0.3rem 的左右内边距 */
+.goods .template .main-card > .con {
   width: 100% !important;
-  max-width: 1280px !important;
-  margin: 0 auto !important;
+  max-width: none !important;
+  flex: 1 1 auto !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
 }
 
 .goods .template .main-left {
@@ -2314,8 +2398,8 @@
 /* 桌面端 iframe 高度由外层 flex 布局固定，超出的配置内容必须交给官方主内容区滚动。
    官方 body 默认 overflow:hidden，若不覆盖，main-left 的长表单会被直接裁掉。 */
 @media (min-width: 751px) {
-  html,
-  body,
+  html.furll-goods-shell,
+  html.furll-goods-shell body,
   .goods,
   .goods > .el-container,
   .goods > .el-container > .el-container,
@@ -2323,8 +2407,8 @@
     min-height: 0 !important;
   }
 
-  html,
-  body {
+  html.furll-goods-shell,
+  html.furll-goods-shell body {
     height: 100% !important;
   }
 

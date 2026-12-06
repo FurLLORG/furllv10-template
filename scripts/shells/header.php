@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{php}$furllIsGoodsIframe = request()->param('view_html') === 'goods_iframe' && strpos((string)($themes_cart ?? ''), 'FurLLV10') !== false;{/php}{if !$furllIsGoodsIframe}<!DOCTYPE html>
 <html lang="zh-CN" theme="{$clientarea_theme_color}" id="addons_js" addons_js='{:json_encode($addons)}'>
 <head>
     <meta charset="UTF-8">
@@ -18,4 +18,4 @@
     </script>
     <link rel="stylesheet" href="/web/FurLLV10/assets/index.css">
 </head>
-<body>
+<body>{/if}
