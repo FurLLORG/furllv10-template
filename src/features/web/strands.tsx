@@ -1,6 +1,5 @@
-import { Renderer, Program, Mesh, Color, Triangle, RenderTarget } from 'ogl'
 import { useEffect, useRef } from 'react'
-
+import { Renderer, Program, Mesh, Color, Triangle, RenderTarget } from 'ogl'
 import './strands.css'
 
 const MAX_STRANDS = 12
@@ -282,8 +281,15 @@ export default function Strands({
         uTime: { value: 0 },
         uResolution: { value: [ctn.offsetWidth, ctn.offsetHeight] },
         uColors: { value: buildPalette(propsRef.current.colors as string[]) },
-        uColorCount: { value: Math.min((propsRef.current.colors as string[]).length, MAX_COLORS) },
-        uStrandCount: { value: Math.min(propsRef.current.count as number, MAX_STRANDS) },
+        uColorCount: {
+          value: Math.min(
+            (propsRef.current.colors as string[]).length,
+            MAX_COLORS
+          ),
+        },
+        uStrandCount: {
+          value: Math.min(propsRef.current.count as number, MAX_STRANDS),
+        },
         uSpeed: { value: speed },
         uAmplitude: { value: amplitude },
         uWaviness: { value: waviness },
@@ -343,10 +349,13 @@ export default function Strands({
       const curColors = (current.colors as string[]) || []
       program.uniforms.uTime.value = t * 0.001
       program.uniforms.uColors.value = buildPalette(curColors)
-      program.uniforms.uColorCount.value = Math.min(curColors.length, MAX_COLORS)
+      program.uniforms.uColorCount.value = Math.min(
+        curColors.length,
+        MAX_COLORS
+      )
       program.uniforms.uStrandCount.value = Math.min(
         Math.max(Math.round(current.count as number), 1),
-        MAX_STRANDS,
+        MAX_STRANDS
       )
       program.uniforms.uSpeed.value = current.speed
       program.uniforms.uAmplitude.value = current.amplitude
@@ -366,7 +375,8 @@ export default function Strands({
         glassProgram.uniforms.uScene.value = renderTarget.texture
         glassProgram.uniforms.uRefraction.value = current.refraction
         glassProgram.uniforms.uDispersion.value = current.dispersion
-        glassProgram.uniforms.uRadius.value = 0.46 * (current.glassSize as number)
+        glassProgram.uniforms.uRadius.value =
+          0.46 * (current.glassSize as number)
         renderer.render({ scene: glassMesh })
       } else {
         renderer.render({ scene: mesh })
@@ -385,5 +395,11 @@ export default function Strands({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return <div ref={ctnDom} className={`strands-container ${className}`} style={style} />
+  return (
+    <div
+      ref={ctnDom}
+      className={`strands-container ${className}`}
+      style={style}
+    />
+  )
 }

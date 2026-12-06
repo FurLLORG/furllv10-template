@@ -1,5 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchFurllHome, type FurllHomeBanner, type FurllHomePartner, type FurllHomeRecommend } from '@/api'
+import {
+  fetchFurllHome,
+  type FurllHomeBanner,
+  type FurllHomePartner,
+  type FurllHomeRecommend,
+} from '@/api'
 
 /**
  * 官网首页配置（FurllHome 插件 /console/v1/furll_home/home）

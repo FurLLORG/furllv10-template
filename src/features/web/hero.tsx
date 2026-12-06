@@ -1,0 +1,64 @@
+import { ArrowRight } from 'lucide-react'
+import { GradientASCII } from './reactbits/gradient-ascii'
+
+/**
+ * 首屏 Hero（参考 reactbits.dev：ASCII 渐变背景 + 左下角标题与双按钮）。
+ * 顶栏由 Nav 单独叠在上层，这里只负责背景与文案区。
+ */
+export function Hero() {
+  return (
+    <section className='relative flex min-h-svh items-end overflow-hidden bg-[#050814] pt-24 pb-28 text-white lg:pb-24'>
+      {/* 背景：字符化渐变光形，鼠标划过会打散字符 */}
+      <div className='absolute inset-0' aria-hidden='true'>
+        <GradientASCII
+          colors={['#0e52ff', '#f2f6ff', '#8fb6ff', '#38bdf8']}
+          shape='horizon'
+          characters=' =+xX0S8#@'
+          cellSize={18}
+          density={0.8}
+          flow={0.5}
+          speed={0.7}
+        />
+      </div>
+
+      {/* 顶部轻压暗保证导航可读，底部压暗承托文案 */}
+      <div
+        className='pointer-events-none absolute inset-0'
+        aria-hidden='true'
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(5,8,20,0.28) 0%, rgba(5,8,20,0.05) 14%, rgba(5,8,20,0) 30%, rgba(5,8,20,0.45) 68%, rgba(5,8,20,0.94) 100%)',
+        }}
+      />
+
+      <div className='relative mx-auto w-full max-w-[1200px] px-4 sm:px-6'>
+        <div className='max-w-[34rem] lg:max-w-[42rem]'>
+          <h1 className='text-[32px] leading-[1.16] font-bold tracking-tight sm:text-[42px] lg:text-[52px]'>
+            开启你的上云之旅
+            <span className='mt-1.5 block'>把性能与成本都交给我们</span>
+          </h1>
+
+          <p className='mt-5 max-w-xl text-sm leading-[1.7] text-white/65 sm:text-base'>
+            携手三大公有云，弹性计算、物理服务器、边缘加速一站配齐。按需付费，分钟级交付。
+          </p>
+
+          <div className='mt-8 flex flex-wrap items-center gap-3'>
+            <a
+              href='/cart/goodsList.htm'
+              className='group inline-flex h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-medium text-[#0b1022] shadow-[0_8px_30px_rgba(0,0,0,0.35)] transition-colors hover:bg-white/90'
+            >
+              立即选购
+              <ArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
+            </a>
+            <a
+              href='/#solutions'
+              className='inline-flex h-11 items-center rounded-xl bg-white/10 px-5 text-sm font-medium text-white ring-1 ring-white/15 backdrop-blur-sm transition-colors hover:bg-white/[0.16]'
+            >
+              了解解决方案
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
