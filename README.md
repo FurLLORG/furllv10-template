@@ -10,6 +10,12 @@ FurLLV10，魔方业务系统V10的React前台模板，包含官网与会员中�
 
 > 大部分内容为使用AI进行开发。使用前请悉知
 
+**计划**
+
+- [ ] UI优化
+
+- [ ] SEO优化
+
 ## 前置插件
 
 必须安装 [`furllv10-home-plugin`](https://github.com/FurLLORG/furllv10-home-plugin)：
