@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchCommon } from '@/api'
-import { ArrowRight } from 'lucide-react'
 import { FOOTER_STATS, FOOTER_TRUST } from './data'
 
 /** 页脚：顶部数据条 + CTA、信任徽章、版权与备案信息（均取 /common 接口配置） */
@@ -29,7 +28,7 @@ export function Footer() {
 
   return (
     <footer className='overflow-hidden bg-[#0c1a36] text-[#8a96ab]'>
-      {/* 顶部数据条 + CTA */}
+      {/* 顶部数据条 */}
       <div className='mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-6 border-b border-white/10 px-4 py-10 sm:px-6 lg:flex-row lg:items-center'>
         <div className='flex flex-wrap items-center gap-x-8 gap-y-4'>
           {FOOTER_STATS.map((s) => (
@@ -42,13 +41,6 @@ export function Footer() {
             </p>
           ))}
         </div>
-        <a
-          href='/cart/goodsList.htm'
-          className='group inline-flex items-center gap-2 rounded-lg bg-[#0e52ff] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#0a3fcc]'
-        >
-          全栈赋能，立即咨询
-          <ArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
-        </a>
       </div>
 
       {/* 信任徽章 */}

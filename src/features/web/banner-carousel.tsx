@@ -57,7 +57,20 @@ export function BannerCarousel() {
   if (banners.length === 0) return null
 
   return (
-    <section className='bg-white pt-12 pb-6 sm:pt-16'>
+    <section className='relative z-10 -mt-10 rounded-t-[28px] bg-white pt-12 pb-6 shadow-[0_-18px_44px_-18px_rgba(2,6,20,0.62)] sm:-mt-14 sm:rounded-t-[40px] sm:pt-16'>
+      {/* 接缝光：收敛成一道低亮度窄光，首屏折叠线以下才露出 */}
+      <div
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-x-0 -top-10 h-10 bg-[radial-gradient(55%_100%_at_50%_100%,rgba(30,90,255,0.22),rgba(30,90,255,0)_72%)]'
+      />
+      <div
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-x-0 -top-4 h-4 bg-[radial-gradient(50%_100%_at_50%_100%,rgba(130,178,255,0.16),rgba(130,178,255,0)_75%)]'
+      />
+      <div
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-[#9db8ff]/70 to-transparent shadow-[0_0_8px_rgba(120,170,255,0.45)]'
+      />
       <div className='mx-auto max-w-[1200px] px-4 sm:px-6'>
         <div className='flex items-end justify-between gap-4'>
           <div>

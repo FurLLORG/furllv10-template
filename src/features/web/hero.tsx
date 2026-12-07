@@ -7,7 +7,7 @@ import { GradientASCII } from './reactbits/gradient-ascii'
  */
 export function Hero() {
   return (
-    <section className='relative flex min-h-svh items-end overflow-hidden bg-[#050814] pt-24 pb-28 text-white lg:pb-24'>
+    <section className='relative flex min-h-[calc(100dvh+6rem)] items-end overflow-hidden bg-[#050814] pt-24 pb-[14rem] text-white lg:pb-[15rem]'>
       {/* 背景：字符化渐变光形，鼠标划过会打散字符 */}
       <div className='absolute inset-0' aria-hidden='true'>
         <GradientASCII
