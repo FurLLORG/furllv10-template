@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { fetchProductGroupFirst } from '@/api'
@@ -101,6 +101,7 @@ export function Nav() {
         theme='light'
         surface='glass'
         accentColor='#0e52ff'
+        style={{ '--cn-cta-shadow': 'none' } as CSSProperties}
         ariaLabel='主导航'
         menuOpenLabel='菜单'
         menuCloseLabel='关闭'

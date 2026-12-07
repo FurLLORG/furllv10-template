@@ -47,7 +47,7 @@ export function WhyChoose() {
                   ))}
                 </div>
               </div>
-              <div className='flex size-14 shrink-0 items-center justify-center rounded-2xl bg-[#f0f4ff] text-[#0e52ff] transition-colors group-hover:bg-[#0e52ff] group-hover:text-white'>
+              <div className='flex size-14 shrink-0 items-center justify-center text-[#0e52ff]'>
                 <item.icon className='size-7' />
               </div>
             </SpotlightCard>

@@ -66,7 +66,7 @@ function ProductCard({
       trigger='hover'
       clickPulse={false}
       intro={false}
-      className='group h-full w-full transition-transform duration-200 hover:-translate-y-1'
+      className='group h-full w-full'
     >
       <a
         href={href}
@@ -94,7 +94,7 @@ function ProductCard({
             </p>
           )}
         </div>
-        <span className='mt-5 inline-flex items-center gap-1 text-sm font-medium text-[#0e52ff] transition-transform group-hover:translate-x-1'>
+        <span className='mt-5 inline-flex items-center gap-1 text-sm font-medium text-[#0e52ff]'>
           了解详情
         </span>
       </a>
