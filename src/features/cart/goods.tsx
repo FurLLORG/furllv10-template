@@ -54,11 +54,13 @@ import {
 type ChangeGroup = ProductGroupSecondItem & { goodsList: ProductListItem[] }
 
 /**
- * 测试开关（.env 配置 VITE_FORCE_OFFICIAL_GOODS=1）：强制所有商品配置页走官方
- * pc/default 壳（legacy iframe），临时关闭已适配模块（remf 系列）的 React 自定义
- * 选配页，用于验证未适配模块能否按官方方法渲染配置表单。
+ * 商品配置页统一渲染策略：默认所有模块类型（remf 系列 / idcsmart_common / mf_cloud /
+ * mf_dcim）一律嵌入官方 /cart/goods_iframe.htm，与 dcim 类型的渲染方式一致。
+ *
+ * 已适配模块的原生 React 选配页（MfFinanceConfigPage / CommonConfigPage）代码保留未删，
+ * 后续可能重新启用：.env 显式配置 VITE_FORCE_OFFICIAL_GOODS=0 即恢复模块探测渲染。
  */
-const FORCE_OFFICIAL_GOODS = ['1', 'true'].includes(
+const FORCE_OFFICIAL_GOODS = !['0', 'false'].includes(
   import.meta.env.VITE_FORCE_OFFICIAL_GOODS ?? ''
 )
 
@@ -255,12 +257,26 @@ export function GoodsPage() {
     try {
       const result = await legacyRef.current?.submit('buy')
       if (!result) return
-      if (result.params.position == null) {
+      // 部分模块（idcsmart_common / mf_dcim）的 iframeBuy 回传参数不带 position，
+      // 编辑位置回落到购物车页写入的同源草稿（与原生选配页取 position 的方式一致）
+      let position = result.params.position
+      if (position == null) {
+        try {
+          position = (
+            JSON.parse(
+              sessionStorage.getItem('product_information') ?? '{}'
+            ) as { position?: number }
+          ).position
+        } catch {
+          position = undefined
+        }
+      }
+      if (position == null) {
         toast.error('配置信息缺失，请从购物车重新进入')
         return
       }
       const res = await updateCartItem({
-        position: result.params.position,
+        position,
         product_id: result.params.product_id,
         config_options: result.params.config_options,
         qty: result.params.qty,
@@ -480,8 +496,9 @@ export function GoodsPage() {
         </div>
       </div>
 
-      {/* 测试开关开启：全部商品直接走官方 pc/default 壳（legacy iframe），
-          跳过模块探测与 React 自定义选配页（用于验证未适配模块的官方渲染） */}
+      {/* 统一嵌入官方 pc/default 壳（legacy iframe）：所有商品类型都走这一条路径，
+          模块探测得到的 remfModule / commonModule 仅在 VITE_FORCE_OFFICIAL_GOODS=0
+          时恢复使用（原生 React 选配页代码保留，见文件顶部策略说明） */}
       {FORCE_OFFICIAL_GOODS && id > 0 ? (
         legacyGoodsBlock
       ) : remfModule && id > 0 ? (

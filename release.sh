@@ -68,7 +68,7 @@ escape_env_value() {
     printf 'VITE_APP_KEYWORDS="%s"\n' "$(escape_env_value "$app_keywords")"
     printf 'VITE_TOAST_POSITION="%s"\n' "$toast_position"
     printf 'VITE_FORCE_OFFICIAL_CONSOLE="1"\n'
-    printf 'VITE_FORCE_OFFICIAL_GOODS="0"\n'
+    printf 'VITE_FORCE_OFFICIAL_GOODS="1"\n'
 } > .env
 echo "      ✓ 已生成 .env"
 
