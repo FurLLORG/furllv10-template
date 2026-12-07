@@ -27,7 +27,6 @@ import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -86,9 +85,9 @@ function MetricCard({
 }) {
   return (
     <Card>
-      <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
+      <CardHeader className='flex flex-row items-center justify-between gap-2 space-y-0 pb-2'>
         <CardTitle className='text-sm font-medium'>{title}</CardTitle>
-        <Icon className='h-4 w-4 text-muted-foreground' />
+        <Icon className='h-4 w-4 shrink-0 text-muted-foreground' />
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -326,14 +325,12 @@ export function HomePage() {
           icon={Wallet}
           value={account ? `¥${account.credit}` : '--'}
           loading={loading}
-          hint='可用于支付订单与续费'
         />
         <MetricCard
           title='未支付订单'
           icon={CreditCard}
           value={account ? String(unpaidOrder) : '--'}
           loading={loading}
-          hint='待完成支付'
         />
         <MetricCard
           title='累计消费'
@@ -357,12 +354,6 @@ export function HomePage() {
           <Card>
             <CardHeader>
               <CardTitle>产品状态分布</CardTitle>
-              <CardDescription>
-                共 {account?.host_num ?? '--'} 个产品
-                {account?.host_active_num != null
-                  ? ` · 已激活 ${account.host_active_num}`
-                  : ''}
-              </CardDescription>
             </CardHeader>
             <CardContent className='ps-2'>
               {allHostsQuery.isLoading ? (
@@ -433,7 +424,6 @@ export function HomePage() {
           <Card className='flex flex-1 flex-col'>
             <CardHeader>
               <CardTitle>账单记录</CardTitle>
-              <CardDescription>最近 12 个月账单金额</CardDescription>
             </CardHeader>
             <CardContent className='flex-1'>
               <BillMonthlyChart />
@@ -445,10 +435,7 @@ export function HomePage() {
         <div className='col-span-1 flex flex-col gap-4 lg:col-span-3'>
           <Card>
             <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <div>
-                <CardTitle>最近工单</CardTitle>
-                <CardDescription>最近提交的工单</CardDescription>
-              </div>
+              <CardTitle>最近工单</CardTitle>
               <Button variant='ghost' size='sm' asChild>
                 <Link to='/ticket.htm'>
                   全部
@@ -503,10 +490,7 @@ export function HomePage() {
 
           <Card>
             <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <div>
-                <CardTitle>最近产品</CardTitle>
-                <CardDescription>最近添加的产品</CardDescription>
-              </div>
+              <CardTitle>最近产品</CardTitle>
               <Button variant='ghost' size='sm' asChild>
                 <Link to='/productList.htm'>
                   全部
@@ -566,12 +550,9 @@ export function HomePage() {
 
           <Card className='flex flex-1 flex-col'>
             <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <div>
-                <CardTitle>即将到期产品</CardTitle>
-                <CardDescription>{renewalDays} 天内到期</CardDescription>
-              </div>
+              <CardTitle>即将到期产品（{renewalDays} 天内）</CardTitle>
               <div className='flex items-center gap-1'>
-                <Badge variant='secondary' className='rounded-full'>
+                <Badge variant='secondary' className='rounded-full bg-transparent'>
                   {expiringQuery.isLoading ? '--' : `${expiringCount} 个`}
                 </Badge>
                 <Button variant='ghost' size='sm' asChild>

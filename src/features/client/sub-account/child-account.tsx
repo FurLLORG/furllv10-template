@@ -155,17 +155,11 @@ export function ChildAccountPage() {
         <h1 className='text-2xl font-bold tracking-tight'>
           {t('subaccount_text33', '子账户列表')}
         </h1>
-        <div className='text-sm text-muted-foreground'>
-          {t('subaccount_text43', '子账户')}
-        </div>
       </div>
 
       <Card className='p-0'>
         <CardContent className='p-5 sm:p-6'>
-          <div className='flex items-center justify-between'>
-            <div className='text-sm text-muted-foreground'>
-              {t('subaccount_text33', '子账户列表')}
-            </div>
+          <div className='flex items-center justify-end'>
             {!isSubAccount && (
               <Button asChild>
                 <Link to={addChildUrl}>

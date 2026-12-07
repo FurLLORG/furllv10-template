@@ -524,7 +524,7 @@ export function TicketCenterPage() {
         >
           <div className='flex items-center justify-between gap-2 border-b px-3 py-2.5'>
             <h1 className='flex items-center gap-2 text-base font-bold'>
-              {t('ticket_title', '工单系统')}
+              工单
               <TicketIcon className='h-4 w-4 text-muted-foreground' />
             </h1>
             <Button size='icon' variant='ghost' title={t('ticket_btn1', '新建工单')} asChild>
@@ -1018,12 +1018,7 @@ export function TicketCenterPage() {
             <div className='flex flex-1 flex-col items-center justify-center gap-4 p-6'>
               <MessagesSquare className='size-10 text-muted-foreground' />
               <div className='space-y-1 text-center'>
-                <h2 className='text-base font-semibold'>
-                  {t('ticket_title', '工单系统')}
-                </h2>
-                <p className='text-sm text-muted-foreground'>
-                  选择左侧工单查看沟通记录，或新建工单提交问题
-                </p>
+                <h2 className='text-base font-semibold'>工单</h2>
               </div>
               <Button asChild>
                 <Link to={addTicketUrl}>
