@@ -1,11 +1,24 @@
 import { ArrowRight } from 'lucide-react'
+import { FurLLLogo } from '@/assets/furll-logo'
+import { useFurllHome } from './furll-home'
 import { GradientASCII } from './reactbits/gradient-ascii'
+import { useSiteLogo } from './use-site'
+
+const DEFAULT_TITLE = '上云，不必东拼西凑。'
+const DEFAULT_SUBTITLE =
+  '携手三大公有云，弹性计算、物理服务器、边缘加速一站配齐。按需付费，分钟级交付。'
 
 /**
  * 首屏 Hero（参考 reactbits.dev：ASCII 渐变背景 + 左下角标题与双按钮）。
  * 顶栏由 Nav 单独叠在上层，这里只负责背景与文案区。
+ * Logo 与文案由 FurllHome 插件后台配置，未配置时回退站点 Logo 与内置默认文案。
  */
 export function Hero() {
+  const siteLogo = useSiteLogo()
+  const { config } = useFurllHome()
+  const logoUrl = config.heroLogo || siteLogo
+  const title = config.heroTitle || DEFAULT_TITLE
+  const subtitle = config.heroSubtitle || DEFAULT_SUBTITLE
   return (
     <section className='relative flex min-h-[calc(100dvh+6rem)] items-end overflow-hidden bg-[#050814] pt-24 pb-[14rem] text-white lg:pb-[15rem]'>
       {/* 背景：字符化渐变光形，鼠标划过会打散字符 */}
@@ -33,13 +46,31 @@ export function Hero() {
 
       <div className='relative mx-auto w-full max-w-[1200px] px-4 sm:px-6'>
         <div className='max-w-[34rem] lg:max-w-[42rem]'>
+          {/* 首屏 Logo：插件后台配置优先，未配置回退站点 Logo / 内置图标 */}
+          <div className='mb-6 flex items-center gap-3'>
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt='FurLL'
+                draggable={false}
+                className='h-14 w-auto sm:h-16'
+              />
+            ) : (
+              <>
+                <FurLLLogo className='size-14 sm:size-16' />
+                <span className='text-2xl font-semibold tracking-tight'>
+                  FurLL
+                </span>
+              </>
+            )}
+          </div>
+
           <h1 className='text-[32px] leading-[1.16] font-bold tracking-tight sm:text-[42px] lg:text-[52px]'>
-            开启你的上云之旅
-            <span className='mt-1.5 block'>把性能与成本都交给我们</span>
+            {title}
           </h1>
 
           <p className='mt-5 max-w-xl text-sm leading-[1.7] text-white/65 sm:text-base'>
-            携手三大公有云，弹性计算、物理服务器、边缘加速一站配齐。按需付费，分钟级交付。
+            {subtitle}
           </p>
 
           <div className='mt-8 flex flex-wrap items-center gap-3'>

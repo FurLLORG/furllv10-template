@@ -11,8 +11,13 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PRODUCT_TABS } from './data'
+import { useFurllHome } from './furll-home'
 import { AnimatedContent } from './reactbits/animated-content'
 import { PixelCard } from './reactbits/pixel-card'
+
+const DEFAULT_PRODUCTS_TITLE = '提供企业一站式产品与服务'
+const DEFAULT_PRODUCTS_DESC =
+  '携手三大公有云，提供快速、稳定、安全的全方位需求服务，帮助企业获得高效的动能'
 
 export function SectionHead({
   title,
@@ -103,7 +108,11 @@ function ProductCard({
 }
 
 function ApiProducts({ groups }: { groups: { id: number; name: string }[] }) {
-  const [active, setActive] = useState(() => String(groups[0]?.id ?? ''))
+  // 默认选中第一个分组：二级分组是分批返回的，若把首个返回值写进 state，
+  // 会锁定到「先返回的那个分组」；这里用派生活跃值，分组补齐后自动回到第一位，
+  // 用户手动切换后才固定选择，刷新页面重新回到第一个分组。
+  const [selected, setSelected] = useState<string | null>(null)
+  const active = selected ?? String(groups[0]?.id ?? '')
 
   // 每个二级分组的产品列表按需获取：仅当切换到对应 tab 时才请求
   // （react-query 缓存命中后，来回切换不会重复请求）
@@ -136,7 +145,7 @@ function ApiProducts({ groups }: { groups: { id: number; name: string }[] }) {
   }
 
   return (
-    <Tabs value={active} onValueChange={setActive} className='mt-10'>
+    <Tabs value={active} onValueChange={setSelected} className='mt-10'>
       <TabsList>
         {groups.map((g) => (
           <TabsTrigger key={g.id} value={String(g.id)}>
@@ -185,6 +194,7 @@ export function Products() {
     retry: false,
   })
   const firstGroups = firstQuery.data?.data?.list ?? []
+  const { config } = useFurllHome()
 
   const secondQueries = useQueries({
     queries: firstGroups.map((g) => ({
@@ -201,8 +211,8 @@ export function Products() {
       <div className='mx-auto max-w-[1200px] px-4 sm:px-6'>
         <AnimatedContent distance={40} duration={0.7}>
           <SectionHead
-            title='提供企业一站式产品与服务'
-            desc='携手三大公有云，提供快速、稳定、安全的全方位需求服务，帮助企业获得高效的动能'
+            title={config.productsTitle || DEFAULT_PRODUCTS_TITLE}
+            desc={config.productsDesc || DEFAULT_PRODUCTS_DESC}
           />
         </AnimatedContent>
 

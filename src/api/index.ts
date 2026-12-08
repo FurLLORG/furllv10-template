@@ -576,6 +576,13 @@ export interface FurllHomeData {
   recommend_enabled: string
   recommends: FurllHomeRecommend[]
   partners: FurllHomePartner[]
+  /** 首屏与产品区文案（插件 1.2.0+，旧版本接口不返回） */
+  nav_logo?: string
+  hero_logo?: string
+  hero_title?: string
+  hero_subtitle?: string
+  products_title?: string
+  products_desc?: string
 }
 
 /** 官网首页配置（FurllHome 插件，需已安装；未安装时接口返回 status 404 或网络错误） */

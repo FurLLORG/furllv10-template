@@ -5,6 +5,7 @@ import { fetchProductGroupFirst } from '@/api'
 import { Boxes, Headset, Home, Search, User } from 'lucide-react'
 import { FurLLLogo } from '@/assets/furll-logo'
 import { useAuthStore } from '@/stores/auth-store'
+import { useFurllHome } from './furll-home'
 import { CardNav, type CardNavItem } from './reactbits/card-nav'
 import { useAccountName, useSiteLogo } from './use-site'
 
@@ -19,7 +20,10 @@ export function Nav() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchValue, setSearchValue] = useState('')
 
-  const logoUrl = useSiteLogo()
+  // 顶栏 Logo 独立配置：插件后台 nav_logo 优先，未配置回退站点 Logo
+  const siteLogo = useSiteLogo()
+  const { config } = useFurllHome()
+  const logoUrl = config.navLogo || siteLogo
   const accessToken = useAuthStore((s) => s.auth.accessToken)
   const accountName = useAccountName()
 

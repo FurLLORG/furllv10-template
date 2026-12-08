@@ -17,6 +17,13 @@ export interface FurllHomeConfig {
   recommendEnabled: boolean
   recommends: FurllHomeRecommend[]
   partners: FurllHomePartner[]
+  /** 首屏与产品区文案，空串表示使用前端内置默认文案 */
+  navLogo: string
+  heroLogo: string
+  heroTitle: string
+  heroSubtitle: string
+  productsTitle: string
+  productsDesc: string
 }
 
 const EMPTY: FurllHomeConfig = {
@@ -24,6 +31,12 @@ const EMPTY: FurllHomeConfig = {
   recommendEnabled: true,
   recommends: [],
   partners: [],
+  navLogo: '',
+  heroLogo: '',
+  heroTitle: '',
+  heroSubtitle: '',
+  productsTitle: '',
+  productsDesc: '',
 }
 
 export function useFurllHome(): {
@@ -45,6 +58,12 @@ export function useFurllHome(): {
         recommendEnabled: String(data.recommend_enabled ?? '1') === '1',
         recommends: data.recommends ?? [],
         partners: data.partners ?? [],
+        navLogo: data.nav_logo ?? '',
+        heroLogo: data.hero_logo ?? '',
+        heroTitle: data.hero_title ?? '',
+        heroSubtitle: data.hero_subtitle ?? '',
+        productsTitle: data.products_title ?? '',
+        productsDesc: data.products_desc ?? '',
       } satisfies FurllHomeConfig
     },
     retry: false,
