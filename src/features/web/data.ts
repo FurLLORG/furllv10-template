@@ -144,13 +144,17 @@ export type SolutionTab = {
   features: string[]
 }
 
+/**
+ * 解决方案区块：固定内容与配图，不读取轮播图接口。
+ * 配图直接引用插件后端的 banner 静态文件，避免前端 images 未部署时 404。
+ */
 export const SOLUTION_TABS: SolutionTab[] = [
   {
     id: 1,
     icon: MonitorSmartphone,
     name: '音视频通信',
     title: '音视频通信',
-    image: '/images/home/banners/banner-2.png',
+    image: '/plugins/addon/furll_home/template/admin/img/banners/banner-2.png',
     features: [
       'FurLL 多年音视频领域技术沉淀开放',
       '依托全球加速网络，实现低时延互通',
@@ -162,7 +166,7 @@ export const SOLUTION_TABS: SolutionTab[] = [
     icon: Gamepad2,
     name: '游戏云',
     title: '游戏云',
-    image: '/images/home/banners/banner-1.png',
+    image: '/plugins/addon/furll_home/template/admin/img/banners/banner-1.png',
     features: [
       '高频 CPU 与高速内存，只为性能而生',
       'DDoS 高防盾，轻松应对恶意攻击',
@@ -174,7 +178,7 @@ export const SOLUTION_TABS: SolutionTab[] = [
     icon: Landmark,
     name: '金融',
     title: '金融',
-    image: '/images/home/banners/banner-4.png',
+    image: '/plugins/addon/furll_home/template/admin/img/banners/banner-4.png',
     features: [
       '等保合规，多重安全防护体系',
       '两地三中心高可用架构',
@@ -186,7 +190,7 @@ export const SOLUTION_TABS: SolutionTab[] = [
     icon: Factory,
     name: '制造业',
     title: '制造业',
-    image: '/images/home/banners/banner-3.png',
+    image: '/plugins/addon/furll_home/template/admin/img/banners/banner-3.png',
     features: [
       '工业互联网平台支撑，设备上云',
       '边缘计算就近处理，降低时延',
