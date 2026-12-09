@@ -85,6 +85,19 @@ export function HeroVideo() {
 
   return (
     <section className='relative isolate flex min-h-[100dvh] flex-col justify-center overflow-hidden bg-[#f6f8fb] pt-28 pb-12 sm:pt-32 lg:pt-36 lg:pb-16'>
+      <style>{`
+        @keyframes furll-hero-copy-in {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        .furll-hero-copy-in {
+          animation: furll-hero-copy-in 320ms ease-out both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .furll-hero-copy-in { animation: none !important; }
+        }
+      `}</style>
+
       {/* 背景视频与可读性遮罩：左侧留白保证文案对比度，右侧露出视频本身 */}
       <div className='absolute inset-0' aria-hidden='true'>
         {!videoFailed && (
@@ -160,7 +173,10 @@ export function HeroVideo() {
             </div>
           </nav>
 
-          <div className='mx-auto w-full max-w-[40rem] min-w-0'>
+          <div
+            key={safeIndex}
+            className='furll-hero-copy-in mx-auto w-full max-w-[40rem] min-w-0'
+          >
             <h1 className='text-[32px] leading-[1.18] font-bold tracking-tight text-[#1a1a1a] sm:text-[44px] lg:text-[52px] xl:text-[56px]'>
               {current?.title}
             </h1>

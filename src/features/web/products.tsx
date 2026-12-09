@@ -10,7 +10,6 @@ import { sanitizeHtml } from '@/lib/sanitize-html'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { PRODUCT_TABS } from './data'
 import { useFurllHome } from './furll-home'
 import { AnimatedContent } from './reactbits/animated-content'
 import { PixelCard } from './reactbits/pixel-card'
@@ -107,6 +106,38 @@ function ProductCard({
   )
 }
 
+/** 产品区骨架屏：与真实布局对齐（分组 tab + 四列卡片），数据到达前占位 */
+function ProductsSkeleton() {
+  return (
+    <div className='mt-10' aria-busy='true' aria-label='产品加载中'>
+      <div className='flex items-center gap-2 px-1 py-1'>
+        {[76, 64, 88, 60].map((width) => (
+          <Skeleton
+            key={width}
+            className='h-9 rounded-[10px]'
+            style={{ width }}
+          />
+        ))}
+      </div>
+      <div className='mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className='flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-white p-7'
+          >
+            <div>
+              <Skeleton className='h-5 w-3/4' />
+              <Skeleton className='mt-3 h-4 w-full' />
+              <Skeleton className='mt-2 h-4 w-2/3' />
+            </div>
+            <Skeleton className='mt-5 h-4 w-16' />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function ApiProducts({ groups }: { groups: { id: number; name: string }[] }) {
   // 默认选中第一个分组：二级分组是分批返回的，若把首个返回值写进 state，
   // 会锁定到「先返回的那个分组」；这里用派生活跃值，分组补齐后自动回到第一位，
@@ -160,16 +191,19 @@ function ApiProducts({ groups }: { groups: { id: number; name: string }[] }) {
           value={String(g.id)}
           className='mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'
         >
-          {productQueries[i]?.isPending || productQueries[i]?.isLoading ? (
+          {productQueries[i]?.isPending ? (
             <>
               {Array.from({ length: 4 }).map((_, j) => (
                 <div
                   key={j}
-                  className='rounded-2xl border border-[#e5e5e5] bg-white p-7'
+                  className='flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-white p-7'
                 >
-                  <Skeleton className='h-5 w-3/4' />
-                  <Skeleton className='mt-3 h-4 w-full' />
-                  <Skeleton className='mt-2 h-4 w-2/3' />
+                  <div>
+                    <Skeleton className='h-5 w-3/4' />
+                    <Skeleton className='mt-3 h-4 w-full' />
+                    <Skeleton className='mt-2 h-4 w-2/3' />
+                  </div>
+                  <Skeleton className='mt-5 h-4 w-16' />
                 </div>
               ))}
             </>
@@ -185,7 +219,7 @@ function ApiProducts({ groups }: { groups: { id: number; name: string }[] }) {
 /**
  * 产品中心。
  * 一级分组 → 二级分组（tab）→ 组内产品，全部走 /console/v1/product 接口；
- * 接口未返回任何二级分组（未授权/失败）时回退内置静态数据。
+ * 接口未返回数据时不再回退内置静态数据，改为骨架屏（加载中）或空状态（加载完成）。
  */
 export function Products() {
   const firstQuery = useQuery({
@@ -204,7 +238,10 @@ export function Products() {
     })),
   })
   const secondGroups = secondQueries.flatMap((q) => q.data?.data?.list ?? [])
-  const hasApi = secondGroups.length > 0
+  // 分组还在路上（含一级分组未返回、二级分组未返回）时用骨架屏占位
+  const isLoading =
+    firstQuery.isPending ||
+    (firstGroups.length > 0 && secondQueries.some((q) => q.isPending))
 
   return (
     <section id='products' className='bg-[#f6f8fb] py-20'>
@@ -216,36 +253,12 @@ export function Products() {
           />
         </AnimatedContent>
 
-        {hasApi ? (
+        {isLoading ? (
+          <ProductsSkeleton />
+        ) : secondGroups.length > 0 ? (
           <ApiProducts groups={secondGroups} />
         ) : (
-          <Tabs defaultValue='hot' className='mt-10'>
-            <TabsList>
-              {PRODUCT_TABS.map((t) => (
-                <TabsTrigger key={t.key} value={t.key}>
-                  {t.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-
-            {PRODUCT_TABS.map((t) => (
-              <TabsContent
-                key={t.key}
-                value={t.key}
-                className='mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'
-              >
-                {t.products.map((p) => (
-                  <ProductCard
-                    key={p.title}
-                    title={p.title}
-                    desc={p.desc}
-                    tag={p.tag}
-                    href='/cart/goodsList.htm'
-                  />
-                ))}
-              </TabsContent>
-            ))}
-          </Tabs>
+          <p className='py-16 text-center text-sm text-[#717278]'>暂无产品</p>
         )}
       </div>
     </section>

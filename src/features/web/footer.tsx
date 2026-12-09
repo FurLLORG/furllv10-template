@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchCommon } from '@/api'
 import { FOOTER_STATS, FOOTER_TRUST } from './data'
 
-/** 页脚：顶部数据条 + CTA、信任徽章、版权与备案信息（均取 /common 接口配置） */
+/** 页脚：顶部数据条 + 信任徽章 + 政策链接（版权与备案信息见 index.html 静态块） */
 export function Footer() {
   const commonQuery = useQuery({
     queryKey: ['client-common'],
@@ -14,17 +14,6 @@ export function Footer() {
     { label: '隐私政策', href: common?.terms_privacy_url },
     { label: '用户服务协议', href: common?.terms_service_url },
   ]
-  const icpItems = [
-    common?.icp_info && { text: common.icp_info, href: common?.icp_info_link },
-    common?.public_security_network_preparation && {
-      text: common.public_security_network_preparation,
-      href: common?.public_security_network_preparation_link,
-    },
-    common?.telecom_appreciation && {
-      text: common.telecom_appreciation,
-      href: '#',
-    },
-  ].filter(Boolean) as { text: string; href?: string }[]
 
   return (
     <footer className='overflow-hidden bg-[#0c1a36] text-[#8a96ab]'>
@@ -55,46 +44,24 @@ export function Footer() {
         </div>
       </div>
 
-      {/* 底部版权 + 备案 */}
+      {/* 政策链接：版权与备案信息由 index.html 的静态块渲染，
+          保证备案审查程序 curl 页面源码即可取到，不依赖 JS */}
       <div className='border-t border-white/10'>
-        <div className='mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-4 px-4 py-6 text-sm sm:px-6 lg:flex-row lg:items-center'>
-          <p className='flex flex-wrap items-center gap-3'>
-            <span>
-              {common?.copyright_info ||
-                `版权所有 © ${new Date().getFullYear()} FurLL`}
-            </span>
-            {beianItems.map(
-              (b) =>
-                b.href && (
-                  <a
-                    key={b.label}
-                    href={b.href}
-                    target='_blank'
-                    rel='noreferrer'
-                    className='transition-colors hover:text-white'
-                  >
-                    {b.label}
-                  </a>
-                )
-            )}
-          </p>
-          <p className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5f6d85]'>
-            {icpItems.map((item) =>
-              item.href ? (
+        <div className='mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-sm sm:px-6'>
+          {beianItems.map(
+            (b) =>
+              b.href && (
                 <a
-                  key={item.text}
-                  href={item.href}
+                  key={b.label}
+                  href={b.href}
                   target='_blank'
                   rel='noreferrer'
                   className='transition-colors hover:text-white'
                 >
-                  {item.text}
+                  {b.label}
                 </a>
-              ) : (
-                <span key={item.text}>{item.text}</span>
               )
-            )}
-          </p>
+          )}
         </div>
       </div>
     </footer>

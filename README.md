@@ -16,6 +16,8 @@ FurLLV10，魔方业务系统V10的React前台模板，包含官网与会员中�
 
 - [ ] SEO优化
 
+- [ ] 多语言支持
+
 ## 前置插件
 
 必须安装 [`furllv10-home-plugin`](https://github.com/FurLLORG/furllv10-home-plugin)：
@@ -23,6 +25,19 @@ FurLLV10，魔方业务系统V10的React前台模板，包含官网与会员中�
 ```
 public/plugins/addon/furll_home/
 ```
+
+## 安装教程
+
+### 待更新。
+
+### 
+
+## 当前已支持的插件
+
+| 插件名称 | 开发者 | 链接  | 最后适配插件版本 | 时间  | 适配状态 |
+| ---- | --- | --- | -------- | --- | ---- |
+|      |     |     |          |     |      |
+|      |     |     |          |     |      |
 
 ## 开发
 
@@ -39,7 +54,7 @@ pnpm dev
 ./release.sh
 ```
 
-脚本交互式询问站点信息并写入`.env`，然后构建并分发到`public/`。也可手动执行：
+脚本交互式询问站点信息与版权/备案信息并写入`.env`，然后构建并分发到`public/`。`VITE_FILING_*`会直接写死在产物HTML的版权/备案块里，留空的项不显示。也可手动执行：
 
 ```bash
 pnpm build
@@ -56,16 +71,23 @@ node deploy.mjs
 
 ## 配置
 
-| 变量                            | 说明           |
-| ----------------------------- | ------------ |
-| `VITE_API_PROXY_TARGET`       | 开发代理目标       |
-| `VITE_APP_SITE_NAME`          | 站点名兜底        |
-| `VITE_APP_TITLE`              | 浏览器标题        |
-| `VITE_APP_DESCRIPTION`        | SEO描述        |
-| `VITE_APP_KEYWORDS`           | SEO关键词       |
-| `VITE_TOAST_POSITION`         | 提示位置         |
-| `VITE_FORCE_OFFICIAL_GOODS`   | 强制官方商品选配，默认1 |
-| `VITE_FORCE_OFFICIAL_CONSOLE` | 强制官方产品管理，默认1 |
+| 变量                            | 说明            |
+| ----------------------------- | ------------- |
+| `VITE_API_PROXY_TARGET`       | 开发代理目标        |
+| `VITE_APP_SITE_NAME`          | 站点名兜底         |
+| `VITE_APP_TITLE`              | 浏览器标题         |
+| `VITE_APP_DESCRIPTION`        | SEO描述         |
+| `VITE_APP_KEYWORDS`           | SEO关键词        |
+| `VITE_TOAST_POSITION`         | 提示位置          |
+| `VITE_FORCE_OFFICIAL_GOODS`   | 强制官方商品选配，默认1  |
+| `VITE_FORCE_OFFICIAL_CONSOLE` | 强制官方产品管理，默认1  |
+| `VITE_FILING_COPYRIGHT`       | 版权信息（写死在HTML） |
+| `VITE_FILING_TELECOM`         | IDC/ISP证号     |
+| `VITE_FILING_TELECOM_LINK`    | IDC/ISP证号链接   |
+| `VITE_FILING_ICP`             | 网站备案号         |
+| `VITE_FILING_ICP_LINK`        | 网站备案号链接       |
+| `VITE_FILING_POLICE`          | 公安备案号         |
+| `VITE_FILING_POLICE_LINK`     | 公安备案号链接       |
 
 ## 部署
 

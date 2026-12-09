@@ -51,7 +51,8 @@ export function WebIndexPage() {
       </main>
       <Footer />
       <MobileBottomNav />
-      <div className='h-16 lg:hidden' aria-hidden='true' />
+      {/* 移动端底部固定导航的避让由 index.html 备案条的底部内边距承担，
+          避免这里再留一段白色空白夹在页脚与备案条之间 */}
     </div>
   )
 }
