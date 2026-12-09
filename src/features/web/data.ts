@@ -65,6 +65,82 @@ export const BANNERS: BannerItem[] = [
   },
 ]
 
+export type HeroSlide = {
+  label: string
+  title: string
+  subtitle: string
+  video: string
+  cta: string
+  url: string
+  subCta: string
+  subUrl: string
+}
+
+/** 首屏默认视频：放在插件静态目录，与后台默认数据保持一致 */
+export const DEFAULT_HERO_VIDEO =
+  '/plugins/addon/furll_home/template/admin/video/hero-1.webm'
+
+/**
+ * 视频 Hero 内置兜底数据。
+ * 仅在 FurllHome 插件不可用或后台未配置首屏视频时展示，接口有数据时以接口为准。
+ */
+export const HERO_SLIDES: HeroSlide[] = [
+  {
+    label: '官网焕新',
+    title: '官网焕新 · 云上新体验',
+    subtitle:
+      '产品目录、下单支付、自动开通、账单结算与服务支持统一打通；首页即是控制台的入口，让资源采购和后续管理始终在同一条链路上完成。',
+    video: DEFAULT_HERO_VIDEO,
+    cta: '立即体验',
+    url: '/cart/goodsList.htm',
+    subCta: '查看详情',
+    subUrl: '/#products',
+  },
+  {
+    label: '全球互联',
+    title: '全球互联 · 加速无边界',
+    subtitle:
+      '全球节点就近接入，智能调度与边缘加速协同，让每一次访问都更快、更稳。',
+    video: DEFAULT_HERO_VIDEO,
+    cta: '立即体验',
+    url: '/cart/goodsList.htm',
+    subCta: '查看详情',
+    subUrl: '/#products',
+  },
+  {
+    label: '安全防护',
+    title: '安全防护 · 稳如磐石',
+    subtitle:
+      '高防清洗、WAF 与全链路监控联动，为业务构建从网络到应用的多层安全防线。',
+    video: DEFAULT_HERO_VIDEO,
+    cta: '立即体验',
+    url: '/cart/goodsList.htm',
+    subCta: '查看详情',
+    subUrl: '/#products',
+  },
+  {
+    label: '实惠专区',
+    title: '实惠专区 · 高性价比',
+    subtitle:
+      '精选轻量与特惠套餐，按需付费、弹性扩容，把每一分预算都花在刀刃上。',
+    video: DEFAULT_HERO_VIDEO,
+    cta: '立即体验',
+    url: '/cart/goodsList.htm',
+    subCta: '查看详情',
+    subUrl: '/#products',
+  },
+  {
+    label: '企业客服',
+    title: '企业客服 · 专人响应',
+    subtitle: '资深工程师与客户成功团队 7×24 小时在线，为关键业务保驾护航。',
+    video: DEFAULT_HERO_VIDEO,
+    cta: '立即体验',
+    url: '/cart/goodsList.htm',
+    subCta: '查看详情',
+    subUrl: '/#products',
+  },
+]
+
 export const PRODUCT_TABS = [
   {
     key: 'hot',

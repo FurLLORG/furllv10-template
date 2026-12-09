@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   fetchFurllHome,
   type FurllHomeBanner,
+  type FurllHomeHero,
   type FurllHomePartner,
   type FurllHomeRecommend,
 } from '@/api'
@@ -13,7 +14,10 @@ import {
  * 缓存：首页配置可被后台随时调整，数据即时失效并在窗口聚焦/重新挂载时自动重拉，保证改动及时反映。
  */
 export interface FurllHomeConfig {
+  /** 首页样式：1 经典首屏 2 视频 Hero */
+  homeStyle: string
   banners: FurllHomeBanner[]
+  heroVideos: FurllHomeHero[]
   recommendEnabled: boolean
   recommends: FurllHomeRecommend[]
   partners: FurllHomePartner[]
@@ -27,7 +31,9 @@ export interface FurllHomeConfig {
 }
 
 const EMPTY: FurllHomeConfig = {
+  homeStyle: '2',
   banners: [],
+  heroVideos: [],
   recommendEnabled: true,
   recommends: [],
   partners: [],
@@ -54,7 +60,9 @@ export function useFurllHome(): {
       }
       const data = res.data
       return {
+        homeStyle: data.home_style || '2',
         banners: data.banners ?? [],
+        heroVideos: data.hero_videos ?? [],
         recommendEnabled: String(data.recommend_enabled ?? '1') === '1',
         recommends: data.recommends ?? [],
         partners: data.partners ?? [],

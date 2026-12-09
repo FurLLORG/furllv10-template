@@ -3,6 +3,7 @@ import { BannerCarousel } from './banner-carousel'
 import { Footer } from './footer'
 import { useFurllHome } from './furll-home'
 import { Hero } from './hero'
+import { HeroVideo } from './hero-video'
 import { MobileBottomNav, Nav } from './nav'
 import { Network } from './network'
 import { NewsSection } from './news'
@@ -19,20 +20,29 @@ const MARQUEE_KEYFRAMES = `
 `
 
 export function WebIndexPage() {
-  const { isReady } = useFurllHome()
+  const { config, isReady } = useFurllHome()
 
   // 首页配置（FurllHome 插件）未获取完成前，显示与登录页一致的加载动画
   if (!isReady) {
     return <MainLoading text='正在加载首页配置…' />
   }
 
+  // 首页样式由插件后台 home_style 决定：1 经典首屏（Lead + 轮播图），其余按视频 Hero
+  const useVideoHero = config.homeStyle !== '1'
+
   return (
     <div className='flex min-h-svh flex-col bg-background font-sans text-foreground antialiased'>
       <style>{MARQUEE_KEYFRAMES}</style>
       <Nav />
       <main className='flex-1'>
-        <Hero />
-        <BannerCarousel />
+        {useVideoHero ? (
+          <HeroVideo />
+        ) : (
+          <>
+            <Hero />
+            <BannerCarousel />
+          </>
+        )}
         <Products />
         <Solutions />
         <WhyChoose />
