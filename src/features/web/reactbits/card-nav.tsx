@@ -425,13 +425,21 @@ export function CardNav({
     const width = panel.offsetWidth
     const height = panel.offsetHeight
     const radius = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 18
+    const spread = Math.max(0, (width - height) / 2)
+    // 终态裁剪框必须外扩到投影之外：clip-path 会连 box-shadow 一起裁掉，
+    // 若停在 inset(0)，动画结束移除 clip-path 的那一帧阴影会整块跳出，
+    // 看上去就像顶栏阴影“啪”地亮起来。外扩后终态与未裁剪完全等价，收尾无缝
+    const bleed = 80
     panel.animate(
       [
         {
-          clipPath: `inset(0px ${Math.max(0, (width - height) / 2)}px round ${height / 2}px)`,
+          clipPath: `inset(0px ${spread}px 0px ${spread}px round ${height / 2}px)`,
           opacity: 0,
         },
-        { clipPath: `inset(0px 0px round ${radius}px)`, opacity: 1 },
+        {
+          clipPath: `inset(-${bleed}px -${bleed}px -${bleed}px -${bleed}px round ${radius}px)`,
+          opacity: 1,
+        },
       ],
       { duration: 820, easing: EASE_OUT, fill: 'backwards' }
     )
