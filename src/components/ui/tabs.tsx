@@ -1,6 +1,9 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { RubberSegment } from '@/components/ui/rubber-segment'
+import {
+  RubberSegment,
+  type RubberSegmentSize,
+} from '@/components/ui/rubber-segment'
 
 interface TabsContextValue {
   value: string | undefined
@@ -81,12 +84,15 @@ interface TabsListProps extends Omit<React.ComponentProps<'div'>, 'children'> {
   children?: React.ReactNode
   /** 撑满容器并平均分配每个槽位（旧 TabsList 的 w-full + flex-1 效果） */
   stretch?: boolean
+  /** 分段控件尺寸，透传给 RubberSegment（首页产品筛选用 lg 保证触控命中区） */
+  size?: RubberSegmentSize
 }
 
 function TabsList({
   className,
   children,
   stretch = false,
+  size,
   ...props
 }: TabsListProps) {
   const { value, setValue } = useTabsContext()
@@ -123,6 +129,7 @@ function TabsList({
         defaultValue={items[0]?.value}
         onChange={handleChange}
         equalSlots={stretch}
+        size={size}
         className={stretch ? 'w-full' : 'w-max'}
         aria-label='选项卡'
       />

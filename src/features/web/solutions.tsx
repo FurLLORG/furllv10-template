@@ -3,6 +3,7 @@ import AccordionGallery from './accordion-gallery'
 import { SOLUTION_TABS } from './data'
 import { useFurllHome } from './furll-home'
 import { AnimatedContent } from './reactbits/animated-content'
+import { SectionHead } from './section-head'
 
 /**
  * 解决方案 + 合作伙伴 Logo 墙。
@@ -23,19 +24,16 @@ export function Solutions() {
   }, [config.partners])
 
   return (
-    <section id='solutions' className='bg-[#fafafa] py-12 sm:py-20'>
+    <section
+      id='solutions'
+      className='scroll-mt-10 bg-[#fafafa] py-12 sm:scroll-mt-5 sm:py-20'
+    >
       <div className='mx-auto max-w-[1200px] px-4 sm:px-6'>
         <AnimatedContent distance={40} duration={0.7}>
-          <div className='flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center sm:gap-4'>
-            <div className='flex flex-col gap-2.5 sm:gap-3'>
-              <span className='text-sm font-medium text-[#0e52ff]'>
-                客户案例
-              </span>
-              <h2 className='text-[22px] leading-snug font-semibold tracking-tight text-[#1a1a1a] sm:text-[36px] sm:leading-tight'>
-                行业领先的解决方案，助力您的企业安全高效上云
-              </h2>
-            </div>
-          </div>
+          <SectionHead
+            eyebrow='客户案例'
+            title='行业领先的解决方案，助力您的企业安全高效上云'
+          />
         </AnimatedContent>
 
         {/* 桌面端：React Bits AccordionGallery 手风琴（lg+） */}
@@ -73,7 +71,7 @@ export function Solutions() {
                 {t.features.map((f) => (
                   <li
                     key={f}
-                    className='flex items-start gap-2 text-sm leading-relaxed text-[#717278]'
+                    className='flex items-start gap-2 text-sm leading-relaxed text-[#5f6673]'
                   >
                     <span className='mt-[7px] h-1 w-1 shrink-0 rounded-full bg-[#0e52ff]' />
                     {f}

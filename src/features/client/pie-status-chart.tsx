@@ -6,20 +6,13 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
+import { STATUS_COLORS } from '@/features/client/host-status'
 
 export interface PieDatum {
   name: string
   value: number
   status: string
   pct: number
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  Active: '#10b981',
-  Suspended: '#f97316',
-  Pending: '#3b82f6',
-  Unpaid: '#f59e0b',
-  Deleted: '#9ca3af',
 }
 
 const chartConfig = Object.fromEntries(
@@ -61,7 +54,7 @@ export function PieStatusChart({
             outerRadius={100}
             paddingAngle={2}
             rootTabIndex={-1}
-            stroke='hsl(var(--background))'
+            stroke='var(--background)'
             strokeWidth={2}
             onMouseEnter={(_, index) => setActiveIndex(index)}
             onMouseLeave={() => setActiveIndex(null)}

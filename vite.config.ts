@@ -105,18 +105,46 @@ const FILING_CSS = `#furll-filing{background:#0c1a36;color:#8a96ab;font-family:s
 #furll-filing a{color:inherit;text-decoration:none;transition:color .2s;}
 #furll-filing a:hover{color:#fff;}
 @media (max-width:640px){#furll-filing{font-size:12px;}#furll-filing .copyright{gap:4px 10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));}#furll-filing .filingInformation{max-width:100%;}#furll-filing .filingInformationtitle{overflow-wrap:break-word;text-wrap:balance;}}
-/* 首页页脚态：让开底部固定的移动端导航条（h-16），避免备案行被遮住 */
-@media (max-width:1023px){#root:has(main)~#furll-filing .copyright{padding-bottom:calc(80px + env(safe-area-inset-bottom));}}
+/* 官网首页页脚态：让开底部固定的移动端导航条（h-16），避免备案行被遮住；
+   会员中心外壳底部没有这条导航，不能跟着加留白 */
+@media (max-width:1023px){#root:has(main):not(:has([data-slot='sidebar-inset']))~#furll-filing .copyright{padding-bottom:calc(80px + env(safe-area-inset-bottom));}}
 @supports selector(:has(*)){
-  /* 加载态：不铺自己的背景，直接落在加载页表面上，只有次级文字层级 */
-  #furll-filing{position:fixed;left:0;right:0;bottom:0;z-index:10000;background:transparent;color:#717278;}
+  /* 无 <main> 的页面（登录/注册/加载等）：备案条固定在视口底部。
+     这类页面可能是整幅插画铺底（登录页右半即一张控制台截图），透明文字条会直接压在图上，
+     右半段备案号与图像互相干扰、几乎读不清；这里铺一层接近实色的表层面料保证可读，
+     白色页面上它与背景同色，等于不可见 */
+  #furll-filing{position:fixed;left:0;right:0;bottom:0;z-index:10000;color:#717278;background:rgba(255,255,255,.98);}
+  /* 条子上沿补一段毛玻璃渐隐：被遮住的插画先变糊再化进白色表面，避免一刀切 */
+  #furll-filing::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:40px;pointer-events:none;background:linear-gradient(to bottom,rgba(255,255,255,0) 0%,rgba(255,255,255,.55) 55%,rgba(255,255,255,.94) 100%);-webkit-backdrop-filter:blur(12px) saturate(1.05);backdrop-filter:blur(12px) saturate(1.05);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 72%);mask-image:linear-gradient(to bottom,transparent 0%,#000 72%);}
   #furll-filing .filingInformationicon{color:#8a92a1;}
   #furll-filing a:hover{color:#0e52ff;}
-  /* 首页渲染完成后回到页脚，恢复深色底与页脚同一套配色 */
-  #root:has(main)~#furll-filing{position:static;z-index:auto;background:#0c1a36;color:#8a96ab;}
+  /* 官网首页（渲染出 <main> 的站点页）回到页脚，恢复深色底与页脚同一套配色 */
+  #root:has(main)~#furll-filing{position:static;z-index:auto;background:#0c1a36;color:#8a96ab;border-top:0;}
+  #root:has(main)~#furll-filing::before{content:none;}
   #root:has(main)~#furll-filing .filingInformationicon{color:#5b8cff;}
   #root:has(main)~#furll-filing a:hover{color:#fff;}
+  /* 会员中心（渲染出 SidebarInset 的控制台外壳）：备案条常驻内容列底部，
+     不用滚到页尾才看见；白底细线，左侧让开 fixed 侧边栏，内容区按底栏高度留出空间 */
+  #root:has([data-slot='sidebar-inset'])~#furll-filing{position:fixed;left:var(--furll-filing-inset,0px);right:0;bottom:0;z-index:30;background:#fff;color:#717278;border-top:1px solid rgba(15,23,42,.07);}
+  #root:has([data-slot='sidebar-inset'])~#furll-filing::before{content:none;}
+  #root:has([data-slot='sidebar-inset']) main{padding-bottom:calc(var(--furll-filing-h,0px) + 1.5rem);}
 }`
+
+/** 首屏兜底加载动画：JS 未下载/未执行时浏览器里只剩备案条，这里先用纯 CSS 顶上，
+ *  与应用自身的 MainLoading（五根条形柱）同一套尺寸与节奏，交接时看不出替换；
+ *  #root 一旦有内容（React 挂载完成）立即隐藏，交给应用自己的加载动画 */
+const BOOT_CSS = `#furll-boot{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+#furll-boot .furll-boot__bars{display:flex;align-items:center;justify-content:center;}
+#furll-boot .furll-boot__bar{width:8px;height:48px;margin:0 2px;background:#0f172b;animation:furll-boot-bars 1s infinite ease-in-out;}
+#furll-boot .furll-boot__bar:nth-child(1){animation-delay:-1s;}
+#furll-boot .furll-boot__bar:nth-child(2){animation-delay:-.9s;}
+#furll-boot .furll-boot__bar:nth-child(3){animation-delay:-.8s;}
+#furll-boot .furll-boot__bar:nth-child(4){animation-delay:-.7s;}
+#furll-boot .furll-boot__bar:nth-child(5){animation-delay:-.6s;}
+#furll-boot .furll-boot__text{margin-top:24px;font-size:14px;line-height:1.4;color:#62748e;}
+@keyframes furll-boot-bars{0%,40%,100%{transform:scaleY(.5);}20%{transform:scaleY(1);}}
+@media (prefers-reduced-motion:reduce){#furll-boot .furll-boot__bar{animation-duration:2.4s;}}
+#root:not(:empty)~#furll-boot{display:none;}`
 
 function escapeHtml(value: string) {
   return value
@@ -127,8 +155,16 @@ function escapeHtml(value: string) {
     .replaceAll("'", '&#39;')
 }
 
-/** 生成 index.html 里的 static 版权/备案块；没有任何填写项时返回空字符串 */
-function buildFilingMarkup(env: Record<string, string>): string {
+const BOOT_BARS = '<span class="furll-boot__bar"></span>'.repeat(5)
+
+/** 首屏兜底加载层 markup：始终注入（与备案数据是否填写无关） */
+const BOOT_MARKUP =
+  `<style>${BOOT_CSS}</style>\n    <div id="furll-boot" role="status" aria-live="polite">` +
+  `<div class="furll-boot__bars" aria-hidden="true">${BOOT_BARS}</div>` +
+  `<p class="furll-boot__text">页面加载中…</p></div>\n    `
+
+/** 生成 index.html 里的静态块：兜底加载层始终输出，版权/备案块没有填写项时省略 */
+function buildShellMarkup(env: Record<string, string>): string {
   const read = (key: string) => (env[key] ?? '').trim()
   const copyright = read('VITE_FILING_COPYRIGHT')
   const entries = [
@@ -150,7 +186,7 @@ function buildFilingMarkup(env: Record<string, string>): string {
     },
   ].filter((item) => item.text)
 
-  if (!copyright && entries.length === 0) return ''
+  if (!copyright && entries.length === 0) return BOOT_MARKUP
 
   const copyrightItem = copyright
     ? `<div class="filingInformation"><div class="filingInformationtitle"><span>${escapeHtml(copyright)}</span></div></div>`
@@ -168,15 +204,15 @@ function buildFilingMarkup(env: Record<string, string>): string {
     })
     .join('')
 
-  return `<style>${FILING_CSS}</style>\n    <div id="furll-filing" aria-label="版权与备案信息"><div class="copyright">${copyrightItem}${items}</div></div>\n    `
+  return `${BOOT_MARKUP}<style>${FILING_CSS}</style>\n    <div id="furll-filing" aria-label="版权与备案信息"><div class="copyright">${copyrightItem}${items}</div></div>\n    `
 }
 
-/** 把 <!--FURLL_FILING--> 占位替换为静态版权/备案块（dev 与 build 同时生效） */
+/** 把 <!--FURLL_FILING--> 占位替换为静态版权/备案块与首屏兜底加载层（dev 与 build 同时生效） */
 function staticFiling(env: Record<string, string>): Plugin {
   return {
     name: 'furll-static-filing',
     transformIndexHtml(html) {
-      return html.replace('<!--FURLL_FILING-->', buildFilingMarkup(env))
+      return html.replace('<!--FURLL_FILING-->', buildShellMarkup(env))
     },
   }
 }

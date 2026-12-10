@@ -48,6 +48,14 @@ export function HeroVideo() {
   const [reduced, setReduced] = useState(prefersReducedMotion)
   const videoRef = useRef<HTMLVideoElement>(null)
 
+  // 系统开启“减少动态”时自动暂停，用户仍可手动恢复播放。
+  // 渲染期跟随外部设置调整状态（React 官方模式），避免在 effect 里同步 setState 触发级联渲染
+  const [reducedSynced, setReducedSynced] = useState(reduced)
+  if (reducedSynced !== reduced) {
+    setReducedSynced(reduced)
+    if (reduced) setPaused(true)
+  }
+
   // 轮播条目变化后防止越界
   const safeIndex = Math.min(index, slides.length - 1)
   const current = slides[safeIndex]
@@ -61,11 +69,6 @@ export function HeroVideo() {
     mq.addEventListener('change', handler)
     return () => mq.removeEventListener('change', handler)
   }, [])
-
-  // 系统开启“减少动态”时自动暂停；用户仍可手动恢复播放
-  useEffect(() => {
-    if (reduced) setPaused(true)
-  }, [reduced])
 
   useEffect(() => {
     const el = videoRef.current
@@ -180,7 +183,7 @@ export function HeroVideo() {
             <h1 className='text-[32px] leading-[1.18] font-bold tracking-tight text-[#1a1a1a] sm:text-[44px] lg:text-[52px] xl:text-[56px]'>
               {current?.title}
             </h1>
-            <p className='mt-5 max-w-[34rem] text-[15px] leading-[1.75] text-[#667085] sm:text-base'>
+            <p className='mt-5 max-w-[34rem] text-base leading-[1.75] text-[#667085]'>
               {current?.subtitle}
             </p>
 

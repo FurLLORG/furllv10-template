@@ -1,7 +1,7 @@
 import { WHY_ITEMS } from './data'
-import { SectionHead } from './products'
 import { AnimatedContent } from './reactbits/animated-content'
 import { SpotlightCard } from './reactbits/spotlight-card'
+import { SectionHead } from './section-head'
 
 /** 为什么选择我们：2×2 卡片，鼠标悬停时聚光跟随 */
 export function WhyChoose() {
@@ -46,7 +46,7 @@ export function WhyChoose() {
                 <h3 className='text-lg font-medium text-[#040613] transition-colors group-hover:text-[#0e52ff]'>
                   {item.title}
                 </h3>
-                <p className='mt-2 text-sm leading-relaxed text-[#717278]'>
+                <p className='mt-2 text-sm leading-relaxed text-[#5f6673]'>
                   {item.desc}
                 </p>
                 <div className='mt-4 flex flex-wrap gap-2'>
@@ -60,9 +60,7 @@ export function WhyChoose() {
                   ))}
                 </div>
               </div>
-              <div className='flex size-14 shrink-0 items-center justify-center text-[#0e52ff]'>
-                <item.icon className='size-7' />
-              </div>
+              <item.icon className='mt-1 size-7 shrink-0 text-[#0e52ff]' />
             </SpotlightCard>
           ))}
         </AnimatedContent>

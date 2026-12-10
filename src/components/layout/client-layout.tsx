@@ -4,7 +4,6 @@ import { Outlet, useLocation } from '@tanstack/react-router'
 import { fetchCommon, fetchIndex, fetchMenu } from '@/api'
 import { useAuthStore } from '@/stores/auth-store'
 import { useCartSidebarStore } from '@/stores/cart-sidebar-store'
-import { ProductGroupsPrefetch } from '@/features/cart/product-groups-prefetch'
 import { menuToNavGroups } from '@/lib/client-menu'
 import { gravatarUrl } from '@/lib/gravatar'
 import { loadIconfont } from '@/lib/iconfont'
@@ -13,11 +12,12 @@ import { cn } from '@/lib/utils'
 import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
-import { clientSidebarData } from '@/components/layout/data/sidebar-data-client'
 import { ClientHeader } from '@/components/layout/client-header'
 import { ClientSidebar } from '@/components/layout/client-sidebar'
+import { clientSidebarData } from '@/components/layout/data/sidebar-data-client'
 import { Main } from '@/components/layout/main'
 import { SkipToMain } from '@/components/skip-to-main'
+import { ProductGroupsPrefetch } from '@/features/cart/product-groups-prefetch'
 
 type ClientLayoutProps = {
   children?: React.ReactNode
@@ -102,6 +102,39 @@ export function ClientLayout({ children }: ClientLayoutProps) {
 
   useEffect(() => {
     loadIconfont()
+  }, [])
+
+  // 备案条是 index.html 的静态块（#root 的兄弟节点）。用户中心要让它在内容列底部常驻，
+  // 而侧边栏宽度与底栏高度都是运行时状态（折叠、变体切换、文案换行），这里量出来交给 CSS：
+  // --furll-filing-inset 决定底栏左边界，--furll-filing-h 决定内容区底部留白
+  useEffect(() => {
+    const inset = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-inset"]'
+    )
+    const filing = document.getElementById('furll-filing')
+    if (!inset || !filing) return undefined
+    const root = document.documentElement
+    const sync = () => {
+      root.style.setProperty(
+        '--furll-filing-inset',
+        `${Math.round(inset.getBoundingClientRect().left)}px`
+      )
+      root.style.setProperty(
+        '--furll-filing-h',
+        `${Math.round(filing.getBoundingClientRect().height)}px`
+      )
+    }
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(inset)
+    observer.observe(filing)
+    window.addEventListener('resize', sync)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', sync)
+      root.style.removeProperty('--furll-filing-inset')
+      root.style.removeProperty('--furll-filing-h')
+    }
   }, [])
 
   return (

@@ -21,13 +21,14 @@
 }
 
 .pixel-card[data-theme='light'] {
-  --pixel-card-surface: linear-gradient(180deg, #ffffff 0%, #f6f6f8 100%);
-  --pixel-card-edge: rgba(24, 24, 27, 0.08);
-  --pixel-card-edge-active: rgba(24, 24, 27, 0.16);
-  --pixel-card-highlight: rgba(255, 255, 255, 1);
+  /* 区块底色是 #f6f8fb，卡片下缘若也收到这个灰度就会“融”进背景：
+     表面保持接近纯白，用更清晰的细边和浅投影把卡片从背景里分出来 */
+  --pixel-card-surface: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+  --pixel-card-edge: rgba(16, 24, 40, 0.1);
+  --pixel-card-edge-active: rgba(14, 82, 255, 0.28);
+  --pixel-card-highlight: #ffffff;
   --pixel-card-shadow:
-    0 24px 48px -26px rgba(24, 24, 27, 0.32),
-    0 8px 18px -12px rgba(24, 24, 27, 0.18);
+    0 1px 2px rgba(16, 24, 40, 0.04), 0 16px 32px -24px rgba(16, 24, 40, 0.22);
 }
 
 .pixel-card::after {

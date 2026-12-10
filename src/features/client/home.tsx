@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { toast } from 'sonner'
 import {
   fetchClientHost,
   fetchCommon,
@@ -10,7 +9,7 @@ import {
   fetchTickets,
 } from '@/api'
 import {
-  ArrowUpRight,
+  ChevronRight,
   CircleDollarSign,
   CreditCard,
   Ticket,
@@ -21,50 +20,20 @@ import {
   ReceiptText,
   Wallet,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BillMonthlyChart } from '@/features/client/bill-monthly-chart'
+import { formatDateYmd, formatMoney } from '@/features/client/finance/shared'
+import {
+  HOST_STATUS,
+  STATUS_COLORS,
+  STATUS_ORDER,
+} from '@/features/client/host-status'
 import { PieStatusChart } from '@/features/client/pie-status-chart'
-
-const HOST_STATUS: Record<string, { label: string; color: string }> = {
-  Unpaid: { label: '未付款', color: 'text-amber-600' },
-  Pending: { label: '开通中', color: 'text-blue-600' },
-  Active: { label: '已开通', color: 'text-green-600' },
-  Suspended: { label: '已暂停', color: 'text-orange-600' },
-  Deleted: { label: '已删除', color: 'text-gray-500' },
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  Active: '#10b981',
-  Suspended: '#f97316',
-  Pending: '#3b82f6',
-  Unpaid: '#f59e0b',
-  Deleted: '#9ca3af',
-}
-
-const STATUS_ORDER = ['Active', 'Pending', 'Suspended', 'Unpaid', 'Deleted']
-
-function formatDate(ts?: number): string {
-  if (!ts) return '--'
-  const d = new Date(ts * 1000)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-function formatMonthDay(ts?: number): string {
-  if (!ts) return '--'
-  const d = new Date(ts * 1000)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
 
 function daysUntil(ts: number): number {
   return Math.max(0, Math.ceil((ts * 1000 - Date.now()) / 86400000))
@@ -76,12 +45,14 @@ function MetricCard({
   value,
   hint,
   loading,
+  error,
 }: {
   title: string
   icon: React.ElementType
   value: string
   hint?: string
   loading?: boolean
+  error?: boolean
 }) {
   return (
     <Card>
@@ -92,12 +63,39 @@ function MetricCard({
       <CardContent>
         {loading ? (
           <Skeleton className='h-7 w-24' />
+        ) : error ? (
+          <div className='text-sm text-muted-foreground'>加载失败</div>
         ) : (
-          <div className='text-2xl font-bold'>{value}</div>
+          <div className='text-2xl font-bold tabular-nums'>{value}</div>
         )}
-        {hint ? <p className='text-xs text-muted-foreground'>{hint}</p> : null}
+        {!error && hint ? (
+          <p className='text-xs text-muted-foreground'>{hint}</p>
+        ) : null}
       </CardContent>
     </Card>
+  )
+}
+
+/** 区块级失败提示：接口出错时不能渲染成“暂无数据”，否则用户会把故障当成空账户 */
+function SectionError({
+  onRetry,
+  className,
+}: {
+  onRetry: () => void
+  className?: string
+}) {
+  return (
+    <div
+      className={cn(
+        'flex min-h-[168px] flex-col items-center justify-center gap-3',
+        className
+      )}
+    >
+      <p className='text-sm text-muted-foreground'>加载失败，请稍后重试</p>
+      <Button variant='outline' size='sm' onClick={onRetry}>
+        重试
+      </Button>
+    </div>
   )
 }
 
@@ -169,7 +167,10 @@ export function HomePage() {
   const unpaidOrder = account ? Number(account.unpaid_order ?? 0) : 0
   const monthPercent = account?.this_month_consume_percent ?? '0'
   const percentNum = Number(monthPercent)
-  const monthUp = percentNum >= 0
+  const monthHint =
+    percentNum === 0
+      ? '与上月持平'
+      : `较上月 ${percentNum > 0 ? '+' : ''}${monthPercent}%`
   const loading = indexQuery.isLoading
 
   // 产品状态分布（饼图数据，全状态）
@@ -179,25 +180,21 @@ export function HomePage() {
     status,
   })).filter((d) => d.value > 0)
   const allHostsCount = statusCounts.reduce((sum, d) => sum + d.value, 0)
+  // 百分比一律以全量为分母：图例与 tooltip 必须对得上，隐藏扇区不该改变“产品总数”
+  const pctOf = (value: number) =>
+    allHostsCount > 0 ? Math.round((value / allHostsCount) * 100) : 0
   // 图例数据：始终展示全部有数量的状态（含已隐藏项，供恢复）
-  const legendData = statusCounts.map((d) => ({
-    ...d,
-    pct: allHostsCount > 0 ? Math.round((d.value / allHostsCount) * 100) : 0,
-  }))
-  // 饼图数据：排除已隐藏的状态，百分比基于可见部分重算
-  const visibleCounts = statusCounts.filter(
-    (d) => !hiddenStatuses.has(d.status)
-  )
-  const totalHosts = visibleCounts.reduce((sum, d) => sum + d.value, 0)
+  const legendData = statusCounts.map((d) => ({ ...d, pct: pctOf(d.value) }))
   // 注意：自定义百分比字段名用 pct，避免与 recharts label props 的 percent 冲突
-  const pieData = visibleCounts.map((d) => ({
-    ...d,
-    pct: totalHosts > 0 ? Math.round((d.value / totalHosts) * 100) : 0,
-  }))
+  const pieData = statusCounts
+    .filter((d) => !hiddenStatuses.has(d.status))
+    .map((d) => ({ ...d, pct: pctOf(d.value) }))
+  // 状态分布是按最近 200 台产品本地统计的，达到上限时总数会偏小，需要明说
+  const statusStatsTruncated = allHosts.length >= 200
 
   const recentHosts = hosts.slice(0, 3)
   const tickets = ticketsQuery.data?.data.list ?? []
-  const ticketCount = ticketsQuery.data?.data.count
+  const ticketCount = ticketsQuery.data?.data.count ?? 0
   const expiringHosts = expiringQuery.data?.data.list ?? []
   const expiringCount =
     expiringQuery.data?.data.expiring_count ?? account?.expiring_count ?? 0
@@ -207,14 +204,17 @@ export function HomePage() {
 
   return (
     <div className='space-y-4'>
-      {/* 页面标题区 */}
-      <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
+      {/* 页面标题区：入口收敛到一处，不再与下方卡片重复同一批快捷操作 */}
+      <div className='flex flex-wrap items-center justify-between gap-2'>
         <div>
           <h1 className='text-2xl font-bold tracking-tight'>
             {loading ? (
               <Skeleton className='h-8 w-56' />
             ) : (
-              `你好，${account?.username ?? '用户'} 👋`
+              <>
+                你好，{account?.username ?? '用户'}
+                <span aria-hidden='true'> 👋</span>
+              </>
             )}
           </h1>
           <div className='text-sm text-muted-foreground'>
@@ -228,8 +228,25 @@ export function HomePage() {
             )}
           </div>
         </div>
-        <div className='flex items-center gap-2'>
-          <Button variant='outline' asChild>
+        <div className='flex flex-wrap items-center gap-1'>
+          <Button variant='ghost' asChild>
+            <Link to='/productList.htm'>
+              <Package />
+              我的产品
+            </Link>
+          </Button>
+          <Button variant='ghost' asChild>
+            <Link to='/ticket.htm'>
+              <Ticket />
+              提交工单
+              {ticketCount > 0 && (
+                <span className='text-xs font-medium text-muted-foreground tabular-nums'>
+                  {ticketCount} 个
+                </span>
+              )}
+            </Link>
+          </Button>
+          <Button variant='outline' className='ms-1' asChild>
             <Link to='/finance.htm'>
               <Wallet />
               充值
@@ -242,108 +259,43 @@ export function HomePage() {
             </Link>
           </Button>
           {TOAST_TEST_ENABLED && (
-            <Button
-              variant='outline'
-              onClick={() => toast.success('提交成功')}
-            >
+            <Button variant='outline' onClick={() => toast.success('提交成功')}>
               测试提示
             </Button>
           )}
         </div>
       </div>
 
-      {/* 快捷操作 */}
-      <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-        {[
-          {
-            title: '购买产品',
-            desc: '云服务器 / 域名 / SSL',
-            to: '/cart/goodsList.htm' as const,
-            icon: PlusCircle,
-            badge: undefined as number | undefined,
-            badgeLoading: false,
-          },
-          {
-            title: '账户充值',
-            desc: '为账户余额充值',
-            to: '/finance.htm' as const,
-            icon: CreditCard,
-            badge: undefined as number | undefined,
-            badgeLoading: false,
-          },
-          {
-            title: '我的产品',
-            desc: '管理全部产品',
-            to: '/productList.htm' as const,
-            icon: Package,
-            badge: undefined as number | undefined,
-            badgeLoading: false,
-          },
-          {
-            title: '提交工单',
-            desc: '获取技术支持',
-            to: '/ticket.htm' as const,
-            icon: Ticket,
-            badge: ticketCount,
-            badgeLoading: ticketsQuery.isLoading,
-          },
-        ].map((action) => (
-          <Button
-            key={action.title}
-            variant='outline'
-            className='h-auto flex-col items-start gap-1 p-4'
-            asChild
-          >
-            <Link to={action.to}>
-              <span className='flex w-full items-center gap-2 font-medium'>
-                <action.icon className='h-4 w-4' />
-                {action.title}
-                {action.badgeLoading ? (
-                  <Skeleton className='h-5 w-12 rounded-full' />
-                ) : (
-                  action.badge != null && (
-                    <Badge
-                      variant='secondary'
-                      className='ml-auto rounded-full px-1.5 py-0.5 text-xs font-medium'
-                    >
-                      {action.badge} 个
-                    </Badge>
-                  )
-                )}
-              </span>
-              <span className='text-xs font-normal text-muted-foreground'>
-                {action.desc}
-              </span>
-            </Link>
-          </Button>
-        ))}
-      </div>
       {/* 4 个指标卡 */}
       <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
         <MetricCard
           title='账户余额'
           icon={Wallet}
-          value={account ? `¥${account.credit}` : '--'}
+          value={account ? `¥${formatMoney(account.credit)}` : '--'}
           loading={loading}
+          error={indexQuery.isError}
         />
         <MetricCard
           title='未支付订单'
           icon={CreditCard}
-          value={account ? String(unpaidOrder) : '--'}
+          value={account ? `${unpaidOrder} 笔` : '--'}
           loading={loading}
+          error={indexQuery.isError}
         />
         <MetricCard
           title='累计消费'
           icon={CircleDollarSign}
-          value={account ? `¥${account.consume}` : '--'}
+          value={account ? `¥${formatMoney(account.consume)}` : '--'}
           loading={loading}
+          error={indexQuery.isError}
         />
         <MetricCard
           title='本月消费'
           icon={ReceiptText}
-          value={account ? `¥${account.this_month_consume}` : '--'}
+          value={account ? `¥${formatMoney(account.this_month_consume)}` : '--'}
           loading={loading}
-          hint={`较上月 ${monthUp ? '+' : ''}${monthPercent}%`}
+          error={indexQuery.isError}
+          hint={account ? monthHint : undefined}
         />
       </div>
 
@@ -355,9 +307,14 @@ export function HomePage() {
             <CardHeader>
               <CardTitle>产品状态分布</CardTitle>
             </CardHeader>
-            <CardContent className='ps-2'>
+            <CardContent>
               {allHostsQuery.isLoading ? (
                 <Skeleton className='h-64 w-full' />
+              ) : allHostsQuery.isError ? (
+                <SectionError
+                  className='h-64'
+                  onRetry={() => allHostsQuery.refetch()}
+                />
               ) : statusCounts.length === 0 ? (
                 <p className='flex h-64 items-center justify-center text-sm text-muted-foreground'>
                   暂无产品数据
@@ -377,8 +334,8 @@ export function HomePage() {
                 </div>
               ) : (
                 <div className='flex flex-col items-center gap-4 sm:flex-row'>
-                  <PieStatusChart data={pieData} total={totalHosts} />
-                  <div className='w-full space-y-2.5 sm:w-44'>
+                  <PieStatusChart data={pieData} total={allHostsCount} />
+                  <div className='w-full space-y-1 sm:w-44'>
                     {legendData.map((entry) => {
                       const hidden = hiddenStatuses.has(entry.status)
                       return (
@@ -386,9 +343,10 @@ export function HomePage() {
                           key={entry.status}
                           type='button'
                           onClick={() => toggleStatus(entry.status)}
+                          aria-pressed={!hidden}
                           title={hidden ? '点击恢复显示' : '点击隐藏'}
                           className={cn(
-                            'group flex w-full items-center gap-2 rounded px-1 py-0.5 text-sm transition-colors hover:bg-muted/50',
+                            'group flex min-h-7 w-full items-center gap-2 rounded px-1.5 py-1 text-sm transition-colors hover:bg-muted/60',
                             hidden && 'opacity-40'
                           )}
                         >
@@ -402,8 +360,10 @@ export function HomePage() {
                             {entry.name}
                           </span>
                           <span className='flex items-baseline gap-1.5'>
-                            <span className='font-medium'>{entry.value}</span>
-                            <span className='text-xs text-muted-foreground'>
+                            <span className='font-medium tabular-nums'>
+                              {entry.value}
+                            </span>
+                            <span className='text-xs text-muted-foreground tabular-nums'>
                               {entry.pct}%
                             </span>
                           </span>
@@ -418,6 +378,11 @@ export function HomePage() {
                   </div>
                 </div>
               )}
+              {statusStatsTruncated && !allHostsQuery.isLoading ? (
+                <p className='mt-3 text-xs text-muted-foreground'>
+                  统计基于最近 200 台产品，实际总数可能更多
+                </p>
+              ) : null}
             </CardContent>
           </Card>
 
@@ -439,7 +404,7 @@ export function HomePage() {
               <Button variant='ghost' size='sm' asChild>
                 <Link to='/ticket.htm'>
                   全部
-                  <ArrowUpRight />
+                  <ChevronRight />
                 </Link>
               </Button>
             </CardHeader>
@@ -450,6 +415,8 @@ export function HomePage() {
                     <Skeleton key={i} className='h-12 w-full' />
                   ))}
                 </div>
+              ) : ticketsQuery.isError ? (
+                <SectionError onRetry={() => ticketsQuery.refetch()} />
               ) : tickets.length === 0 ? (
                 <p className='flex min-h-[168px] items-center justify-center text-center text-sm text-muted-foreground'>
                   暂无工单
@@ -459,15 +426,20 @@ export function HomePage() {
                   {tickets.map((ticket) => (
                     <Link
                       key={ticket.id}
-                      to='/ticket.htm'
-                      className='flex items-center gap-3'
+                      to='/ticketDetails.htm'
+                      search={{ id: ticket.id }}
+                      className='-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/60'
                     >
-                      <span
-                        className='inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-xs font-medium text-white'
-                        style={{
-                          background: ticket.color || '#94a3b8',
-                        }}
-                      >
+                      {/* 状态色来自服务端，只用来点色标；文字用主题前景色，
+                          避免白字压浅色底（白字压 #f59e0b 仅 2.15:1） */}
+                      <span className='inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-foreground/80'>
+                        <span
+                          className='h-1.5 w-1.5 shrink-0 rounded-full'
+                          style={{
+                            background:
+                              ticket.color || 'var(--muted-foreground)',
+                          }}
+                        />
                         {ticket.status}
                       </span>
                       <div className='min-w-0 flex-1'>
@@ -478,8 +450,8 @@ export function HomePage() {
                           {ticket.name}
                         </p>
                       </div>
-                      <p className='shrink-0 text-xs text-muted-foreground'>
-                        {formatMonthDay(ticket.post_time)}
+                      <p className='shrink-0 text-xs text-muted-foreground tabular-nums'>
+                        {formatDateYmd(ticket.post_time)}
                       </p>
                     </Link>
                   ))}
@@ -494,7 +466,7 @@ export function HomePage() {
               <Button variant='ghost' size='sm' asChild>
                 <Link to='/productList.htm'>
                   全部
-                  <ArrowUpRight />
+                  <ChevronRight />
                 </Link>
               </Button>
             </CardHeader>
@@ -505,16 +477,26 @@ export function HomePage() {
                     <Skeleton key={i} className='h-12 w-full' />
                   ))}
                 </div>
+              ) : hostQuery.isError ? (
+                <SectionError onRetry={() => hostQuery.refetch()} />
               ) : recentHosts.length === 0 ? (
-                <p className='flex min-h-[168px] items-center justify-center text-center text-sm text-muted-foreground'>
-                  暂无产品，去购买第一个产品吧
-                </p>
+                <div className='flex min-h-[168px] flex-col items-center justify-center gap-3'>
+                  <p className='text-sm text-muted-foreground'>暂无产品</p>
+                  <Button variant='outline' size='sm' asChild>
+                    <Link to='/cart/goodsList.htm'>去选购产品</Link>
+                  </Button>
+                </div>
               ) : (
                 <div className='min-h-[168px] space-y-3'>
                   {recentHosts.map((host) => {
                     const status = HOST_STATUS[host.status]
                     return (
-                      <div key={host.id} className='flex items-center gap-3'>
+                      <Link
+                        key={host.id}
+                        to='/productdetail.htm'
+                        search={{ id: host.id }}
+                        className='-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/60'
+                      >
                         <div className='min-w-0 flex-1'>
                           <p className='truncate text-sm font-medium'>
                             {host.product_name}
@@ -536,11 +518,11 @@ export function HomePage() {
                           >
                             {status?.label ?? host.status}
                           </Badge>
-                          <p className='mt-0.5 text-xs text-muted-foreground'>
-                            {formatDate(host.due_time)} 到期
+                          <p className='mt-0.5 text-xs text-muted-foreground tabular-nums'>
+                            {formatDateYmd(host.due_time)} 到期
                           </p>
                         </div>
-                      </div>
+                      </Link>
                     )
                   })}
                 </div>
@@ -552,13 +534,16 @@ export function HomePage() {
             <CardHeader className='flex flex-row items-center justify-between space-y-0'>
               <CardTitle>即将到期产品（{renewalDays} 天内）</CardTitle>
               <div className='flex items-center gap-1'>
-                <Badge variant='secondary' className='rounded-full bg-transparent'>
+                <Badge
+                  variant='secondary'
+                  className='rounded-full bg-transparent'
+                >
                   {expiringQuery.isLoading ? '--' : `${expiringCount} 个`}
                 </Badge>
                 <Button variant='ghost' size='sm' asChild>
                   <Link to='/productList.htm'>
                     全部
-                    <ArrowUpRight />
+                    <ChevronRight />
                   </Link>
                 </Button>
               </div>
@@ -570,6 +555,8 @@ export function HomePage() {
                     <Skeleton key={i} className='h-12 w-full' />
                   ))}
                 </div>
+              ) : expiringQuery.isError ? (
+                <SectionError onRetry={() => expiringQuery.refetch()} />
               ) : expiringHosts.length === 0 ? (
                 <p className='flex min-h-[168px] items-center justify-center text-center text-sm text-muted-foreground'>
                   暂无即将到期产品
@@ -579,7 +566,12 @@ export function HomePage() {
                   {expiringHosts.map((host) => {
                     const left = daysUntil(host.due_time)
                     return (
-                      <div key={host.id} className='flex items-center gap-3'>
+                      <Link
+                        key={host.id}
+                        to='/productdetail.htm'
+                        search={{ id: host.id }}
+                        className='-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/60'
+                      >
                         <Package className='h-4 w-4 shrink-0 text-muted-foreground' />
                         <div className='min-w-0 flex-1'>
                           <p className='truncate text-sm font-medium'>
@@ -596,19 +588,19 @@ export function HomePage() {
                             className={cn(
                               'border-transparent',
                               left <= 3
-                                ? 'text-red-600'
+                                ? 'text-red-700 dark:text-red-400'
                                 : left <= 7
-                                  ? 'text-amber-600'
+                                  ? 'text-amber-700 dark:text-amber-400'
                                   : 'text-muted-foreground'
                             )}
                           >
                             {left === 0 ? '今天到期' : `${left} 天后到期`}
                           </Badge>
-                          <p className='mt-0.5 text-xs text-muted-foreground'>
-                            {formatDate(host.due_time)}
+                          <p className='mt-0.5 text-xs text-muted-foreground tabular-nums'>
+                            {formatDateYmd(host.due_time)}
                           </p>
                         </div>
-                      </div>
+                      </Link>
                     )
                   })}
                 </div>

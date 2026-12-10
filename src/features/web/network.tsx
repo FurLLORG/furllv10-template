@@ -4,6 +4,7 @@ import { NETWORK_STATS } from './data'
 import { AnimatedContent } from './reactbits/animated-content'
 import { CountUp } from './reactbits/count-up'
 import { WebThreads } from './reactbits/web-threads'
+import { SectionHead } from './section-head'
 
 // 光丝上下柔和淡出：不让花纹在区块边界被硬切，过渡到背景色更自然
 const THREADS_FADE =
@@ -17,7 +18,7 @@ export function Network() {
   return (
     <section
       id='network'
-      className='relative isolate z-10 -mt-10 overflow-hidden bg-[#081226] pt-20 pb-28 sm:-mt-14 sm:pb-36'
+      className='relative isolate z-10 -mt-10 scroll-mt-10 overflow-hidden bg-[#081226] pt-20 pb-28 sm:-mt-14 sm:scroll-mt-5 sm:pb-36'
     >
       <div
         className='pointer-events-none absolute inset-0'
@@ -30,14 +31,11 @@ export function Network() {
 
       <div className='relative mx-auto max-w-[1200px] px-4 sm:px-6'>
         <AnimatedContent distance={40} duration={0.7} className='relative z-10'>
-          <div className='text-center'>
-            <h2 className='text-[28px] font-semibold tracking-tight text-white sm:text-[32px]'>
-              畅享云端，连接未来
-            </h2>
-            <p className='mx-auto mt-3 max-w-[760px] text-base leading-relaxed text-white/60'>
-              FurLL 携手三大公有云，无论用户身在何处，均能获得灵活流畅的体验
-            </p>
-          </div>
+          <SectionHead
+            light
+            title='畅享云端，连接未来'
+            desc='FurLL 携手三大公有云，无论用户身在何处，均能获得灵活流畅的体验'
+          />
         </AnimatedContent>
 
         {/* 占位块只负责撑出光丝的纵向空间；光丝本身横向铺满视口、纵向略微外扩后淡出 */}

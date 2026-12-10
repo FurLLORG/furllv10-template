@@ -44,17 +44,29 @@ function NewsListBody({
       {list.map((item, i) => (
         <li
           key={item.id}
-          className='group px-6 py-4 transition-colors hover:bg-[#fafbff]'
+          className='group transition-colors hover:bg-[#fafbff]'
         >
           <a
             href={`/news_detail.htm?id=${item.id}`}
-            className='flex items-center gap-3'
+            className='flex items-start gap-3 px-5 py-4 sm:items-center sm:px-6'
           >
-            <span className='w-5 shrink-0 text-sm text-[#aab4c6]'>{i + 1}</span>
-            <h3 className='flex-1 truncate text-base text-[#2c3e50] transition-colors group-hover:text-[#0e52ff]'>
-              {item.title}
-            </h3>
-            <span className='shrink-0 text-sm text-[#7a8ba6]'>
+            {/* 序号纯装饰：移动端让位给标题宽度 */}
+            <span
+              aria-hidden='true'
+              className='hidden w-5 shrink-0 text-sm text-[#98a2b3] tabular-nums sm:block'
+            >
+              {i + 1}
+            </span>
+            <div className='min-w-0 flex-1'>
+              <h3 className='line-clamp-1 text-[15px] leading-snug text-[#2c3e50] transition-colors group-hover:text-[#0e52ff] sm:text-base'>
+                {item.title}
+              </h3>
+              {/* 移动端把日期换到标题下方：标题独占整行，日期不必挤在同一行 */}
+              <span className='mt-1 block text-xs text-[#667085] tabular-nums sm:hidden'>
+                {formatDate(item.create_time)}
+              </span>
+            </div>
+            <span className='hidden shrink-0 text-sm text-[#667085] tabular-nums sm:block'>
               {formatDate(item.create_time)}
             </span>
           </a>
@@ -106,7 +118,7 @@ export function NewsSection() {
   return (
     <section
       id='news'
-      className='relative z-10 -mt-10 rounded-t-[28px] bg-[#f6f8fb] pt-14 pb-14 shadow-[0_-18px_44px_-18px_rgba(2,6,20,0.62)] sm:-mt-14 sm:rounded-t-[40px] sm:pt-20 sm:pb-20'
+      className='relative z-10 -mt-10 scroll-mt-10 rounded-t-[28px] bg-[#f6f8fb] pt-14 pb-14 shadow-[0_-18px_44px_-18px_rgba(2,6,20,0.62)] sm:-mt-14 sm:scroll-mt-5 sm:rounded-t-[40px] sm:pt-20 sm:pb-20'
     >
       {/* 上接缝：与 WhyChoose 下接缝同一套写法，白色区块圆角压在深色区块上再收一道窄光 */}
       <div
@@ -145,12 +157,12 @@ export function NewsSection() {
                   items={tabs.map((t) => ({ value: t.key, label: t.label }))}
                   value={tabKey}
                   onChange={(next) => setTabKey(next as 'announce' | 'news')}
-                  size='sm'
+                  size='md'
                   aria-label='资讯类型'
                 />
                 <a
                   href='/source.htm'
-                  className='inline-flex items-center gap-1 text-sm text-[#0e52ff] transition-colors hover:text-[#0080ff]'
+                  className='-my-2 inline-flex h-9 items-center gap-1 text-sm text-[#0e52ff] transition-colors hover:text-[#0080ff]'
                 >
                   更多
                   <ArrowRight className='size-3.5' />

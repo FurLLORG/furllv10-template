@@ -6,6 +6,7 @@ import {
   fetchProductList,
   type ProductListItem,
 } from '@/api'
+import { ArrowRight } from 'lucide-react'
 import { sanitizeHtml } from '@/lib/sanitize-html'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -13,41 +14,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useFurllHome } from './furll-home'
 import { AnimatedContent } from './reactbits/animated-content'
 import { PixelCard } from './reactbits/pixel-card'
+import { SectionHead } from './section-head'
 
 const DEFAULT_PRODUCTS_TITLE = '提供企业一站式产品与服务'
 const DEFAULT_PRODUCTS_DESC =
   '携手三大公有云，提供快速、稳定、安全的全方位需求服务，帮助企业获得高效的动能'
-
-export function SectionHead({
-  title,
-  desc,
-  light = false,
-}: {
-  title: string
-  desc?: string
-  light?: boolean
-}) {
-  return (
-    <div className='text-center'>
-      <h2
-        className={`text-[28px] font-semibold tracking-tight sm:text-[32px] ${
-          light ? 'text-white' : 'text-[#1a1a1a]'
-        }`}
-      >
-        {title}
-      </h2>
-      {desc && (
-        <p
-          className={`mx-auto mt-3 max-w-[760px] text-base leading-relaxed ${
-            light ? 'text-white/60' : 'text-[#717278]'
-          }`}
-        >
-          {desc}
-        </p>
-      )}
-    </div>
-  )
-}
 
 function ProductCard({
   title,
@@ -64,8 +35,10 @@ function ProductCard({
     <PixelCard
       variant='default'
       theme='light'
+      colors={['#a9c1ff', '#c9d9ff', '#e4ecff']}
       radius={16}
-      opacity={0.35}
+      gap={6}
+      opacity={0.55}
       fade={0.7}
       trigger='hover'
       clickPulse={false}
@@ -89,17 +62,18 @@ function ProductCard({
           </div>
           {desc ? (
             <div
-              className='mt-2.5 line-clamp-3 text-sm leading-relaxed text-[#717278] [&_a]:text-[#0e52ff] [&_p]:m-0'
+              className='mt-2.5 line-clamp-3 text-sm leading-relaxed text-[#5f6673] [&_a]:text-[#0e52ff] [&_p]:m-0'
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(desc) }}
             />
           ) : (
-            <p className='mt-2.5 text-sm leading-relaxed text-[#717278]'>
+            <p className='mt-2.5 text-sm leading-relaxed text-[#5f6673]'>
               暂无描述
             </p>
           )}
         </div>
         <span className='mt-5 inline-flex items-center gap-1 text-sm font-medium text-[#0e52ff]'>
           了解详情
+          <ArrowRight className='size-4 transition-transform duration-200 group-hover:translate-x-0.5' />
         </span>
       </a>
     </PixelCard>
@@ -159,7 +133,7 @@ function ApiProducts({ groups }: { groups: { id: number; name: string }[] }) {
   function renderProducts(products: ProductListItem[]) {
     if (!products.length) {
       return (
-        <p className='col-span-full py-12 text-center text-sm text-[#717278]'>
+        <p className='col-span-full py-12 text-center text-sm text-[#5f6673]'>
           该分类暂无产品
         </p>
       )
@@ -177,7 +151,7 @@ function ApiProducts({ groups }: { groups: { id: number; name: string }[] }) {
 
   return (
     <Tabs value={active} onValueChange={setSelected} className='mt-10'>
-      <TabsList>
+      <TabsList size='lg'>
         {groups.map((g) => (
           <TabsTrigger key={g.id} value={String(g.id)}>
             {g.name}
@@ -244,7 +218,10 @@ export function Products() {
     (firstGroups.length > 0 && secondQueries.some((q) => q.isPending))
 
   return (
-    <section id='products' className='bg-[#f6f8fb] py-20'>
+    <section
+      id='products'
+      className='scroll-mt-10 bg-[#f6f8fb] py-20 sm:scroll-mt-5'
+    >
       <div className='mx-auto max-w-[1200px] px-4 sm:px-6'>
         <AnimatedContent distance={40} duration={0.7}>
           <SectionHead
