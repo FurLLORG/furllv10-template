@@ -168,7 +168,7 @@ export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
       if (!doc) return
 
       // 游客壳移除 aside/top menu 后不会触发 goods.js 的 updated 钩子。
-      // 官方模块把选配内容异步写入 .content；内容出现后再移除遗留遮罩。
+      // 官方模块把选配内容异步写入 .content；内容出现后再隐藏遗留遮罩。
       const content = doc.querySelector('.goods .content')
       // 兜底：模块渲染异常时也要撤掉 React 加载遮罩，避免一直转圈
       const fallbackTimer = setTimeout(() => setReadyUrl(url), LOADING_FALLBACK)
@@ -176,19 +176,23 @@ export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
         clearTimeout(fallbackTimer)
         setReadyUrl(url)
       }
-      const removeMainLoading = () => {
+      // 隐藏遗留遮罩，保留节点供官方 goods.js 的 updated 钩子读取。
+      // 官方钩子会执行 getElementById('mainLoading').style.display = 'none'，
+      // 节点被删除会让它抛 TypeError，并连带跳过 .goods 的 display:block。
+      const hideMainLoading = () => {
         doc.defaultView?.requestAnimationFrame(() => {
-          doc.getElementById('mainLoading')?.remove()
+          const loading = doc.getElementById('mainLoading')
+          if (loading) loading.style.display = 'none'
         })
       }
       if (content?.children.length) {
-        removeMainLoading()
+        hideMainLoading()
         markReady()
       } else if (content) {
         const observer = new MutationObserver(() => {
           if (!content.children.length) return
           observer.disconnect()
-          removeMainLoading()
+          hideMainLoading()
           markReady()
         })
         observer.observe(content, { childList: true })

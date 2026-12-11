@@ -2534,6 +2534,34 @@ html.furll-goods-shell .free-content .c-item > .price {
   .goods .template .price-section {
     width: 100% !important;
   }
+
+  /* 第 2391 行给内容区直属表单项加了左内边距，配合 width:100% 在 content-box 下会右溢。 */
+  .goods .template .con > .el-form > .el-form-item {
+    box-sizing: border-box !important;
+  }
+
+  /* common-config 官方模板把右侧配置预览 fixed 在视口右侧，手机端改为单列堆叠。 */
+  .goods .template.common-config .common-box {
+    display: block !important;
+  }
+
+  .goods .template.common-config .common-box .l-config {
+    width: 100% !important;
+    margin-right: 0 !important;
+  }
+
+  .goods .template.common-config .common-box .order-right {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    margin-top: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  .goods .template.common-config .order-right .right-main {
+    width: 100% !important;
+  }
 }
 
 } /* @media (max-width: 750px) —— 桌面端不注入任何覆盖 */
