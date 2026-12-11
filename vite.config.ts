@@ -121,8 +121,10 @@ const FILING_CSS = `#furll-filing{background:#0c1a36;color:#8a96ab;font-family:s
   /* 官网首页（渲染出 <main> 的站点页）回到页脚，恢复深色底与页脚同一套配色 */
   #root:has(main)~#furll-filing{position:static;z-index:auto;background:#0c1a36;color:#8a96ab;border-top:0;}
   #root:has(main):not(:has([data-slot='sidebar-inset']))~#furll-filing::before{content:none;}
-  #root:has(main)~#furll-filing .filingInformationicon{color:#5b8cff;}
-  #root:has(main)~#furll-filing a:hover{color:#fff;}
+  /* 会员中心同样渲染 <main>，这里必须排除掉，否则下面两条会盖掉白底毛玻璃态的配色：
+     图标被染成首页的蓝、链接悬停变纯白，白底白字直接看不见 */
+  #root:has(main):not(:has([data-slot='sidebar-inset']))~#furll-filing .filingInformationicon{color:#5b8cff;}
+  #root:has(main):not(:has([data-slot='sidebar-inset']))~#furll-filing a:hover{color:#fff;}
   /* 会员中心（渲染出 SidebarInset 的控制台外壳）：备案条常驻内容列底部，
      不用滚到页尾才看见；左侧让开 fixed 侧边栏。
      用与登录页同一套毛玻璃：条子本身半透明+背景模糊，上沿再叠一段渐隐，
@@ -130,6 +132,9 @@ const FILING_CSS = `#furll-filing{background:#0c1a36;color:#8a96ab;font-family:s
   #root:has([data-slot='sidebar-inset'])~#furll-filing{position:fixed;left:var(--furll-filing-inset,0px);right:0;bottom:0;z-index:30;color:#717278;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px) saturate(1.05);backdrop-filter:blur(14px) saturate(1.05);border-top:0;}
   /* 内容区留白 = 底栏高度 + 渐隐带高度，保证最末一行能在渐隐带上方完整停住 */
   #root:has([data-slot='sidebar-inset']) main{padding-bottom:calc(var(--furll-filing-h,0px) + 2.5rem);}
+  /* 自带固定高度、且已把备案条高度扣进高度公式的页面（商品配置页）：高度已经算到了底栏上沿，
+     这里不能再补一段留白，否则页面多出一截只能靠滚动消化掉的空白 */
+  #root:has([data-slot='sidebar-inset']) main:has([data-fixed-viewport]){padding-bottom:0;}
 }`
 
 /** 首屏兜底加载动画：JS 未下载/未执行时浏览器里只剩备案条，这里先用纯 CSS 顶上，

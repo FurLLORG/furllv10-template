@@ -380,11 +380,14 @@ export function GoodsPage() {
     // 官方壳模式整页固定视口高度（100svh - 顶栏4rem - Main 上下 padding 3rem -
     // SidebarInset inset 边距 1rem，见 client-layout 的 m-2 与 ticket 页 var(--spacing)*4 同款补偿；
     // m-2 仅 md+ 生效，手机端无需减 1rem，故高度分档），iframe flex-1 内部滚动、
-    // 页面不出现整页滚动条；非官方壳（原生选配页/加载/错误）保持普通流式滚动
+    // 页面不出现整页滚动条；非官方壳（原生选配页/加载/错误）保持普通流式滚动。
+    // 会员中心的备案条固定悬浮在视口底部（高 --furll-filing-h），高度必须把它扣掉，
+    // 否则页面底部的加购动作栏正好压在备案条下面
     <div
+      data-fixed-viewport={legacyMode ? 'true' : undefined}
       className={cn(
         legacyMode
-          ? 'flex h-[calc(100svh-7rem)] min-h-0 flex-col gap-0 md:h-[calc(100svh-8rem)] md:gap-4'
+          ? 'flex h-[calc(100svh-7rem-var(--furll-filing-h,0px))] min-h-0 flex-col gap-0 md:h-[calc(100svh-8rem-var(--furll-filing-h,0px))] md:gap-4'
           : 'space-y-4'
       )}
     >
