@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
 import { navLinkActive } from '@/lib/client-menu'
 import {
   Collapsible,
@@ -19,6 +18,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { SidebarActivePill } from '@/components/ui/sidebar-active-pill'
 import { Badge } from '../ui/badge'
 import {
   DropdownMenu,
@@ -34,30 +34,6 @@ import {
   type NavLink,
   type NavGroup as NavGroupProps,
 } from './types'
-
-const SIDEBAR_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1]
-
-/**
- * 选中态滑块：所有菜单项共用同一个 layoutId，路由切换时旧滑块消失、
- * 新滑块在同一帧挂载，运动库把它从旧位置滑到新位置，形成一条连续的指示条。
- * 首次渲染不播放动画；降低动态效果时直接落位。
- */
-function SidebarActivePill() {
-  const reduce = useReducedMotion()
-
-  return (
-    <motion.span
-      layoutId='sidebar-active-pill'
-      aria-hidden='true'
-      className='pointer-events-none absolute inset-0 rounded-md bg-sidebar-primary'
-      transition={
-        reduce
-          ? { duration: 0 }
-          : { type: 'tween', duration: 0.28, ease: SIDEBAR_EASE }
-      }
-    />
-  )
-}
 
 export function NavGroup({ title, items }: NavGroupProps) {
   const { state, isMobile } = useSidebar()
@@ -108,6 +84,7 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
         isActive={active}
         aria-current={active ? 'page' : undefined}
         tooltip={item.title}
+        className='z-20 hover:bg-transparent active:bg-transparent'
       >
         {item.external ? (
           <a href={item.url} onClick={() => setOpenMobile(false)}>
@@ -127,6 +104,12 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
           </Link>
         )}
       </SidebarMenuButton>
+      {/* 悬浮底色单独成层：z-0 在选中滑块 z-10 之下，按钮内容 z-20 在滑块之上。
+          这样滑块向上或向下滑时层级一致，不会被 hover 白底盖住 */}
+      <span
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-0 z-0 rounded-md bg-background/80 opacity-0 transition-opacity duration-150 ease-out peer-hover/menu-button:opacity-100 motion-reduce:transition-none'
+      />
     </SidebarMenuItem>
   )
 }
@@ -213,6 +196,7 @@ function SidebarMenuCollapsedDropdown({
             tooltip={item.title}
             isActive={active}
             aria-current={active ? 'page' : undefined}
+            className='z-20 hover:bg-transparent active:bg-transparent'
           >
             <NavIcon item={item} />
             <span>{item.title}</span>
@@ -255,6 +239,10 @@ function SidebarMenuCollapsedDropdown({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      <span
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-0 z-0 rounded-md bg-background/80 opacity-0 transition-opacity duration-150 ease-out group-hover/menu-item:opacity-100 motion-reduce:transition-none'
+      />
     </SidebarMenuItem>
   )
 }

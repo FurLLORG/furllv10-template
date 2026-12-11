@@ -25,12 +25,13 @@
   --chart-5: oklch(0.769 0.188 70.08);
 
   /* 侧边栏是功能层而非内容层：比纯白内容区低一档明度，形成 macOS 式材质分界。
-     hover 用白色提升，选中用主色实心滑块（白字），方向相反不会混淆。 */
+     选中用比侧边栏深一档的实心块（1.14:1），hover 用白色提升（1.08:1），
+     文字始终保持深色，滑块经过其他行时不会出现深字压深底的不可读状态。 */
   --sidebar: oklch(0.975 0.003 250);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.945 0.006 250);
+  --sidebar-accent: oklch(0.93 0.007 250);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-muted-foreground: oklch(0.5 0.02 257);
   --sidebar-border: oklch(0.91 0.006 250);
@@ -64,7 +65,7 @@
 
   --sidebar: oklch(0.175 0.015 265);
   --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.24 0.018 265);
+  --sidebar-accent: oklch(0.3 0.018 265);
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-muted-foreground: oklch(0.72 0.02 257);
   --sidebar-border: oklch(1 0 0 / 8%);
@@ -74,7 +75,9 @@
 @theme inline {
   --font-inter: 'Inter', 'sans-serif';
   --font-manrope: 'Manrope', 'sans-serif';
-  --font-puhui: 'AlibabaPuHuiTi-3', 'PingFang SC', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'sans-serif';
+  --font-puhui:
+    'AlibabaPuHuiTi-3', 'PingFang SC', 'Microsoft YaHei', 'SimHei', 'Heiti SC',
+    'sans-serif';
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
