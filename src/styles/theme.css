@@ -24,14 +24,17 @@
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
 
-  --sidebar: var(--background);
+  /* 侧边栏是功能层而非内容层：比纯白内容区低一档明度，形成 macOS 式材质分界。
+     hover 用白色提升，选中用主色实心滑块（白字），方向相反不会混淆。 */
+  --sidebar: oklch(0.975 0.003 250);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
+  --sidebar-accent: oklch(0.945 0.006 250);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-muted-foreground: oklch(0.5 0.02 257);
+  --sidebar-border: oklch(0.91 0.006 250);
+  --sidebar-ring: oklch(0.55 0.03 257);
 }
 
 .dark {
@@ -58,6 +61,14 @@
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
+
+  --sidebar: oklch(0.175 0.015 265);
+  --sidebar-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.24 0.018 265);
+  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-muted-foreground: oklch(0.72 0.02 257);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: oklch(0.7 0.03 257);
 }
 
 @theme inline {
@@ -98,6 +109,7 @@
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 }

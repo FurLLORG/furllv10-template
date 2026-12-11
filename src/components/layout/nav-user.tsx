@@ -39,7 +39,8 @@ type NavUserProps = {
 }
 
 export function NavUser({ user, loading, isGuest = false }: NavUserProps) {
-  const { isMobile } = useSidebar()
+  const { isMobile, state } = useSidebar()
+  const compact = state === 'collapsed' && !isMobile
   const [open, setOpen] = useDialogState()
   // 与顶栏 ProfileDropdown 同款头像源：未显式传图时用邮箱/手机号生成 gravatar
   const avatarSrc = user.avatar || (user.email ? gravatarUrl(user.email) : '')
@@ -65,34 +66,55 @@ export function NavUser({ user, loading, isGuest = false }: NavUserProps) {
         <SidebarMenuItem>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton
-                size='lg'
-                className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
-              >
-                {loading ? (
-                  <>
-                    <Skeleton className='size-8 shrink-0 rounded-lg' />
-                    <div className='grid flex-1 gap-1.5'>
-                      <Skeleton className='h-3.5 w-28' />
-                      <Skeleton className='h-3 w-36' />
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <Avatar className='h-8 w-8'>
-                      <AvatarImage src={avatarSrc} alt={user.name} />
-                      <AvatarFallback>{user.name?.slice(0, 2) || 'FU'}</AvatarFallback>
+              {compact ? (
+                <button
+                  type='button'
+                  aria-label='账户菜单'
+                  className='mx-auto flex size-8 items-center justify-center rounded-md transition-colors duration-150 hover:bg-background/80 focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none data-[state=open]:bg-background motion-reduce:transition-none'
+                >
+                  {loading ? (
+                    <Skeleton className='size-7 rounded-full' />
+                  ) : (
+                    <Avatar className='size-7'>
+                      <AvatarImage src={avatarSrc} alt='' />
+                      <AvatarFallback className='text-[10px]'>
+                        {user.name?.slice(0, 2) || 'FU'}
+                      </AvatarFallback>
                     </Avatar>
-                    <div className='grid flex-1 text-start text-sm leading-tight'>
-                      <span className='truncate font-semibold'>
-                        {user.name}
-                      </span>
-                      <span className='truncate text-xs'>{user.email}</span>
-                    </div>
-                  </>
-                )}
-                <ChevronsUpDown className='ms-auto size-4' />
-              </SidebarMenuButton>
+                  )}
+                </button>
+              ) : (
+                <SidebarMenuButton
+                  size='lg'
+                  className='data-[state=open]:bg-background'
+                >
+                  {loading ? (
+                    <>
+                      <Skeleton className='size-8 shrink-0 rounded-lg' />
+                      <div className='grid flex-1 gap-1.5'>
+                        <Skeleton className='h-3.5 w-28' />
+                        <Skeleton className='h-3 w-36' />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <Avatar className='h-8 w-8'>
+                        <AvatarImage src={avatarSrc} alt={user.name} />
+                        <AvatarFallback>
+                          {user.name?.slice(0, 2) || 'FU'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className='grid flex-1 text-start text-sm leading-tight'>
+                        <span className='truncate font-semibold'>
+                          {user.name}
+                        </span>
+                        <span className='truncate text-xs'>{user.email}</span>
+                      </div>
+                    </>
+                  )}
+                  <ChevronsUpDown className='ms-auto size-4' />
+                </SidebarMenuButton>
+              )}
             </DropdownMenuTrigger>
             <DropdownMenuContent
               className='w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg'

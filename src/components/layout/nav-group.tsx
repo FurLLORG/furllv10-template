@@ -1,6 +1,8 @@
 import { type ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { navLinkActive } from '@/lib/client-menu'
 import {
   Collapsible,
   CollapsibleContent,
@@ -26,8 +28,36 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu'
-import { type NavCollapsible, type NavItem, type NavLink, type NavGroup as NavGroupProps } from './types'
-import { navLinkActive } from '@/lib/client-menu'
+import {
+  type NavCollapsible,
+  type NavItem,
+  type NavLink,
+  type NavGroup as NavGroupProps,
+} from './types'
+
+const SIDEBAR_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1]
+
+/**
+ * 选中态滑块：所有菜单项共用同一个 layoutId，路由切换时旧滑块消失、
+ * 新滑块在同一帧挂载，运动库把它从旧位置滑到新位置，形成一条连续的指示条。
+ * 首次渲染不播放动画；降低动态效果时直接落位。
+ */
+function SidebarActivePill() {
+  const reduce = useReducedMotion()
+
+  return (
+    <motion.span
+      layoutId='sidebar-active-pill'
+      aria-hidden='true'
+      className='pointer-events-none absolute inset-0 rounded-md bg-sidebar-primary'
+      transition={
+        reduce
+          ? { duration: 0 }
+          : { type: 'tween', duration: 0.28, ease: SIDEBAR_EASE }
+      }
+    />
+  )
+}
 
 export function NavGroup({ title, items }: NavGroupProps) {
   const { state, isMobile } = useSidebar()
@@ -60,18 +90,23 @@ function NavBadge({ children }: { children: ReactNode }) {
 
 function NavIcon({ item }: { item: NavItem }) {
   if (item.iconClass) {
-    return <i className={`iconfont ${item.iconClass} text-[15px] leading-none`} />
+    return (
+      <i className={`iconfont ${item.iconClass} text-[15px] leading-none`} />
+    )
   }
   return item.icon ? <item.icon /> : null
 }
 
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
   const { setOpenMobile } = useSidebar()
+  const active = checkIsActive(href, item)
   return (
     <SidebarMenuItem>
+      {active ? <SidebarActivePill /> : null}
       <SidebarMenuButton
         asChild
-        isActive={checkIsActive(href, item)}
+        isActive={active}
+        aria-current={active ? 'page' : undefined}
         tooltip={item.title}
       >
         {item.external ? (
@@ -116,37 +151,44 @@ function SidebarMenuCollapsible({
             <NavIcon item={item} />
             <span>{item.title}</span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
-            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180' />
+            <ChevronRight className='ms-auto transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] group-data-[state=open]/collapsible:rotate-90 motion-reduce:transition-none rtl:rotate-180' />
           </SidebarMenuButton>
         </CollapsibleTrigger>
         <CollapsibleContent className='CollapsibleContent'>
           <SidebarMenuSub>
-            {item.items.map((subItem) => (
-              <SidebarMenuSubItem key={subItem.title}>
-                <SidebarMenuSubButton
-                  asChild
-                  isActive={checkIsActive(href, subItem)}
-                >
-                  {subItem.external ? (
-                    <a href={subItem.url} onClick={() => setOpenMobile(false)}>
-                      <NavIcon item={subItem} />
-                      <span>{subItem.title}</span>
-                      {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
-                    </a>
-                  ) : (
-                    <Link
-                      to={subItem.url}
-                      search={subItem.search as never}
-                      onClick={() => setOpenMobile(false)}
-                    >
-                      <NavIcon item={subItem} />
-                      <span>{subItem.title}</span>
-                      {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
-                    </Link>
-                  )}
-                </SidebarMenuSubButton>
-              </SidebarMenuSubItem>
-            ))}
+            {item.items.map((subItem) => {
+              const active = checkIsActive(href, subItem)
+              return (
+                <SidebarMenuSubItem key={subItem.title}>
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={active}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    {subItem.external ? (
+                      <a
+                        href={subItem.url}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        <NavIcon item={subItem} />
+                        <span>{subItem.title}</span>
+                        {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
+                      </a>
+                    ) : (
+                      <Link
+                        to={subItem.url}
+                        search={subItem.search as never}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        <NavIcon item={subItem} />
+                        <span>{subItem.title}</span>
+                        {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
+                      </Link>
+                    )}
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              )
+            })}
           </SidebarMenuSub>
         </CollapsibleContent>
       </SidebarMenuItem>
@@ -161,15 +203,18 @@ function SidebarMenuCollapsedDropdown({
   item: NavCollapsible
   href: string
 }) {
+  const active = checkIsActive(href, item)
   return (
     <SidebarMenuItem>
+      {active ? <SidebarActivePill /> : null}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton
             tooltip={item.title}
-            isActive={checkIsActive(href, item)}
+            isActive={active}
+            aria-current={active ? 'page' : undefined}
           >
-            {item.icon && <item.icon />}
+            <NavIcon item={item} />
             <span>{item.title}</span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
             <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90' />

@@ -17,14 +17,14 @@ export function SidebarModeToggle({ mode }: { mode: CartSidebarMode }) {
 
   if (state === 'collapsed' && !isMobile) {
     return (
-      <div className='flex flex-col gap-1'>
+      <div className='flex flex-col items-center gap-1'>
         <SidebarMenuButton
           size='sm'
           isActive={mode === 'user'}
           tooltip='用户中心'
           aria-pressed={mode === 'user'}
           onClick={() => setMode('user')}
-          className='cursor-pointer'
+          className='cursor-pointer data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-foreground data-[active=true]:hover:bg-sidebar-accent'
         >
           <UserRound className='size-4 shrink-0' />
         </SidebarMenuButton>
@@ -34,7 +34,7 @@ export function SidebarModeToggle({ mode }: { mode: CartSidebarMode }) {
           tooltip='产品分组'
           aria-pressed={mode === 'groups'}
           onClick={() => setMode('groups')}
-          className='cursor-pointer'
+          className='cursor-pointer data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-foreground data-[active=true]:hover:bg-sidebar-accent'
         >
           <FolderTree className='size-4 shrink-0' />
         </SidebarMenuButton>
@@ -43,7 +43,7 @@ export function SidebarModeToggle({ mode }: { mode: CartSidebarMode }) {
   }
 
   return (
-    <div className='px-1'>
+    <div className='[--rs-ring:var(--sidebar-ring)]'>
       <RubberSegment
         items={[
           { value: 'user', label: '用户中心' },

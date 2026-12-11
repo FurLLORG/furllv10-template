@@ -185,7 +185,7 @@ function ExpandedGroupItem({
           <SidebarMenuButton
             tooltip={name}
             isActive={isActiveFirst}
-            className='data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground'
+            className='data-[active=true]:bg-sidebar-accent/50 data-[active=true]:text-sidebar-foreground data-[active=true]:hover:bg-sidebar-accent/50'
           >
             {isActiveFirst ? (
               <FolderOpen className='size-4 shrink-0' />
@@ -270,7 +270,7 @@ function CollapsedGroupDropdown({
           <SidebarMenuButton
             tooltip={name}
             isActive={isActiveFirst}
-            className='data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground'
+            className='data-[active=true]:bg-sidebar-primary data-[active=true]:hover:bg-sidebar-primary'
           >
             <Folder className='size-4 shrink-0' />
             <span>{name}</span>

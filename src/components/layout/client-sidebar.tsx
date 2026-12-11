@@ -60,7 +60,7 @@ export function ClientSidebar({
       <SidebarContent
         key={mode}
         className={cn(
-          'animate-in duration-300 ease-out fade-in',
+          'animate-in duration-200 fade-in motion-reduce:animate-none',
           mode === 'groups' ? 'slide-in-from-right-2' : 'slide-in-from-left-2'
         )}
       >
@@ -80,7 +80,9 @@ export function ClientSidebar({
         ) : (
           <>
             {bottomNavGroups && bottomNavGroups.length > 0 && <Separator />}
-            <div className='flex max-h-[45svh] flex-col gap-2 overflow-y-auto'>
+            {/* 抵消 SidebarFooter 与 SidebarGroup 叠加的内边距：
+                贴底菜单与顶部菜单、用户卡统一到同一条 16px 左基准线 */}
+            <div className='-mx-2 flex max-h-[45svh] sidebar-scroll flex-col gap-2 overflow-y-auto'>
               {bottomNavGroups?.map((props, index) => (
                 <NavGroup key={`bottom-${index}`} {...props} />
               ))}
