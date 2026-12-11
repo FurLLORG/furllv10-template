@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { MoreHorizontal, Plus } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   createSshKey,
   deleteSshKey,
@@ -10,9 +8,10 @@ import {
   updateSshKey,
   type SshKeyItem,
 } from '@/api'
-import { useClientLang } from '@/hooks/use-client-lang'
+import { MoreHorizontal, Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
-import { PaginationBar } from '@/features/client/finance/pagination-bar'
+import { useClientLang } from '@/hooks/use-client-lang'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -30,8 +29,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { SecurityTabs } from './security-tabs'
+import { PaginationBar } from '@/features/client/finance/pagination-bar'
 import { ConfirmDeleteDialog, SshKeyDialog } from './dialogs'
+import { SecurityTabs } from './security-tabs'
 
 export function SshKeyPage() {
   const { t } = useClientLang()
@@ -41,7 +41,9 @@ export function SshKeyPage() {
     queryFn: fetchCommon,
     retry: false,
   })
-  const commonData = commonQuery.data?.data as Record<string, unknown> | undefined
+  const commonData = commonQuery.data?.data as
+    | Record<string, unknown>
+    | undefined
 
   useEffect(() => {
     const base = (commonData?.website_name as string) || 'FurLL'
@@ -90,11 +92,19 @@ export function SshKeyPage() {
 
   function handleSubmit() {
     if (!name.trim()) {
-      setErrorText(editId ? t('security_tips10', '请输入修改后的名称') : t('security_tips12', '请输入名称'))
+      setErrorText(
+        editId
+          ? t('security_tips10', '请输入修改后的名称')
+          : t('security_tips12', '请输入名称')
+      )
       return
     }
     if (!publicKey.trim()) {
-      setErrorText(editId ? t('security_tips11', '请输入修改后的公钥') : t('security_tips13', '请输入公钥'))
+      setErrorText(
+        editId
+          ? t('security_tips11', '请输入修改后的公钥')
+          : t('security_tips13', '请输入公钥')
+      )
       return
     }
     setErrorText('')
@@ -140,13 +150,16 @@ export function SshKeyPage() {
 
   return (
     <div className='space-y-4'>
-      <div className='mb-2'>
+      <div>
         <h1 className='text-2xl font-bold tracking-tight'>
           {t('security_title', '安全')}
         </h1>
-        <div className='text-sm text-muted-foreground'>
-          {t('security_tips6', '密钥将用于创建实例时使用，您可以使用您的私钥登陆云服务器')}
-        </div>
+        <p className='mt-1 text-sm text-muted-foreground'>
+          {t(
+            'security_tips6',
+            '密钥将用于创建实例时使用，您可以使用您的私钥登陆云服务器'
+          )}
+        </p>
       </div>
 
       <SecurityTabs active='2' />
@@ -154,12 +167,12 @@ export function SshKeyPage() {
       <Card className='p-5 sm:p-6'>
         <div className='flex items-center justify-between'>
           <Button onClick={openCreate}>
-            <Plus className='mr-1 h-4 w-4' />
+            <Plus />
             {t('security_btn2', '创建密钥')}
           </Button>
         </div>
 
-        <div className='mt-4 overflow-hidden rounded-md border'>
+        <div className='mt-4'>
           <Table>
             <TableHeader>
               <TableRow>
@@ -206,7 +219,11 @@ export function SshKeyPage() {
                     <TableCell className='text-right'>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant='ghost' size='icon' className='size-8'>
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            className='size-8'
+                          >
                             <MoreHorizontal className='h-4 w-4' />
                             <span className='sr-only'>操作</span>
                           </Button>

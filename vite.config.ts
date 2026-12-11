@@ -129,7 +129,7 @@ const FILING_CSS = `#furll-filing{background:#0c1a36;color:#8a96ab;font-family:s
      不用滚到页尾才看见；左侧让开 fixed 侧边栏。
      用与登录页同一套毛玻璃：条子本身半透明+背景模糊，上沿再叠一段渐隐，
      滚过去的内容先变糊再化进白面，不会像实色条那样把东西一切两半 */
-  #root:has([data-slot='sidebar-inset'])~#furll-filing{position:fixed;left:var(--furll-filing-inset,0px);right:0;bottom:0;z-index:30;color:#717278;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px) saturate(1.05);backdrop-filter:blur(14px) saturate(1.05);border-top:0;}
+  #root:has([data-slot='sidebar-inset'])~#furll-filing{position:fixed;left:calc(var(--furll-filing-inset,0px) + 1rem);right:1rem;bottom:0;z-index:30;color:#717278;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px) saturate(1.05);backdrop-filter:blur(14px) saturate(1.05);border-top:0;}
   /* 内容区留白 = 底栏高度 + 渐隐带高度，保证最末一行能在渐隐带上方完整停住 */
   #root:has([data-slot='sidebar-inset']) main{padding-bottom:calc(var(--furll-filing-h,0px) + 2.5rem);}
   /* 自带固定高度、且已把备案条高度扣进高度公式的页面（商品配置页）：高度已经算到了底栏上沿，

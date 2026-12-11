@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Search as SearchIcon } from 'lucide-react'
 import { fetchAccountLog } from '@/api'
+import { ChevronLeft, ChevronRight, Search as SearchIcon } from 'lucide-react'
 import { useClientLang } from '@/hooks/use-client-lang'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -79,7 +79,7 @@ export function LogTab() {
       {/* 搜索 */}
       <div className='flex justify-end'>
         <div className='relative w-full max-w-xs'>
-          <SearchIcon className='absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+          <SearchIcon className='absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
             value={keyword}
             placeholder={t('cloud_tip_2', '请输入你需要搜索的内容')}
@@ -96,7 +96,7 @@ export function LogTab() {
       </div>
 
       {/* 表格 */}
-      <div className='mt-4 overflow-hidden rounded-md border'>
+      <div className='mt-4'>
         <Table>
           <TableHeader>
             <TableRow>
@@ -104,7 +104,9 @@ export function LogTab() {
               <TableHead className='min-w-[300px]'>
                 {t('account_label9', '描述')}
               </TableHead>
-              <TableHead className='w-40'>{t('account_label10', '创建时间')}</TableHead>
+              <TableHead className='w-40'>
+                {t('account_label10', '创建时间')}
+              </TableHead>
               <TableHead className='w-32'>IP</TableHead>
             </TableRow>
           </TableHeader>
@@ -128,7 +130,10 @@ export function LogTab() {
               ))
             ) : list.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className='h-40 text-center text-sm text-muted-foreground'>
+                <TableCell
+                  colSpan={4}
+                  className='h-40 text-center text-sm text-muted-foreground'
+                >
                   {t('subaccount_text55', '暂无信息')}
                 </TableCell>
               </TableRow>
@@ -142,7 +147,9 @@ export function LogTab() {
                   <TableCell className='text-sm text-muted-foreground'>
                     {formatTime(item.create_time)}
                   </TableCell>
-                  <TableCell className='text-sm text-muted-foreground'>{item.ip}</TableCell>
+                  <TableCell className='text-sm text-muted-foreground'>
+                    {item.ip}
+                  </TableCell>
                 </TableRow>
               ))
             )}
@@ -187,7 +194,12 @@ export function LogTab() {
               }}
             />
             <span className='text-sm text-muted-foreground'>页</span>
-            <Button variant='outline' size='sm' className='h-8' onClick={handleJump}>
+            <Button
+              variant='outline'
+              size='sm'
+              className='h-8'
+              onClick={handleJump}
+            >
               确定
             </Button>
           </div>

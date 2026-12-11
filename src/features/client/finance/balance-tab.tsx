@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Search as SearchIcon, X } from 'lucide-react'
 import { fetchCommon } from '@/api'
+import { Search as SearchIcon, X } from 'lucide-react'
 import { fetchCredits } from '@/api/finance'
 import { useClientLang } from '@/hooks/use-client-lang'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { DatePicker } from '@/components/date-picker'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -25,6 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { DatePicker } from '@/components/date-picker'
 import { PaginationBar } from './pagination-bar'
 import { formatMoney, formatTime } from './shared'
 
@@ -49,7 +49,10 @@ const BALANCE_COLORS: Record<string, { color: string; background: string }> = {
   Artificial: { color: '#3699FF', background: 'rgba(54, 153, 255, 0.12)' },
   Freeze: { color: '#F0142F', background: 'rgba(240, 20, 47, 0.12)' },
   Unfreeze: { color: '#3699FF', background: 'rgba(54, 153, 255, 0.12)' },
-  DeveloperWithdraw: { color: '#7D8592', background: 'rgba(125, 133, 146, 0.12)' },
+  DeveloperWithdraw: {
+    color: '#7D8592',
+    background: 'rgba(125, 133, 146, 0.12)',
+  },
 }
 
 /** Date → 秒级时间戳（官方 el-date-picker value-format=timestamp，/1000） */
@@ -76,7 +79,9 @@ export function BalanceTab() {
     queryFn: fetchCommon,
     retry: false,
   })
-  const commonData = commonQuery.data?.data as Record<string, unknown> | undefined
+  const commonData = commonQuery.data?.data as
+    | Record<string, unknown>
+    | undefined
   const currencyPrefix = (commonData?.currency_prefix as string) || ''
 
   const listQuery = useQuery({
@@ -146,7 +151,9 @@ export function BalanceTab() {
             <SelectValue placeholder={t('finance_text21', '请选择类型')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='all'>{t('finance_text21', '请选择类型')}</SelectItem>
+            <SelectItem value='all'>
+              {t('finance_text21', '请选择类型')}
+            </SelectItem>
             {Object.entries(BALANCE_TYPES).map(([value, langKey]) => (
               <SelectItem key={value} value={value}>
                 {t(langKey, value)}
@@ -155,7 +162,7 @@ export function BalanceTab() {
           </SelectContent>
         </Select>
         <div className='relative w-full max-w-xs'>
-          <SearchIcon className='pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+          <SearchIcon className='pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
             value={keyword}
             placeholder={t('cloud_tip_2', '请输入你需要搜索的内容')}
@@ -198,90 +205,100 @@ export function BalanceTab() {
       </div>
 
       {/* 表格 */}
-      <div className='mt-4 overflow-hidden rounded-md border'>
-        <div className='overflow-x-auto'>
-          <Table>
-            <TableHeader>
+      <div className='mt-4'>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className='w-24'>ID</TableHead>
+              <TableHead className='w-36'>
+                {t('finance_label8', '金额')}
+              </TableHead>
+              <TableHead>{t('finance_label10', '备注')}</TableHead>
+              <TableHead className='w-36'>
+                {t('finance_label11', '类型')}
+              </TableHead>
+              <TableHead className='w-48'>
+                {t('finance_label3', '时间')}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell>
+                    <Skeleton className='h-4 w-10' />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className='h-4 w-16' />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className='h-4 w-full' />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className='h-4 w-16' />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className='h-4 w-28' />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : listQuery.error ? (
               <TableRow>
-                <TableHead className='w-24'>ID</TableHead>
-                <TableHead className='w-36'>{t('finance_label8', '金额')}</TableHead>
-                <TableHead>{t('finance_label10', '备注')}</TableHead>
-                <TableHead className='w-36'>{t('finance_label11', '类型')}</TableHead>
-                <TableHead className='w-48'>{t('finance_label3', '时间')}</TableHead>
+                <TableCell
+                  colSpan={5}
+                  className='h-40 text-center text-sm text-muted-foreground'
+                >
+                  加载失败
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell>
-                      <Skeleton className='h-4 w-10' />
+            ) : list.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={5}
+                  className='h-40 text-center text-sm text-muted-foreground'
+                >
+                  {t('subaccount_text55', '暂无信息')}
+                </TableCell>
+              </TableRow>
+            ) : (
+              list.map((item) => {
+                const typeKey = BALANCE_TYPES[item.type]
+                const color = BALANCE_COLORS[item.type]
+                return (
+                  <TableRow key={item.id}>
+                    <TableCell className='text-sm'>{item.id}</TableCell>
+                    <TableCell className='text-sm'>
+                      {currencyPrefix}
+                      {formatMoney(item.amount)}
                     </TableCell>
-                    <TableCell>
-                      <Skeleton className='h-4 w-16' />
+                    <TableCell className='max-w-[520px] truncate text-sm'>
+                      <span title={item.notes}>{item.notes || '--'}</span>
                     </TableCell>
-                    <TableCell>
-                      <Skeleton className='h-4 w-full' />
+                    <TableCell className='text-sm'>
+                      {typeKey && color ? (
+                        <Badge
+                          className='border-transparent'
+                          style={{
+                            color: color.color,
+                            background: color.background,
+                          }}
+                        >
+                          {t(typeKey, item.type)}
+                        </Badge>
+                      ) : (
+                        '--'
+                      )}
                     </TableCell>
-                    <TableCell>
-                      <Skeleton className='h-4 w-16' />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className='h-4 w-28' />
+                    <TableCell className='text-sm text-muted-foreground'>
+                      {formatTime(item.create_time)}
                     </TableCell>
                   </TableRow>
-                ))
-              ) : listQuery.error ? (
-                <TableRow>
-                  <TableCell colSpan={5} className='h-40 text-center text-sm text-muted-foreground'>
-                    加载失败
-                  </TableCell>
-                </TableRow>
-              ) : list.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className='h-40 text-center text-sm text-muted-foreground'>
-                    {t('subaccount_text55', '暂无信息')}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                list.map((item) => {
-                  const typeKey = BALANCE_TYPES[item.type]
-                  const color = BALANCE_COLORS[item.type]
-                  return (
-                    <TableRow key={item.id}>
-                      <TableCell className='text-sm'>{item.id}</TableCell>
-                      <TableCell className='text-sm'>
-                        {currencyPrefix}
-                        {formatMoney(item.amount)}
-                      </TableCell>
-                      <TableCell className='max-w-[520px] truncate text-sm'>
-                        <span title={item.notes}>{item.notes || '--'}</span>
-                      </TableCell>
-                      <TableCell className='text-sm'>
-                        {typeKey && color ? (
-                          <Badge
-                            className='border-transparent'
-                            style={{
-                              color: color.color,
-                              background: color.background,
-                            }}
-                          >
-                            {t(typeKey, item.type)}
-                          </Badge>
-                        ) : (
-                          '--'
-                        )}
-                      </TableCell>
-                      <TableCell className='text-sm text-muted-foreground'>
-                        {formatTime(item.create_time)}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                )
+              })
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       {/* 分页 */}

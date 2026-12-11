@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Download } from 'lucide-react'
 import { fetchCommon } from '@/api'
+import { ArrowLeft, Download } from 'lucide-react'
 import {
   fetchOrderDetail,
   fetchOrderTransactionRecord,
   type OrderTransactionItem,
 } from '@/api/finance'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { formatMoney, formatTime } from './shared'
-import { PayDialog } from './pay-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -22,6 +20,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { PayDialog } from './pay-dialog'
+import { formatMoney, formatTime } from './shared'
 
 /**
  * 订单详情（官方 /orderDetail.htm?id=，对照官方 orderDetail.php + js/orderDetail.js）。
@@ -40,7 +40,10 @@ const STATUS_TEXT: Record<string, { key: string; className: string }> = {
   Refunded: { key: 'order_text6', className: 'bg-destructive text-white' },
   WaitUpload: { key: 'finance_custom1', className: 'bg-amber-500 text-white' },
   WaitReview: { key: 'finance_custom2', className: 'bg-amber-500 text-white' },
-  ReviewFail: { key: 'finance_custom3', className: 'bg-destructive text-white' },
+  ReviewFail: {
+    key: 'finance_custom3',
+    className: 'bg-destructive text-white',
+  },
 }
 
 export function OrderDetailPage() {
@@ -179,17 +182,23 @@ export function OrderDetailPage() {
         <Button
           variant='ghost'
           size='icon'
+          className='size-8 shrink-0'
           onClick={() => window.history.back()}
           aria-label='返回'
         >
-          <ArrowLeft className='h-5 w-5' />
+          <ArrowLeft className='h-4 w-4' />
         </Button>
-        <h1 className='text-xl font-bold tracking-tight'>
-          {t('order_text1', '订单详情')}
-        </h1>
+        <div>
+          <h1 className='text-2xl font-bold tracking-tight'>
+            {t('order_text1', '订单详情')}
+          </h1>
+          <p className='mt-1 text-sm text-muted-foreground'>
+            {t('order_tips0', '订单明细与支付记录')}
+          </p>
+        </div>
       </div>
 
-      <Card>
+      <Card className='py-0!'>
         <CardContent className='p-5 sm:p-6'>
           {loading ? (
             <div className='space-y-3'>
@@ -204,10 +213,7 @@ export function OrderDetailPage() {
           ) : (
             <>
               {/* 订单头部（官方 order-info） */}
-              <div
-                ref={printRef}
-                className='space-y-5'
-              >
+              <div ref={printRef} className='space-y-5'>
                 <div className='flex flex-wrap items-start justify-between gap-4'>
                   <div className='min-w-[220px] space-y-1'>
                     <div className='text-lg font-semibold'>
@@ -223,7 +229,12 @@ export function OrderDetailPage() {
                     </div>
                   </div>
                   <div className='flex flex-col items-center gap-2'>
-                    <Badge className={statusMeta?.className ?? 'bg-secondary text-secondary-foreground'}>
+                    <Badge
+                      className={
+                        statusMeta?.className ??
+                        'bg-secondary text-secondary-foreground'
+                      }
+                    >
                       {statusMeta ? t(statusMeta.key) : (status ?? '--')}
                     </Badge>
                     <div className='text-center'>
@@ -258,7 +269,7 @@ export function OrderDetailPage() {
                 ) : null}
 
                 {/* 商品明细（官方 order-table） */}
-                <div className='overflow-hidden rounded-md border'>
+                <div className='overflow-hidden rounded-lg bg-muted/40'>
                   <div className='border-b bg-muted/40 px-4 py-2.5 text-sm font-medium'>
                     {t('order_text1', '订单详情')}
                   </div>
@@ -272,7 +283,9 @@ export function OrderDetailPage() {
                         key={item.id}
                         className='flex items-center justify-between gap-4 px-4 py-2.5 text-sm'
                       >
-                        <span className='text-muted-foreground'>{item.description}</span>
+                        <span className='text-muted-foreground'>
+                          {item.description}
+                        </span>
                         <span className='shrink-0 text-muted-foreground'>
                           {currencyPrefix}
                           {formatMoney(item.amount)}
@@ -304,7 +317,9 @@ export function OrderDetailPage() {
                           <TableHead className='w-40'>
                             {t('finance_custom21', '产品标识')}
                           </TableHead>
-                          <TableHead>{t('finance_custom22', '交易记录')}</TableHead>
+                          <TableHead>
+                            {t('finance_custom22', '交易记录')}
+                          </TableHead>
                           <TableHead className='w-24 text-end'>
                             {t('order_text11', '金额')}
                           </TableHead>
@@ -329,7 +344,9 @@ export function OrderDetailPage() {
                         ) : (
                           transactionList.map((item: OrderTransactionItem) => (
                             <TableRow key={item.id}>
-                              <TableCell>{formatTime(item.create_time)}</TableCell>
+                              <TableCell>
+                                {formatTime(item.create_time)}
+                              </TableCell>
                               <TableCell>{item.product_name || '--'}</TableCell>
                               <TableCell>{item.host_name || '--'}</TableCell>
                               <TableCell>{item.description || '--'}</TableCell>

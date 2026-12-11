@@ -8,12 +8,12 @@ import {
   type HelpDetail,
   type HelpGroupItem,
 } from '@/api'
-import { useAddons } from '@/hooks/use-addons'
-import { useHelpLang } from '@/hooks/use-plugin-lang'
+import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react'
 import { getErrorMessage } from '@/lib/api'
 import { sanitizeHtml } from '@/lib/sanitize-html'
 import { cn } from '@/lib/utils'
-import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react'
+import { useAddons } from '@/hooks/use-addons'
+import { useHelpLang } from '@/hooks/use-plugin-lang'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ResourceLayout, RetryButton } from './resource-layout'
 
@@ -48,7 +48,9 @@ export function HelpTotalPage() {
   const helpPluginId = useMemo(
     () =>
       currentPluginId ||
-      String(addons.find((a) => a.name.toLowerCase() === 'idcsmarthelp')?.id ?? ''),
+      String(
+        addons.find((a) => a.name.toLowerCase() === 'idcsmarthelp')?.id ?? ''
+      ),
     [currentPluginId, addons]
   )
 
@@ -149,7 +151,7 @@ export function HelpTotalPage() {
         <div className='mb-[20px]'>
           <ul className='space-y-[20px]'>
             <li
-              className='cursor-pointer border-l-[3px] border-[#e6e7eb] pl-[11px] text-[16px] leading-none text-[#1e2736]'
+              className='cursor-pointer border-l-[3px] border-border pl-[11px] text-[16px] leading-none text-foreground'
               onClick={toSource}
             >
               {t('source_title1', '首页')}
@@ -161,7 +163,7 @@ export function HelpTotalPage() {
         </div>
 
         {searchEmpty && (
-          <p className='mb-4 text-center text-sm text-warning'>
+          <p className='text-warning mb-4 text-center text-sm'>
             {t('help_search_empty', '查询结果为空！')}
           </p>
         )}
@@ -169,8 +171,8 @@ export function HelpTotalPage() {
         {/* 主体：左目录 + 右详情（官方 main-card-content flex） */}
         <div className='flex flex-col gap-6 lg:flex-row lg:items-start'>
           {/* 左：文档目录 */}
-          <aside className='w-full shrink-0 rounded-[3px] border border-[#e6e7eb] lg:w-[337px]'>
-            <div className='h-[57px] rounded-t-[3px] bg-[#f7f7f7] pt-[25px] pl-[20px] text-[24px] leading-[30px] text-[#1e2736]'>
+          <aside className='w-full shrink-0 rounded-lg bg-muted/40 lg:w-[337px]'>
+            <div className='h-[57px] rounded-t-lg bg-muted/60 pt-[25px] pl-[20px] text-[24px] leading-[30px] text-foreground'>
               {t('source_title3', '文档目录')}
             </div>
             <div className='p-2'>
@@ -207,7 +209,7 @@ export function HelpTotalPage() {
           {/* 右：详情 */}
           <section className='min-w-0 flex-1 overflow-x-auto'>
             {detailQuery.isLoading ? (
-              <div className='space-y-3 border border-[#e6e7eb] p-[30px]'>
+              <div className='space-y-3 rounded-lg bg-muted/40 p-[30px]'>
                 <Skeleton className='h-7 w-2/3' />
                 <Skeleton className='h-4 w-48' />
                 <div className='space-y-2 pt-4'>
@@ -217,12 +219,12 @@ export function HelpTotalPage() {
                 </div>
               </div>
             ) : detailQuery.error ? (
-              <div className='flex flex-col items-center gap-3 border border-[#e6e7eb] py-16 text-center text-sm text-muted-foreground'>
+              <div className='flex flex-col items-center gap-3 rounded-lg bg-muted/40 py-16 text-center text-sm text-muted-foreground'>
                 <p>文档详情加载失败：{getErrorMessage(detailQuery.error)}</p>
                 <RetryButton onClick={() => detailQuery.refetch()} />
               </div>
             ) : !detail ? (
-              <div className='flex h-64 items-center justify-center border border-[#e6e7eb] text-sm text-muted-foreground'>
+              <div className='flex h-64 items-center justify-center rounded-lg bg-muted/40 text-sm text-muted-foreground'>
                 请选择左侧文档查看详情
               </div>
             ) : (
@@ -254,11 +256,14 @@ function HelpGroup({
       <button
         type='button'
         onClick={onToggle}
-        className='flex w-full cursor-pointer items-center justify-between truncate rounded-md px-3 py-2 text-start text-sm text-[#1e2736] transition-colors hover:bg-accent'
+        className='flex w-full cursor-pointer items-center justify-between truncate rounded-md px-3 py-2 text-start text-sm text-foreground transition-colors hover:bg-accent'
       >
         <span className='truncate font-medium'>{group.name}</span>
         <ChevronDown
-          className={cn('h-4 w-4 shrink-0 transition-transform', expanded && 'rotate-180')}
+          className={cn(
+            'h-4 w-4 shrink-0 transition-transform',
+            expanded && 'rotate-180'
+          )}
         />
       </button>
       {expanded && (
@@ -271,7 +276,9 @@ function HelpGroup({
               onClick={() => onSelect(help.id)}
               className={cn(
                 'w-full cursor-pointer truncate rounded px-2 py-1.5 text-start text-sm transition-colors hover:bg-accent',
-                activeId === help.id ? 'font-medium text-primary' : 'text-[#1e2736]'
+                activeId === help.id
+                  ? 'font-medium text-primary'
+                  : 'text-foreground'
               )}
             >
               {help.title}
@@ -297,13 +304,11 @@ function HelpDetailView({
 
   return (
     <div>
-      <div className='rounded-[3px] border border-[#e6e7eb] px-[30px] py-[24px]'>
+      <div className='rounded-lg bg-muted/40 px-[30px] py-[24px]'>
         {/* 标题 */}
-        <h1 className='text-[28px] leading-[28px] font-bold text-[#1e2736]'>
-          {detail.title}
-        </h1>
+        <h1 className='text-2xl leading-tight font-bold'>{detail.title}</h1>
         {/* 更新时间 + 关键字 */}
-        <div className='mt-[14px] flex flex-wrap items-center gap-x-[20px] text-[14px] text-[#8692b0]'>
+        <div className='mt-[14px] flex flex-wrap items-center gap-x-[20px] text-[14px] text-muted-foreground'>
           <span>
             {t('source_text1', '更新时间')}：
             {formatDate((detail.update_time as number) || detail.create_time)}
@@ -316,15 +321,13 @@ function HelpDetailView({
         </div>
         {/* 内容 */}
         <div
-          className='mt-[42px] text-sm leading-7 break-words [&_p]:m-0 [&_a]:text-primary [&_img]:mx-auto [&_img]:h-auto [&_img]:w-auto [&_img]:max-w-full [&_table]:w-full [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5'
+          className='mt-[42px] text-sm leading-7 break-words [&_a]:text-primary [&_img]:mx-auto [&_img]:h-auto [&_img]:w-auto [&_img]:max-w-full [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:m-0 [&_table]:w-full [&_ul]:list-disc [&_ul]:pl-5'
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(detail.content) }}
         />
         {/* 附件 */}
         {Array.isArray(detail.attachment) && detail.attachment.length > 0 && (
           <div className='mt-[42px] flex flex-wrap items-center gap-[20px] text-sm'>
-            <span className='font-medium'>
-              {t('source_text3', '附件')}：
-            </span>
+            <span className='font-medium'>{t('source_text3', '附件')}：</span>
             {detail.attachment.map((item, index) => (
               <a
                 key={`${item.url}-${index}`}
@@ -345,7 +348,7 @@ function HelpDetailView({
           <button
             type='button'
             onClick={() => hasPrev && onSelect(detail.prev!.id as number)}
-            className='flex min-w-0 cursor-pointer items-center gap-1 text-[#4e5259] transition-colors hover:text-primary'
+            className='flex min-w-0 cursor-pointer items-center gap-1 text-muted-foreground transition-colors hover:text-primary'
           >
             <ArrowLeft className='h-4 w-4 shrink-0' />
             <span className='truncate'>
@@ -360,7 +363,7 @@ function HelpDetailView({
           <button
             type='button'
             onClick={() => hasNext && onSelect(detail.next!.id as number)}
-            className='flex min-w-0 cursor-pointer items-center gap-1 text-[#4e5259] transition-colors hover:text-primary'
+            className='flex min-w-0 cursor-pointer items-center gap-1 text-muted-foreground transition-colors hover:text-primary'
           >
             <span className='truncate'>
               {t('source_text5', '下一篇：')}

@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Loader2, MoreHorizontal, Plus } from 'lucide-react'
-import { toast } from 'sonner'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import {
   batchCreateSecurityGroupRules,
   createSecurityGroupRule,
@@ -16,10 +14,10 @@ import {
   updateSecurityGroupRule,
   type SecurityGroupRuleItem,
 } from '@/api'
-import { useClientLang, type ClientTranslator } from '@/hooks/use-client-lang'
+import { ArrowLeft, Loader2, MoreHorizontal, Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
-import { PaginationBar } from '@/features/client/finance/pagination-bar'
-import { formatTimeFull } from '@/features/client/finance/shared'
+import { useClientLang, type ClientTranslator } from '@/hooks/use-client-lang'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -55,6 +53,8 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { PaginationBar } from '@/features/client/finance/pagination-bar'
+import { formatTimeFull } from '@/features/client/finance/shared'
 import { ConfirmDeleteDialog } from './dialogs'
 
 type TabKey = 'in' | 'out' | 'relation'
@@ -210,7 +210,9 @@ export function GroupRulesPage() {
     queryFn: fetchCommon,
     retry: false,
   })
-  const commonData = commonQuery.data?.data as Record<string, unknown> | undefined
+  const commonData = commonQuery.data?.data as
+    | Record<string, unknown>
+    | undefined
   useEffect(() => {
     const base = (commonData?.website_name as string) || 'FurLL'
     document.title = `${base} - ${t('security_group', '安全组')}`
@@ -323,7 +325,9 @@ export function GroupRulesPage() {
       return
     }
     if (!ruleForm.port) {
-      setRuleError(`${t('placeholder_pre1', '请输入')}${t('common_cloud_label13', '端口')}`)
+      setRuleError(
+        `${t('placeholder_pre1', '请输入')}${t('common_cloud_label13', '端口')}`
+      )
       return
     }
     if (!validPort(ruleForm.port)) {
@@ -333,7 +337,9 @@ export function GroupRulesPage() {
       return
     }
     if (!ruleForm.ip) {
-      setRuleError(`${t('placeholder_pre1', '请输入')}${t('auth_ip', '授权IP')}`)
+      setRuleError(
+        `${t('placeholder_pre1', '请输入')}${t('auth_ip', '授权IP')}`
+      )
       return
     }
     if (!validIp(ruleForm.ip)) {
@@ -401,7 +407,11 @@ export function GroupRulesPage() {
     )
   }
 
-  function toggleBatchChild(groupIndex: number, childIndex: number, checked: boolean) {
+  function toggleBatchChild(
+    groupIndex: number,
+    childIndex: number,
+    checked: boolean
+  ) {
     setBatchGroups((groups) =>
       groups.map((g, i) => {
         if (i !== groupIndex) return g
@@ -419,7 +429,9 @@ export function GroupRulesPage() {
 
   function handleBatchSubmit() {
     if (!batchIp) {
-      setBatchError(`${t('placeholder_pre1', '请输入')}${t('auth_ip', '授权IP')}`)
+      setBatchError(
+        `${t('placeholder_pre1', '请输入')}${t('auth_ip', '授权IP')}`
+      )
       return
     }
     if (!validIp(batchIp)) {
@@ -439,7 +451,9 @@ export function GroupRulesPage() {
         description: batchDesc,
       }))
     if (rules.length === 0) {
-      setBatchError(`${t('placeholder_pre2', '请选择')}${t('common_port', '常见协议端口')}`)
+      setBatchError(
+        `${t('placeholder_pre2', '请选择')}${t('common_port', '常见协议端口')}`
+      )
       return
     }
     setBatchError('')
@@ -467,7 +481,12 @@ export function GroupRulesPage() {
   const cloudQuery = useQuery({
     queryKey: ['client-security-group-cloud'],
     queryFn: () =>
-      fetchHostList({ status: 'Active', page: 1, limit: 10000, scene: 'security_group' }),
+      fetchHostList({
+        status: 'Active',
+        page: 1,
+        limit: 10000,
+        scene: 'security_group',
+      }),
     enabled: relationOpen,
     retry: false,
   })
@@ -496,7 +515,9 @@ export function GroupRulesPage() {
 
   function handleRelationSubmit() {
     if (relationIds.length === 0) {
-      setRelationError(`${t('placeholder_pre2', '请选择')}${t('cloud_menu_1', '实例')}`)
+      setRelationError(
+        `${t('placeholder_pre2', '请选择')}${t('cloud_menu_1', '实例')}`
+      )
       return
     }
     setRelationError('')
@@ -524,7 +545,9 @@ export function GroupRulesPage() {
   const [deleteTitle, setDeleteTitle] = useState('')
   const [deleteName, setDeleteName] = useState('')
   /** rule/batch=删除规则，relation=解绑实例 */
-  const [deleteType, setDeleteType] = useState<'rule' | 'batch' | 'relation'>('rule')
+  const [deleteType, setDeleteType] = useState<'rule' | 'batch' | 'relation'>(
+    'rule'
+  )
   const [deleteIds, setDeleteIds] = useState<number[]>([])
   const [deleteSubmitting, setDeleteSubmitting] = useState(false)
 
@@ -600,7 +623,11 @@ export function GroupRulesPage() {
       <Card className='p-5 sm:p-6'>
         <div className='flex min-h-48 flex-col items-center justify-center gap-4 text-center'>
           <p className='text-sm text-muted-foreground'>参数错误</p>
-          <Button variant='outline' size='sm' onClick={() => navigate({ to: '/security_group.htm' })}>
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={() => navigate({ to: '/security_group.htm' })}
+          >
             返回安全组
           </Button>
         </div>
@@ -615,7 +642,8 @@ export function GroupRulesPage() {
   const relationList = relationQuery.data?.data.list ?? []
   const relationTotal = relationQuery.data?.data.count ?? 0
 
-  const rulesLoading = activeTab === 'in' ? inQuery.isLoading : outQuery.isLoading
+  const rulesLoading =
+    activeTab === 'in' ? inQuery.isLoading : outQuery.isLoading
   const rulesList = activeTab === 'in' ? inList : outList
   const rulesTotal = activeTab === 'in' ? inTotal : outTotal
   const rulesPage = activeTab === 'in' ? inPage : outPage
@@ -625,7 +653,7 @@ export function GroupRulesPage() {
 
   return (
     <div className='space-y-4'>
-      <div className='mb-2 flex items-center gap-3'>
+      <div className='flex items-center gap-3'>
         <Button
           variant='ghost'
           size='icon'
@@ -644,7 +672,9 @@ export function GroupRulesPage() {
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList>
             <TabsTrigger value='in'>{t('in_rules', '入方向规则')}</TabsTrigger>
-            <TabsTrigger value='out'>{t('out_rules', '出方向规则')}</TabsTrigger>
+            <TabsTrigger value='out'>
+              {t('out_rules', '出方向规则')}
+            </TabsTrigger>
             <TabsTrigger value='relation'>
               {t('relation_instance', '关联实例')}
             </TabsTrigger>
@@ -653,7 +683,7 @@ export function GroupRulesPage() {
           <TabsContent value='in' className='mt-4'>
             <div className='flex items-center gap-2'>
               <Button size='sm' onClick={openRuleCreate}>
-                <Plus className='mr-1 h-4 w-4' />
+                <Plus />
                 {t('com_config.add', '添加')}
                 {t('rules', '规则')}
               </Button>
@@ -674,7 +704,7 @@ export function GroupRulesPage() {
           <TabsContent value='out' className='mt-4'>
             <div className='flex items-center gap-2'>
               <Button size='sm' onClick={openRuleCreate}>
-                <Plus className='mr-1 h-4 w-4' />
+                <Plus />
                 {t('com_config.add', '添加')}
                 {t('rules', '规则')}
               </Button>
@@ -694,7 +724,7 @@ export function GroupRulesPage() {
 
           <TabsContent value='relation' className='mt-4'>
             <Button size='sm' onClick={openRelation}>
-              <Plus className='mr-1 h-4 w-4' />
+              <Plus />
               {t('com_config.add', '添加')}
               {t('cloud_menu_1', '实例')}
             </Button>
@@ -704,17 +734,21 @@ export function GroupRulesPage() {
         {/* 入/出方向规则表 */}
         {activeTab === 'in' || activeTab === 'out' ? (
           <>
-            <div className='mt-4 overflow-hidden rounded-md border'>
+            <div className='mt-4'>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className='w-12' />
                     <TableHead className='w-20'>ID</TableHead>
-                    <TableHead className='w-28'>{t('protocol', '协议')}</TableHead>
+                    <TableHead className='w-28'>
+                      {t('protocol', '协议')}
+                    </TableHead>
                     <TableHead className='w-36'>
                       {t('port_range', '端口范围')}
                     </TableHead>
-                    <TableHead className='w-40'>{t('auth_ip', '授权IP')}</TableHead>
+                    <TableHead className='w-40'>
+                      {t('auth_ip', '授权IP')}
+                    </TableHead>
                     <TableHead className='min-w-[180px]'>
                       {t('account_label9', '描述')}
                     </TableHead>
@@ -763,7 +797,9 @@ export function GroupRulesPage() {
                           />
                         </TableCell>
                         <TableCell className='text-sm'>{item.id}</TableCell>
-                        <TableCell className='text-sm'>{item.protocol}</TableCell>
+                        <TableCell className='text-sm'>
+                          {item.protocol}
+                        </TableCell>
                         <TableCell className='text-sm'>{item.port}</TableCell>
                         <TableCell className='text-sm'>{item.ip}</TableCell>
                         <TableCell className='max-w-[240px] truncate text-sm text-muted-foreground'>
@@ -777,16 +813,24 @@ export function GroupRulesPage() {
                         <TableCell className='text-right'>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant='ghost' size='icon' className='size-8'>
+                              <Button
+                                variant='ghost'
+                                size='icon'
+                                className='size-8'
+                              >
                                 <MoreHorizontal className='h-4 w-4' />
                                 <span className='sr-only'>操作</span>
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align='end'>
-                              <DropdownMenuItem onClick={() => openRuleEdit(item)}>
+                              <DropdownMenuItem
+                                onClick={() => openRuleEdit(item)}
+                              >
                                 {t('edit', '编辑')}
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => openRuleDelete(item)}>
+                              <DropdownMenuItem
+                                onClick={() => openRuleDelete(item)}
+                              >
                                 {t('security_btn4', '删除')}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -814,7 +858,7 @@ export function GroupRulesPage() {
         {/* 关联实例表 */}
         {activeTab === 'relation' ? (
           <>
-            <div className='mt-4 overflow-hidden rounded-md border'>
+            <div className='mt-4'>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -857,7 +901,11 @@ export function GroupRulesPage() {
                         <TableCell className='text-right'>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant='ghost' size='icon' className='size-8'>
+                              <Button
+                                variant='ghost'
+                                size='icon'
+                                className='size-8'
+                              >
                                 <MoreHorizontal className='h-4 w-4' />
                                 <span className='sr-only'>操作</span>
                               </Button>
@@ -934,9 +982,13 @@ export function GroupRulesPage() {
           <Label>{t('common_cloud_label13', '端口')}</Label>
           <Input
             value={ruleForm.port}
-            disabled={ruleForm.protocol !== 'tcp' && ruleForm.protocol !== 'udp'}
+            disabled={
+              ruleForm.protocol !== 'tcp' && ruleForm.protocol !== 'udp'
+            }
             placeholder={t('security_tip2', '例如：22或者22-12345')}
-            onChange={(e) => setRuleForm((f) => ({ ...f, port: e.target.value }))}
+            onChange={(e) =>
+              setRuleForm((f) => ({ ...f, port: e.target.value }))
+            }
           />
         </div>
         <div className='space-y-2'>
@@ -1015,10 +1067,7 @@ export function GroupRulesPage() {
         </div>
         <div className='space-y-2'>
           <Label>{t('auth_ip', '授权IP')}</Label>
-          <Input
-            value={batchIp}
-            onChange={(e) => setBatchIp(e.target.value)}
-          />
+          <Input value={batchIp} onChange={(e) => setBatchIp(e.target.value)} />
         </div>
         <div className='space-y-2'>
           <Label>{t('account_label9', '描述')}</Label>
@@ -1038,7 +1087,10 @@ export function GroupRulesPage() {
         onClose={() => setRelationOpen(false)}
         footer={
           <>
-            <Button onClick={handleRelationSubmit} disabled={relationSubmitting}>
+            <Button
+              onClick={handleRelationSubmit}
+              disabled={relationSubmitting}
+            >
               {relationSubmitting ? <Loader2 className='animate-spin' /> : null}
               {t('referral_btn6', '确定')}
             </Button>
@@ -1061,7 +1113,9 @@ export function GroupRulesPage() {
                   relationIds.length === availableCloud.length
                 }
                 onCheckedChange={(v) => {
-                  setRelationIds(v === true ? availableCloud.map((c) => c.id) : [])
+                  setRelationIds(
+                    v === true ? availableCloud.map((c) => c.id) : []
+                  )
                 }}
               />
               {t('shoppingCar_select_all', '全选')}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import {
   addCloudNatAcl,
   addCloudNatWeb,
@@ -82,20 +82,16 @@ import {
   YAxis,
 } from 'recharts'
 import { toast } from 'sonner'
-import { getErrorMessage } from '@/lib/api'
 import { installedAddons } from '@/lib/addons'
-import { cn } from '@/lib/utils'
+import { getErrorMessage } from '@/lib/api'
 import {
   detectTabsFromContent,
   type ProductDetailTab,
   type ProductModule,
 } from '@/lib/remf-module'
-import { useModuleLang, type ModuleTranslator } from '@/hooks/use-module-lang'
+import { cn } from '@/lib/utils'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { resolveDcimInfo } from '@/features/client/dcim-info'
-import { resolveCloudInfo } from '@/features/client/cloud-info'
-import { AutoDetailFields } from '@/features/client/dynamic-fields'
-import { RefundPanel } from '@/features/client/refund-panel'
+import { useModuleLang, type ModuleTranslator } from '@/hooks/use-module-lang'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -127,6 +123,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { RubberSegment } from '@/components/ui/rubber-segment'
 import {
   Select,
   SelectContent,
@@ -135,7 +132,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { RubberSegment } from '@/components/ui/rubber-segment'
 import { Switch } from '@/components/ui/switch'
 import {
   Table,
@@ -156,6 +152,10 @@ import {
   type ConfigFormValue,
 } from '@/features/cart/config-engine'
 import { SystemIcon } from '@/features/cart/system-selector'
+import { resolveCloudInfo } from '@/features/client/cloud-info'
+import { resolveDcimInfo } from '@/features/client/dcim-info'
+import { AutoDetailFields } from '@/features/client/dynamic-fields'
+import { RefundPanel } from '@/features/client/refund-panel'
 
 /** 主机状态（官方 hostStatus 组件；文案取自官方插件 lang/index.js） */
 function hostStatusMap(
@@ -354,19 +354,55 @@ interface CloudDetailPageProps {
 /** 实例详情已显式渲染或内部字段（AutoDetailFields 自动渲染器跳过这些） */
 const CLOUD_DETAIL_EXCLUDED = new Set([
   // 已显式渲染（resolveCloudInfo / resolveDcimInfo + 卡片 JSX）
-  'cpu', 'gpu', 'memory', 'ipv6_num', 'panel_pass', 'username', 'password',
-  'port', 'bw', 'flow', 'peak_defence', 'ip_num', 'ssh_key', 'image',
+  'cpu',
+  'gpu',
+  'memory',
+  'ipv6_num',
+  'panel_pass',
+  'username',
+  'password',
+  'port',
+  'bw',
+  'flow',
+  'peak_defence',
+  'ip_num',
+  'ssh_key',
+  'image',
   'security_group',
   // 结构化对象/控制字段（对象值本身会被跳过，这里显式兜底）
-  'host_data', 'config', 'custom_show', 'self_defined_field', 'config_options',
-  'data_center', 'line', 'model_config', 'recommend_config', 'system_button',
-  'cloud_os', 'cloud_os_group', 'dcimcloud', 'system_disk', 'data_disk',
+  'host_data',
+  'config',
+  'custom_show',
+  'self_defined_field',
+  'config_options',
+  'data_center',
+  'line',
+  'model_config',
+  'recommend_config',
+  'system_button',
+  'cloud_os',
+  'cloud_os_group',
+  'dcimcloud',
+  'system_disk',
+  'data_disk',
   // 内部 / 其他 tab 已展示字段
-  'type', 'order_id', 'ip', 'backup_num', 'snap_num', 'power_status',
-  'support_apply_for_suspend', 'nat_acl_limit', 'nat_web_limit',
-  'nat_acl_num', 'nat_web_num', 'duration', 'backup_cart_url', 'backup_mode',
+  'type',
+  'order_id',
+  'ip',
+  'backup_num',
+  'snap_num',
+  'power_status',
+  'support_apply_for_suspend',
+  'nat_acl_limit',
+  'nat_web_limit',
+  'nat_acl_num',
+  'nat_web_num',
+  'duration',
+  'backup_cart_url',
+  'backup_mode',
   // 布尔控制开关（官方 lang 无对应标签，纯内部开关）
-  'module_power_status', 'reinstall_format_data_disk',
+  'module_power_status',
+  'reinstall_format_data_disk',
 ])
 
 /** 默认模块：mf_finance（reserver 财务云产品，remf_finance 命名空间） */
@@ -615,7 +651,8 @@ export function CloudDetailPage({
           item.billing_cycle === host?.billing_cycle_name ||
           item.billing_cycle === host?.billing_cycle
       )
-      if (current && Number(current.price) > price) price = Number(current.price)
+      if (current && Number(current.price) > price)
+        price = Number(current.price)
     }
     return price
   }, [
@@ -686,8 +723,12 @@ export function CloudDetailPage({
 
   function refreshAll() {
     queryClient.invalidateQueries({ queryKey: ['cloud-detail-host', hostId] })
-    queryClient.invalidateQueries({ queryKey: ['cloud-detail-data', ns, hostId] })
-    queryClient.invalidateQueries({ queryKey: ['cloud-detail-remote', ns, hostId] })
+    queryClient.invalidateQueries({
+      queryKey: ['cloud-detail-data', ns, hostId],
+    })
+    queryClient.invalidateQueries({
+      queryKey: ['cloud-detail-remote', ns, hostId],
+    })
     statusQuery.refetch()
   }
 
@@ -767,7 +808,9 @@ export function CloudDetailPage({
   }
 
   // 自动续费弹窗信息（官方 autoRenewChange：打开弹窗时请求 specific_info）
-  const [autoRenewInfo, setAutoRenewInfo] = useState<HostSpecificInfo | null>(null)
+  const [autoRenewInfo, setAutoRenewInfo] = useState<HostSpecificInfo | null>(
+    null
+  )
   const [autoRenewLoading, setAutoRenewLoading] = useState(false)
   const { t: tBase } = useClientLang()
   async function openAutoRenewDialog() {
@@ -859,7 +902,8 @@ export function CloudDetailPage({
                   {hostStatusMap(t)[host.status].text}
                 </span>
               )}
-              {module.kind === 'dcim' && cloudData?.data_center?.country_name ? (
+              {module.kind === 'dcim' &&
+              cloudData?.data_center?.country_name ? (
                 <span className='mb-1 flex items-center gap-1 text-[15px] text-[#1E2736] dark:text-foreground'>
                   {cloudData.data_center.iso && (
                     <img
@@ -1394,7 +1438,10 @@ export function CloudDetailPage({
                 ))}
                 {/* 手动资源自定义展示字段（官方 custom_show 动态解析，type=password 打码+眼睛+复制） */}
                 {customShow.map((item, index) => (
-                  <div key={`cus-${index}`} className='flex min-w-0 items-center gap-2'>
+                  <div
+                    key={`cus-${index}`}
+                    className='flex min-w-0 items-center gap-2'
+                  >
                     <span
                       className='w-20 shrink-0 truncate text-left text-[#1E2736] dark:text-foreground'
                       title={item.name}
@@ -1499,7 +1546,9 @@ export function CloudDetailPage({
                   </span>
                   <span>
                     {currencyPrefix}
-                    {showRenewPrice ? formatMoney(showRenewPrice) : formatMoney(host?.renew_amount)}
+                    {showRenewPrice
+                      ? formatMoney(showRenewPrice)
+                      : formatMoney(host?.renew_amount)}
                   </span>
                   {host?.status === 'Active' &&
                     host.billing_cycle !== 'onetime' &&
@@ -1758,7 +1807,9 @@ export function CloudDetailPage({
           <DialogFooter>
             <Button
               onClick={toggleSimulatePhysical}
-              disabled={physicalSubmitting || (status === 'off' && !physicalAgree)}
+              disabled={
+                physicalSubmitting || (status === 'off' && !physicalAgree)
+              }
             >
               {physicalSubmitting && (
                 <Loader2 className='mr-1 h-4 w-4 animate-spin' />
@@ -2019,10 +2070,10 @@ function MonitorTab({
         a: { label: t('common_cloud_text76'), color: CPU_COLOR },
         b: { label: t('common_cloud_text77'), color: FLOW_OUT_COLOR },
       }
-    : {
+    : ({
         a: { label: t('common_cloud_text293'), color: CPU_COLOR },
         b: { label: t('common_cloud_text294'), color: FLOW_OUT_COLOR },
-      } satisfies ChartConfig
+      } satisfies ChartConfig)
 
   return (
     <Card className='p-4 sm:p-5'>
@@ -2050,123 +2101,129 @@ function MonitorTab({
               title={t('common_cloud_text73')}
               loading={cpu.isLoading}
               render={() => (
-            <ChartContainer config={cpuConfig} className='h-[220px] w-full'>
-              <LineChart data={lineChartData(cpuData)}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey='time'
-                  tickLine={false}
-                  tickMargin={8}
-                  axisLine={false}
-                  minTickGap={32}
-                  tickFormatter={(value: string) => value.slice(5, 16)}
-                />
-                <YAxis tickLine={false} axisLine={false} width={44} />
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      indicator='line'
-                      labelFormatter={(_, payload) => tooltipTime(payload)}
+                <ChartContainer config={cpuConfig} className='h-[220px] w-full'>
+                  <LineChart data={lineChartData(cpuData)}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey='time'
+                      tickLine={false}
+                      tickMargin={8}
+                      axisLine={false}
+                      minTickGap={32}
+                      tickFormatter={(value: string) => value.slice(5, 16)}
                     />
-                  }
-                />
-                <Line
-                  type='monotone'
-                  dataKey='a'
-                  stroke='var(--color-a)'
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
-            </ChartContainer>
-          )}
-        />
+                    <YAxis tickLine={false} axisLine={false} width={44} />
+                    <ChartTooltip
+                      cursor={false}
+                      content={
+                        <ChartTooltipContent
+                          indicator='line'
+                          labelFormatter={(_, payload) => tooltipTime(payload)}
+                        />
+                      }
+                    />
+                    <Line
+                      type='monotone'
+                      dataKey='a'
+                      stroke='var(--color-a)'
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ChartContainer>
+              )}
+            />
 
-        <ChartCard
-          title={t('common_cloud_text289')}
-          loading={disk.isLoading}
-          render={() => (
-            <ChartContainer config={diskConfig} className='h-[220px] w-full'>
-              <LineChart data={lineChartData(diskData0, diskData1)}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey='time'
-                  tickLine={false}
-                  tickMargin={8}
-                  axisLine={false}
-                  minTickGap={32}
-                  tickFormatter={(value: string) => value.slice(5, 16)}
-                />
-                <YAxis tickLine={false} axisLine={false} width={44} />
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      labelFormatter={(_, payload) => tooltipTime(payload)}
+            <ChartCard
+              title={t('common_cloud_text289')}
+              loading={disk.isLoading}
+              render={() => (
+                <ChartContainer
+                  config={diskConfig}
+                  className='h-[220px] w-full'
+                >
+                  <LineChart data={lineChartData(diskData0, diskData1)}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey='time'
+                      tickLine={false}
+                      tickMargin={8}
+                      axisLine={false}
+                      minTickGap={32}
+                      tickFormatter={(value: string) => value.slice(5, 16)}
                     />
-                  }
-                />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Line
-                  type='monotone'
-                  dataKey='a'
-                  stroke='var(--color-a)'
-                  strokeWidth={2}
-                  dot={false}
-                />
-                <Line
-                  type='monotone'
-                  dataKey='b'
-                  stroke='var(--color-b)'
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
-            </ChartContainer>
-          )}
-        />
+                    <YAxis tickLine={false} axisLine={false} width={44} />
+                    <ChartTooltip
+                      cursor={false}
+                      content={
+                        <ChartTooltipContent
+                          labelFormatter={(_, payload) => tooltipTime(payload)}
+                        />
+                      }
+                    />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Line
+                      type='monotone'
+                      dataKey='a'
+                      stroke='var(--color-a)'
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type='monotone'
+                      dataKey='b'
+                      stroke='var(--color-b)'
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ChartContainer>
+              )}
+            />
 
-        <ChartCard
-          title={t('common_cloud_text83')}
-          loading={memory.isLoading}
-          render={() => (
-            <ChartContainer config={memoryConfig} className='h-[220px] w-full'>
-              <BarChart data={memoryChart}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey='time'
-                  tickLine={false}
-                  tickMargin={8}
-                  axisLine={false}
-                  minTickGap={32}
-                  tickFormatter={(value: string) => value.slice(5, 16)}
-                />
-                <YAxis tickLine={false} axisLine={false} width={44} />
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      labelFormatter={(_, payload) => tooltipTime(payload)}
+            <ChartCard
+              title={t('common_cloud_text83')}
+              loading={memory.isLoading}
+              render={() => (
+                <ChartContainer
+                  config={memoryConfig}
+                  className='h-[220px] w-full'
+                >
+                  <BarChart data={memoryChart}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey='time'
+                      tickLine={false}
+                      tickMargin={8}
+                      axisLine={false}
+                      minTickGap={32}
+                      tickFormatter={(value: string) => value.slice(5, 16)}
                     />
-                  }
-                />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Bar
-                  stackId='mem'
-                  dataKey='usage'
-                  fill='var(--color-usage)'
-                />
-                <Bar
-                  stackId='mem'
-                  dataKey='left'
-                  fill='var(--color-left)'
-                  radius={[3, 3, 0, 0]}
-                />
-              </BarChart>
-            </ChartContainer>
-          )}
-        />
+                    <YAxis tickLine={false} axisLine={false} width={44} />
+                    <ChartTooltip
+                      cursor={false}
+                      content={
+                        <ChartTooltipContent
+                          labelFormatter={(_, payload) => tooltipTime(payload)}
+                        />
+                      }
+                    />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Bar
+                      stackId='mem'
+                      dataKey='usage'
+                      fill='var(--color-usage)'
+                    />
+                    <Bar
+                      stackId='mem'
+                      dataKey='left'
+                      fill='var(--color-left)'
+                      radius={[3, 3, 0, 0]}
+                    />
+                  </BarChart>
+                </ChartContainer>
+              )}
+            />
           </>
         )}
 
@@ -2372,7 +2429,7 @@ function ManageTab({
     <Card className='p-4 sm:p-5'>
       <div className='grid grid-cols-1 gap-4 md:grid-cols-3'>
         {/* 电源操作（官方第一张卡片：状态下拉 + 确认，powerList 按实例状态动态生成） */}
-        <div className='rounded-lg border p-4'>
+        <div className='rounded-lg bg-muted/40 p-4'>
           <div className='flex items-center gap-2'>
             <Select value={powerStatus} onValueChange={setPowerStatus}>
               <SelectTrigger className='h-9 flex-1'>
@@ -2396,7 +2453,7 @@ function ManageTab({
         </div>
 
         {cards.map((card) => (
-          <div key={card.id} className='rounded-lg border p-4'>
+          <div key={card.id} className='rounded-lg bg-muted/40 p-4'>
             <Button
               size='sm'
               variant={card.variant}
@@ -2587,7 +2644,9 @@ function NetworkTab({
       if (res.status === 200) {
         setSafeDialogOpen(false)
         toast.success(res.msg || '操作成功')
-        queryClient.refetchQueries({ queryKey: ['cloud-detail-data', ns, hostId] })
+        queryClient.refetchQueries({
+          queryKey: ['cloud-detail-data', ns, hostId],
+        })
       } else {
         setSafeError(res.msg)
       }
@@ -2641,8 +2700,12 @@ function NetworkTab({
       if (res.status === 200) {
         toast.success(res.msg || t('common_cloud_text44'))
         setNatDialog(false)
-        queryClient.invalidateQueries({ queryKey: ['cloud-nat-acl', ns, hostId] })
-        queryClient.invalidateQueries({ queryKey: ['cloud-nat-web', ns, hostId] })
+        queryClient.invalidateQueries({
+          queryKey: ['cloud-nat-acl', ns, hostId],
+        })
+        queryClient.invalidateQueries({
+          queryKey: ['cloud-nat-web', ns, hostId],
+        })
       } else {
         toast.error(res.msg)
       }
@@ -2662,8 +2725,12 @@ function NetworkTab({
           : await deleteCloudNatWeb(ns, hostId, deleteNat.id)
       if (res.status === 200) {
         toast.success(res.msg || t('common_cloud_text44'))
-        queryClient.invalidateQueries({ queryKey: ['cloud-nat-acl', ns, hostId] })
-        queryClient.invalidateQueries({ queryKey: ['cloud-nat-web', ns, hostId] })
+        queryClient.invalidateQueries({
+          queryKey: ['cloud-nat-acl', ns, hostId],
+        })
+        queryClient.invalidateQueries({
+          queryKey: ['cloud-nat-web', ns, hostId],
+        })
       } else {
         toast.error(res.msg)
       }
@@ -2952,9 +3019,7 @@ function NetworkTab({
             <Button
               size='sm'
               variant={securityGroupId > 0 ? 'outline' : 'default'}
-              onClick={
-                securityGroupId > 0 ? goSecurityPage : openSafeDialog
-              }
+              onClick={securityGroupId > 0 ? goSecurityPage : openSafeDialog}
             >
               {securityGroupId > 0
                 ? t('common_cloud_title28', '管理')
@@ -3656,7 +3721,12 @@ function LogTab({
   const logQuery = useQuery({
     queryKey: ['cloud-log', ns, hostId, page, limit],
     queryFn: () =>
-      fetchCloudLogList(ns, hostId, { page, limit, orderby: 'id', sort: 'desc' }),
+      fetchCloudLogList(ns, hostId, {
+        page,
+        limit,
+        orderby: 'id',
+        sort: 'desc',
+      }),
     enabled: hostId > 0,
     retry: false,
   })
@@ -4024,7 +4094,10 @@ function RescueDialog({
     setSubmitting(true)
     setErrText('')
     try {
-      const res = await submitCloudRescue(ns, hostId, { type, temp_pass: tempPass })
+      const res = await submitCloudRescue(ns, hostId, {
+        type,
+        temp_pass: tempPass,
+      })
       if (res.status === 200) {
         toast.success(res.msg || t('common_cloud_text66'))
         setOpen(false)
@@ -4194,7 +4267,9 @@ function ReinstallDialog({
               onValueChange={(value) => {
                 setOsGroupId(value)
                 // 切换系统组后默认选中该组第一个版本（官方 osSelectGroupChange）
-                const first = osList.find((item) => String(item.group) === value)
+                const first = osList.find(
+                  (item) => String(item.group) === value
+                )
                 setOsId(String(first?.id ?? ''))
               }}
             >

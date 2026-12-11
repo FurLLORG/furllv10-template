@@ -154,7 +154,11 @@ function TabsContent({
     <div
       data-slot='tabs-content'
       role='tabpanel'
-      className={cn('flex-1 outline-none', className)}
+      // 切换 tab 时内容整体淡入，避免新面板硬切进来；尊重减少动效偏好
+      className={cn(
+        'flex-1 animate-in duration-150 fade-in-0 outline-none motion-reduce:animate-none',
+        className
+      )}
       {...props}
     >
       {children}

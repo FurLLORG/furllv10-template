@@ -1,14 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Info } from 'lucide-react'
 import { fetchAccount, fetchCommon } from '@/api'
+import { Info } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  fetchCoinCoupon,
+  fetchFreezeRecords,
+  fetchPendingRefundAmount,
+  fetchWithdrawRule,
+  type FreezeRecordItem,
+} from '@/api/finance'
+import { getErrorMessage } from '@/lib/api'
 import { useAddons } from '@/hooks/use-addons'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { toast } from 'sonner'
-import { getErrorMessage } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog,
   DialogContent,
@@ -16,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
   TableBody,
@@ -25,25 +32,18 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  fetchCoinCoupon,
-  fetchFreezeRecords,
-  fetchPendingRefundAmount,
-  fetchWithdrawRule,
-  type FreezeRecordItem,
-} from '@/api/finance'
-import { OrderTab } from './order-tab'
-import { TransactionTab } from './transaction-tab'
 import { BalanceTab } from './balance-tab'
-import VoucherTab from './voucher-tab'
 import CoinTab from './coin-tab'
 import ContractTab from './contract-tab'
 import CreditTab from './credit-tab'
+import { OrderTab } from './order-tab'
 import { PayDialog } from './pay-dialog'
 import { ProofDialog } from './proof-dialog'
 import { RechargeDialog } from './recharge-dialog'
-import { WithdrawDialog } from './withdraw-dialog'
 import { formatMoney, formatTime, navigateHref } from './shared'
+import { TransactionTab } from './transaction-tab'
+import VoucherTab from './voucher-tab'
+import { WithdrawDialog } from './withdraw-dialog'
 
 type FinanceTab =
   | 'order'
@@ -140,12 +140,36 @@ export function FinancePage() {
   const [activeTab, setActiveTab] = useState<FinanceTab>(() => {
     const params = new URLSearchParams(window.location.search)
     const tab = params.get('tab') as FinanceTab | null
-    if (tab && tab in { order: 1, transaction: 1, balance: 1, voucher: 1, contract: 1, credit: 1, coin: 1 }) {
+    if (
+      tab &&
+      tab in
+        {
+          order: 1,
+          transaction: 1,
+          balance: 1,
+          voucher: 1,
+          contract: 1,
+          credit: 1,
+          coin: 1,
+        }
+    ) {
       return tab
     }
     try {
       const saved = sessionStorage.getItem('financeActiveIndex')
-      if (saved && (saved in { order: 1, transaction: 1, balance: 1, voucher: 1, contract: 1, credit: 1, coin: 1 })) {
+      if (
+        saved &&
+        saved in
+          {
+            order: 1,
+            transaction: 1,
+            balance: 1,
+            voucher: 1,
+            contract: 1,
+            credit: 1,
+            coin: 1,
+          }
+      ) {
         return saved as FinanceTab
       }
     } catch {
@@ -209,8 +233,20 @@ export function FinancePage() {
 
   return (
     <div className='space-y-4'>
+      {/* 页面标题：与其他页面统一为「大标题 + 说明」 */}
+      <div className='flex flex-wrap items-end justify-between gap-3'>
+        <div className='min-w-0'>
+          <h1 className='text-2xl font-bold tracking-tight'>
+            {t('finance_title', '账单与充值')}
+          </h1>
+          <p className='mt-1 text-sm text-muted-foreground'>
+            {t('finance_tips0', '账户余额、订单与消费记录')}
+          </p>
+        </div>
+      </div>
+
       {/* 余额头部（官方 finance-top / finance-money-main） */}
-      <Card>
+      <Card className='py-0!'>
         <CardContent className='p-5'>
           <div className='flex flex-wrap items-start justify-between gap-4'>
             <div className='min-w-[220px] space-y-3'>
@@ -260,9 +296,9 @@ export function FinancePage() {
               </div>
             </div>
 
-            {(unAmount > 0 ||
-              freezeCredit > 0 ||
-              (hasCoin && (coinData as { name?: string }).name)) ? (
+            {unAmount > 0 ||
+            freezeCredit > 0 ||
+            (hasCoin && (coinData as { name?: string }).name) ? (
               <div className='flex flex-wrap gap-3'>
                 {unAmount > 0 ? (
                   <div className='rounded-lg bg-muted/60 px-4 py-2.5'>
@@ -313,93 +349,91 @@ export function FinancePage() {
         </CardContent>
       </Card>
 
-      {/* 列表 tabs */}
-      <Card className='p-1 sm:p-4'>
-        <Tabs
-          value={resolvedTab}
-          onValueChange={(v) => {
-            setActiveTab(v as FinanceTab)
-            sessionStorage.setItem('financeActiveIndex', v)
-          }}
-        >
-          <div className='overflow-x-auto pb-1'>
-            <TabsList stretch>
-              <TabsTrigger value='order'>
-                {t('finance_tab1', '订单记录')}
+      {/* 列表 tabs：与账户页一致，tab 栏独立，内容各自成卡 */}
+      <Tabs
+        value={resolvedTab}
+        onValueChange={(v) => {
+          setActiveTab(v as FinanceTab)
+          sessionStorage.setItem('financeActiveIndex', v)
+        }}
+      >
+        <div className='-mx-1 overflow-x-auto px-1'>
+          <TabsList>
+            <TabsTrigger value='order'>
+              {t('finance_tab1', '订单记录')}
+            </TabsTrigger>
+            <TabsTrigger value='transaction'>
+              {t('finance_tab2', '交易记录')}
+            </TabsTrigger>
+            <TabsTrigger value='balance'>
+              {t('finance_tab3', '余额记录')}
+            </TabsTrigger>
+            {hasVoucher ? (
+              <TabsTrigger value='voucher'>
+                {t('finance_text22', '代金券')}
               </TabsTrigger>
-              <TabsTrigger value='transaction'>
-                {t('finance_tab2', '交易记录')}
+            ) : null}
+            {hasContract ? (
+              <TabsTrigger value='contract'>
+                {t('finance_text23', '电子合同')}
               </TabsTrigger>
-              <TabsTrigger value='balance'>
-                {t('finance_tab3', '余额记录')}
+            ) : null}
+            {hasCreditLimit ? (
+              <TabsTrigger value='credit'>
+                {t('finance_text38', '信用额')}
               </TabsTrigger>
-              {hasVoucher ? (
-                <TabsTrigger value='voucher'>
-                  {t('finance_text22', '代金券')}
-                </TabsTrigger>
-              ) : null}
-              {hasContract ? (
-                <TabsTrigger value='contract'>
-                  {t('finance_text23', '电子合同')}
-                </TabsTrigger>
-              ) : null}
-              {hasCreditLimit ? (
-                <TabsTrigger value='credit'>
-                  {t('finance_text38', '信用额')}
-                </TabsTrigger>
-              ) : null}
-              {hasCoin && (coinData as { name?: string }).name ? (
-                <TabsTrigger value='coin'>
-                  {(coinData as { name?: string }).name}
-                </TabsTrigger>
-              ) : null}
-            </TabsList>
-          </div>
+            ) : null}
+            {hasCoin && (coinData as { name?: string }).name ? (
+              <TabsTrigger value='coin'>
+                {(coinData as { name?: string }).name}
+              </TabsTrigger>
+            ) : null}
+          </TabsList>
+        </div>
 
-          {accountQuery.isLoading ? (
-            <div className='space-y-3 p-4'>
-              <Skeleton className='h-9 w-full' />
-              <Skeleton className='h-64 w-full' />
-            </div>
-          ) : (
-            <>
-              <TabsContent value='order' className='mt-4'>
-                <OrderTab
-                  hasCombine={hasCombine}
-                  onPay={(id) => openPay(id)}
-                  onUploadProof={(id) => setProofOrderId(id)}
-                />
+        {accountQuery.isLoading ? (
+          <div className='space-y-3'>
+            <Skeleton className='h-9 w-full' />
+            <Skeleton className='h-64 w-full' />
+          </div>
+        ) : (
+          <>
+            <TabsContent value='order'>
+              <OrderTab
+                hasCombine={hasCombine}
+                onPay={(id) => openPay(id)}
+                onUploadProof={(id) => setProofOrderId(id)}
+              />
+            </TabsContent>
+            <TabsContent value='transaction'>
+              <TransactionTab />
+            </TabsContent>
+            <TabsContent value='balance'>
+              <BalanceTab />
+            </TabsContent>
+            {hasVoucher ? (
+              <TabsContent value='voucher'>
+                <VoucherTab />
               </TabsContent>
-              <TabsContent value='transaction' className='mt-4'>
-                <TransactionTab />
+            ) : null}
+            {hasContract ? (
+              <TabsContent value='contract'>
+                <ContractTab onPay={(id) => openPay(id)} />
               </TabsContent>
-              <TabsContent value='balance' className='mt-4'>
-                <BalanceTab />
+            ) : null}
+            {hasCreditLimit ? (
+              <TabsContent value='credit'>
+                <CreditTab onPay={(id) => openPay(id, false)} />
               </TabsContent>
-              {hasVoucher ? (
-                <TabsContent value='voucher' className='mt-4'>
-                  <VoucherTab />
-                </TabsContent>
-              ) : null}
-              {hasContract ? (
-                <TabsContent value='contract' className='mt-4'>
-                  <ContractTab onPay={(id) => openPay(id)} />
-                </TabsContent>
-              ) : null}
-              {hasCreditLimit ? (
-                <TabsContent value='credit' className='mt-4'>
-                  <CreditTab onPay={(id) => openPay(id, false)} />
-                </TabsContent>
-              ) : null}
-              {hasCoin && (coinData as { name?: string }).name ? (
-                <TabsContent value='coin' className='mt-4'>
-                  <CoinTab onCoinChanged={handleCoinChanged} />
-                </TabsContent>
-              ) : null}
-            </>
-          )}
-        </Tabs>
-      </Card>
+            ) : null}
+            {hasCoin && (coinData as { name?: string }).name ? (
+              <TabsContent value='coin'>
+                <CoinTab onCoinChanged={handleCoinChanged} />
+              </TabsContent>
+            ) : null}
+          </>
+        )}
+      </Tabs>
 
       {/* ---------- 弹窗 ---------- */}
       <PayDialog

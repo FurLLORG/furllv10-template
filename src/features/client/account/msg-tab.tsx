@@ -1,15 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { deleteClientMails, fetchClientMails, readClientMails } from '@/api'
 import { ChevronLeft, ChevronRight, Search as SearchIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  deleteClientMails,
-  fetchClientMails,
-  readClientMails,
-} from '@/api'
+import { cn } from '@/lib/utils'
 import { useAddons } from '@/hooks/use-addons'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -112,7 +108,8 @@ export function MsgTab() {
     setSelectedIds(new Set())
   }
 
-  const allChecked = list.length > 0 && list.every((item) => selectedIds.has(item.id))
+  const allChecked =
+    list.length > 0 && list.every((item) => selectedIds.has(item.id))
 
   function toggleAll() {
     if (allChecked) {
@@ -133,7 +130,10 @@ export function MsgTab() {
 
   function goMsgDetail(id: number) {
     if (clientCarePluginId) {
-      window.open(`/plugin/${clientCarePluginId}/msgDetail.htm?id=${id}`, '_blank')
+      window.open(
+        `/plugin/${clientCarePluginId}/msgDetail.htm?id=${id}`,
+        '_blank'
+      )
     }
   }
 
@@ -238,16 +238,21 @@ export function MsgTab() {
               <SelectValue placeholder={t('placeholder_pre2', '请选择')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value=''>{t('subaccount_text65', '全部消息')}</SelectItem>
+              <SelectItem value=''>
+                {t('subaccount_text65', '全部消息')}
+              </SelectItem>
               {typeOptions.map((item, index) => (
-                <SelectItem key={`${item.name}-${index}`} value={item.name ?? ''}>
+                <SelectItem
+                  key={`${item.name}-${index}`}
+                  value={item.name ?? ''}
+                >
                   {item.name_lang ?? item.name}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <div className='relative'>
-            <SearchIcon className='absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+            <SearchIcon className='absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
             <Input
               value={keyword}
               placeholder={t('cloud_tip_2', '请输入你需要搜索的内容')}
@@ -258,12 +263,14 @@ export function MsgTab() {
               }}
             />
           </div>
-          <Button onClick={applySearch}>{t('subaccount_text64', '查询')}</Button>
+          <Button onClick={applySearch}>
+            {t('subaccount_text64', '查询')}
+          </Button>
         </div>
       </div>
 
       {/* 表格 */}
-      <div className='mt-4 overflow-hidden rounded-md border'>
+      <div className='mt-4'>
         <Table>
           <TableHeader>
             <TableRow>
@@ -277,8 +284,12 @@ export function MsgTab() {
               <TableHead className='min-w-[320px]'>
                 {t('subaccount_text58', '消息内容')}
               </TableHead>
-              <TableHead className='w-40'>{t('subaccount_text59', '接收时间')}</TableHead>
-              <TableHead className='w-32'>{t('subaccount_text60', '消息子类型')}</TableHead>
+              <TableHead className='w-40'>
+                {t('subaccount_text59', '接收时间')}
+              </TableHead>
+              <TableHead className='w-32'>
+                {t('subaccount_text60', '消息子类型')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -301,7 +312,10 @@ export function MsgTab() {
               ))
             ) : list.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className='h-40 text-center text-sm text-muted-foreground'>
+                <TableCell
+                  colSpan={4}
+                  className='h-40 text-center text-sm text-muted-foreground'
+                >
                   {t('subaccount_text55', '暂无信息')}
                 </TableCell>
               </TableRow>
@@ -324,10 +338,16 @@ export function MsgTab() {
                       <span
                         className={cn(
                           'shrink-0 text-sm',
-                          item.read === 1 ? 'text-muted-foreground' : 'text-primary'
+                          item.read === 1
+                            ? 'text-muted-foreground'
+                            : 'text-primary'
                         )}
                       >
-                        【{item.read === 1 ? t('subaccount_text66', '已读') : t('subaccount_text67', '未读')}】
+                        【
+                        {item.read === 1
+                          ? t('subaccount_text66', '已读')
+                          : t('subaccount_text67', '未读')}
+                        】
                       </span>
                       <span className='truncate text-sm text-foreground hover:text-primary hover:underline'>
                         {item.title}
@@ -385,7 +405,12 @@ export function MsgTab() {
               }}
             />
             <span className='text-sm text-muted-foreground'>页</span>
-            <Button variant='outline' size='sm' className='h-8' onClick={handleJump}>
+            <Button
+              variant='outline'
+              size='sm'
+              className='h-8'
+              onClick={handleJump}
+            >
               确定
             </Button>
           </div>

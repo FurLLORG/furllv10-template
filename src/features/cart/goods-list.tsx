@@ -587,19 +587,17 @@ export function GoodsListPage() {
       {!productsLoading && !productsQuery.error && products.length === 0 && (
         <Card className='px-6 py-16'>
           <div className='flex flex-col items-center gap-4 text-center'>
-            <div className='flex size-12 items-center justify-center rounded-full bg-muted'>
-              {searchQuery ? (
-                <Search
-                  aria-hidden='true'
-                  className='h-5 w-5 text-muted-foreground'
-                />
-              ) : (
-                <Package
-                  aria-hidden='true'
-                  className='h-5 w-5 text-muted-foreground'
-                />
-              )}
-            </div>
+            {searchQuery ? (
+              <Search
+                aria-hidden='true'
+                className='h-8 w-8 text-muted-foreground'
+              />
+            ) : (
+              <Package
+                aria-hidden='true'
+                className='h-8 w-8 text-muted-foreground'
+              />
+            )}
             <div className='space-y-1'>
               <p className='text-sm font-medium'>
                 {searchQuery ? '没有找到相关产品' : '该分类下暂无产品'}

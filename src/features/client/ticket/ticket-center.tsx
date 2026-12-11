@@ -15,12 +15,6 @@ import {
   uploadTicketFile,
   type TicketReplyItem,
 } from '@/api'
-import { useTicketLang } from '@/hooks/use-ticket-lang'
-import { useAddons } from '@/hooks/use-addons'
-import { getErrorMessage } from '@/lib/api'
-import { sanitizeHtml } from '@/lib/sanitize-html'
-import { cn } from '@/lib/utils'
-import { toast } from 'sonner'
 import {
   ArrowLeft,
   ArrowUp,
@@ -35,6 +29,12 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
+import { toast } from 'sonner'
+import { getErrorMessage } from '@/lib/api'
+import { sanitizeHtml } from '@/lib/sanitize-html'
+import { cn } from '@/lib/utils'
+import { useAddons } from '@/hooks/use-addons'
+import { useTicketLang } from '@/hooks/use-ticket-lang'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,10 +47,8 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-} from '@/components/ui/dialog'
+import { Card } from '@/components/ui/card'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
@@ -99,9 +97,7 @@ function formatDay(ts: number): string {
   const now = new Date()
   const startOfDay = (date: Date) =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
-  const diffDays = Math.round(
-    (startOfDay(now) - startOfDay(d)) / 86400000
-  )
+  const diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86400000)
   if (diffDays === 0) return '今天'
   if (diffDays === 1) return '昨天'
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -136,19 +132,21 @@ function extOf(urlOrName?: string): string {
 
 /** 是否图片附件：OSS 签名 URL 无扩展名（/console/v1/resource?fid=），故同时匹配文件名 */
 function isImageFile(url?: string, name?: string): boolean {
-  return IMAGE_EXTS.includes(extOf(url)) || IMAGE_EXTS.includes(extOf(name ?? ''))
+  return (
+    IMAGE_EXTS.includes(extOf(url)) || IMAGE_EXTS.includes(extOf(name ?? ''))
+  )
 }
 
 /** 是否视频附件 */
 function isVideoFile(url: string, name?: string): boolean {
-  return VIDEO_EXTS.includes(extOf(url)) || VIDEO_EXTS.includes(extOf(name ?? ''))
+  return (
+    VIDEO_EXTS.includes(extOf(url)) || VIDEO_EXTS.includes(extOf(name ?? ''))
+  )
 }
 
 /** 最近 15 分钟内是否已催单（官方 ticket_urge_time_limit_15_m 缓存） */
 function isUrgedRecently(lastUrgeTime: number): boolean {
-  return (
-    lastUrgeTime > 0 && Date.now() - lastUrgeTime * 1000 < 15 * 60 * 1000
-  )
+  return lastUrgeTime > 0 && Date.now() - lastUrgeTime * 1000 < 15 * 60 * 1000
 }
 
 function downloadUrl(url: string, name: string) {
@@ -173,8 +171,7 @@ export function TicketCenterPage() {
   const { addons } = useAddons()
   const ticketPluginId = useMemo(
     () =>
-      addons.find((a) => a.name.toLowerCase() === 'idcsmartticket')?.id ??
-      null,
+      addons.find((a) => a.name.toLowerCase() === 'idcsmartticket')?.id ?? null,
     [addons]
   )
   const addTicketUrl = useMemo(
@@ -249,10 +246,7 @@ export function TicketCenterPage() {
     queryFn: fetchTicketType,
     retry: false,
   })
-  const types = useMemo(
-    () => typeQuery.data?.data.list ?? [],
-    [typeQuery.data]
-  )
+  const types = useMemo(() => typeQuery.data?.data.list ?? [], [typeQuery.data])
 
   const configQuery = useQuery({
     queryKey: ['ticket-config'],
@@ -333,12 +327,7 @@ export function TicketCenterPage() {
     setPage(1)
   }
 
-  const closedTexts = [
-    t('ticket_text5', '已关闭'),
-    '已關閉',
-    'Close',
-    'Closed',
-  ]
+  const closedTexts = [t('ticket_text5', '已关闭'), '已關閉', 'Close', 'Closed']
   const isClosed = detail ? closedTexts.includes(detail.status) : false
   const canOperate = detail ? detail.can_operate !== 0 && !isClosed : false
 
@@ -348,7 +337,9 @@ export function TicketCenterPage() {
   async function handleUrge() {
     if (!selectedId || urging) return
     if (urgedRecently) {
-      toast.info(t('ticket_label16', '已收到您的催单通知，我们将尽快处理您的工单'))
+      toast.info(
+        t('ticket_label16', '已收到您的催单通知，我们将尽快处理您的工单')
+      )
       return
     }
     setUrging(true)
@@ -383,14 +374,22 @@ export function TicketCenterPage() {
   async function uploadFiles(files: FileList | File[]) {
     for (const file of Array.from(files)) {
       const key = `${file.name}-${file.size}-${Date.now()}`
-      setUploading((prev) => ({ ...prev, [key]: { name: file.name, percent: 0 } }))
+      setUploading((prev) => ({
+        ...prev,
+        [key]: { name: file.name, percent: 0 },
+      }))
       try {
         const res = await uploadTicketFile(file, (percent) =>
-          setUploading((prev) => ({ ...prev, [key]: { name: file.name, percent } }))
+          setUploading((prev) => ({
+            ...prev,
+            [key]: { name: file.name, percent },
+          }))
         )
         if (res.status === 200 && res.data.save_name) {
           const preview =
-            res.data.image_url || res.data.image_base64 || URL.createObjectURL(file)
+            res.data.image_url ||
+            res.data.image_base64 ||
+            URL.createObjectURL(file)
           setPendingFiles((prev) => [
             ...prev,
             {
@@ -422,7 +421,10 @@ export function TicketCenterPage() {
       const item = items[i]
       if (item.kind !== 'file') continue
       const file = item.getAsFile()
-      if (file && (item.type.startsWith('image/') || file.type.startsWith('image/'))) {
+      if (
+        file &&
+        (item.type.startsWith('image/') || file.type.startsWith('image/'))
+      ) {
         images.push(file)
       }
     }
@@ -466,7 +468,9 @@ export function TicketCenterPage() {
   }
 
   function scrollToReply(replyId: number) {
-    const el = document.querySelector<HTMLElement>(`[data-reply-id="${replyId}"]`)
+    const el = document.querySelector<HTMLElement>(
+      `[data-reply-id="${replyId}"]`
+    )
     if (!el) return
     el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     el.classList.add('highlight-flash')
@@ -482,7 +486,10 @@ export function TicketCenterPage() {
   }
 
   // 对话按日期分组（replies 新→旧，展示倒序）
-  const replies = useMemo(() => [...(detail?.replies ?? [])].reverse(), [detail])
+  const replies = useMemo(
+    () => [...(detail?.replies ?? [])].reverse(),
+    [detail]
+  )
   const groupedReplies = useMemo(() => {
     const groups: Array<[string, TicketReplyItem[]]> = []
     for (const reply of replies) {
@@ -506,7 +513,7 @@ export function TicketCenterPage() {
       {/* 工单通知（官方 ticket_notice_open 提示条） */}
       {notice?.ticket_notice_open && notice.ticket_notice_description ? (
         <div
-          className='rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs leading-relaxed text-muted-foreground [&_p]:m-0 [&_img]:max-w-full'
+          className='rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs leading-relaxed text-muted-foreground [&_img]:max-w-full [&_p]:m-0'
           dangerouslySetInnerHTML={{
             __html: sanitizeHtml(notice.ticket_notice_description),
           }}
@@ -515,9 +522,9 @@ export function TicketCenterPage() {
 
       <section className='flex min-h-0 flex-1 gap-4'>
         {/* ===== 左栏：工单列表（/chats inbox 风格） ===== */}
-        <div
+        <Card
           className={cn(
-            'flex min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-lg border bg-background',
+            'flex min-h-0 w-full shrink-0 flex-col gap-0! overflow-hidden py-0!',
             'sm:w-72 lg:w-80 xl:w-96',
             leftHidden && 'hidden sm:flex'
           )}
@@ -527,7 +534,12 @@ export function TicketCenterPage() {
               工单
               <TicketIcon className='h-4 w-4 text-muted-foreground' />
             </h1>
-            <Button size='icon' variant='ghost' title={t('ticket_btn1', '新建工单')} asChild>
+            <Button
+              size='icon'
+              variant='ghost'
+              title={t('ticket_btn1', '新建工单')}
+              asChild
+            >
               <Link to={addTicketUrl}>
                 <Plus className='h-5 w-5' />
               </Link>
@@ -564,12 +576,14 @@ export function TicketCenterPage() {
                 <Select
                   value={typeFilter ? String(typeFilter) : 'all'}
                   onValueChange={(value) => {
-                    setTypeFilter(value === 'all' ? 0 : (Number(value) || 0))
+                    setTypeFilter(value === 'all' ? 0 : Number(value) || 0)
                     setPage(1)
                   }}
                 >
                   <SelectTrigger className='w-40'>
-                    <SelectValue placeholder={t('ticket_tips2', '请选择工单部门')} />
+                    <SelectValue
+                      placeholder={t('ticket_tips2', '请选择工单部门')}
+                    />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value='all'>全部类型</SelectItem>
@@ -633,7 +647,9 @@ export function TicketCenterPage() {
                   <MessagesSquare className='h-8 w-8' />
                   <p>暂无工单</p>
                   <Button variant='outline' size='sm' asChild>
-                    <Link to={addTicketUrl}>{t('ticket_btn1', '新建工单')}</Link>
+                    <Link to={addTicketUrl}>
+                      {t('ticket_btn1', '新建工单')}
+                    </Link>
                   </Button>
                 </div>
               ) : (
@@ -654,10 +670,15 @@ export function TicketCenterPage() {
                           <p className='truncate font-medium'>
                             #{ticket.ticket_num} - {ticket.title}
                           </p>
-                          <p className='mt-0.5 truncate text-xs text-muted-foreground'>
-                            {ticket.name || '--'}
-                            <span className='mx-1'>·</span>
-                            {formatTime(ticket.last_reply_time || ticket.post_time)}
+                          <p className='mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground'>
+                            <span className='truncate'>
+                              {ticket.name || '--'}
+                            </span>
+                            <span className='shrink-0 tabular-nums'>
+                              {formatTime(
+                                ticket.last_reply_time || ticket.post_time
+                              )}
+                            </span>
                           </p>
                         </div>
                         <span
@@ -717,26 +738,28 @@ export function TicketCenterPage() {
                   size='sm'
                   className='h-7 px-2'
                   disabled={page >= totalPages}
-                  onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                  onClick={() =>
+                    setPage((prev) => Math.min(totalPages, prev + 1))
+                  }
                 >
                   下一页
                 </Button>
               </div>
             </div>
           )}
-        </div>
+        </Card>
 
         {/* ===== 右栏：对话线程（/chats conversation 风格） ===== */}
-        <div
+        <Card
           className={cn(
-            'absolute inset-0 start-full z-50 hidden min-h-0 w-full flex-1 flex-col overflow-hidden rounded-lg border bg-background shadow-xs sm:static sm:z-auto sm:flex',
+            'absolute inset-0 start-full z-50 hidden min-h-0 w-full flex-1 flex-col gap-0! overflow-hidden py-0! sm:static sm:z-auto sm:flex',
             leftHidden && 'inset-s-0 flex'
           )}
         >
           {selectedId && detail ? (
             <>
               {/* 头部 */}
-              <div className='flex flex-none flex-wrap items-center justify-between gap-2 rounded-t-lg border-b bg-card p-3 sm:rounded-t-lg'>
+              <div className='flex flex-none flex-wrap items-center justify-between gap-2 border-b p-3'>
                 <div className='flex min-w-0 items-center gap-2'>
                   <Button
                     size='icon'
@@ -761,32 +784,28 @@ export function TicketCenterPage() {
                         {detail.status}
                       </Badge>
                     </div>
-                    <div className='mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground'>
+                    <div className='mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground'>
                       <span>{selectedType?.name || '--'}</span>
-                      <span>·</span>
                       <span>提交于 {formatTime(detail.create_time)}</span>
                       {detail.host_ids && detail.host_ids.length > 0 && (
-                        <>
-                          <span>·</span>
-                          <span className='flex flex-wrap items-center gap-x-1.5'>
-                            关联产品：
-                            {detail.host_ids.map((hostId) => (
-                              <button
-                                key={hostId}
-                                type='button'
-                                className='cursor-pointer text-primary hover:underline'
-                                onClick={() =>
-                                  navigate({
-                                    to: '/productdetail.htm',
-                                    search: { id: hostId },
-                                  })
-                                }
-                              >
-                                {hostMap.get(hostId) || `产品 #${hostId}`}
-                              </button>
-                            ))}
-                          </span>
-                        </>
+                        <span className='flex flex-wrap items-center gap-x-1.5'>
+                          关联产品：
+                          {detail.host_ids.map((hostId) => (
+                            <button
+                              key={hostId}
+                              type='button'
+                              className='cursor-pointer text-primary hover:underline'
+                              onClick={() =>
+                                navigate({
+                                  to: '/productdetail.htm',
+                                  search: { id: hostId },
+                                })
+                              }
+                            >
+                              {hostMap.get(hostId) || `产品 #${hostId}`}
+                            </button>
+                          ))}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -799,7 +818,9 @@ export function TicketCenterPage() {
                       disabled={urging}
                       onClick={handleUrge}
                     >
-                      {urging && <Loader2 className='mr-1 h-3.5 w-3.5 animate-spin' />}
+                      {urging && (
+                        <Loader2 className='mr-1 h-3.5 w-3.5 animate-spin' />
+                      )}
                       {t('ticket_btn4', '催单')}
                     </Button>
                   )}
@@ -828,17 +849,27 @@ export function TicketCenterPage() {
                   ) : detailQuery.error ? (
                     <div className='flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground'>
                       <XCircle className='h-8 w-8' />
-                      <p>工单详情加载失败：{getErrorMessage(detailQuery.error)}</p>
-                      <Button variant='outline' size='sm' onClick={() => detailQuery.refetch()}>
+                      <p>
+                        工单详情加载失败：{getErrorMessage(detailQuery.error)}
+                      </p>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() => detailQuery.refetch()}
+                      >
                         重试
                       </Button>
                     </div>
                   ) : groupedReplies.length === 0 ? (
-                    <p className='py-10 text-center text-sm text-muted-foreground'>暂无沟通记录</p>
+                    <p className='py-10 text-center text-sm text-muted-foreground'>
+                      暂无沟通记录
+                    </p>
                   ) : (
                     groupedReplies.map(([day, items]) => (
                       <div key={day} className='flex flex-col gap-3'>
-                        <div className='text-center text-xs text-muted-foreground'>{day}</div>
+                        <div className='text-center text-xs text-muted-foreground'>
+                          {day}
+                        </div>
                         {items.map((reply) => (
                           <ReplyBubble
                             key={`${reply.id}-${reply.create_time}`}
@@ -856,7 +887,10 @@ export function TicketCenterPage() {
               </ScrollArea>
 
               {/* 回复区 */}
-              <div data-ticket-composer className='flex flex-none flex-col gap-2 border-t bg-card p-3'>
+              <div
+                data-ticket-composer
+                className='flex flex-none flex-col gap-2 border-t bg-card p-3'
+              >
                 {quoteReply && (
                   <div className='flex items-center justify-between gap-2 rounded-md border bg-muted/60 px-3 py-2'>
                     <div className='min-w-0'>
@@ -892,7 +926,8 @@ export function TicketCenterPage() {
                       rows={4}
                       className='resize-none'
                     />
-                    {(pendingFiles.length > 0 || Object.keys(uploading).length > 0) && (
+                    {(pendingFiles.length > 0 ||
+                      Object.keys(uploading).length > 0) && (
                       <div className='flex flex-wrap gap-2'>
                         {Object.entries(uploading).map(([key, item]) => (
                           <span
@@ -901,7 +936,7 @@ export function TicketCenterPage() {
                           >
                             <FileText className='h-3.5 w-3.5 shrink-0' />
                             <span className='truncate'>{item.name}</span>
-                            <span className='tabular-nums text-muted-foreground'>
+                            <span className='text-muted-foreground tabular-nums'>
                               {item.percent}%
                             </span>
                           </span>
@@ -914,7 +949,9 @@ export function TicketCenterPage() {
                             >
                               <button
                                 type='button'
-                                onClick={() => file.url && setPreviewUrl(file.url)}
+                                onClick={() =>
+                                  file.url && setPreviewUrl(file.url)
+                                }
                                 className='block size-full cursor-zoom-in overflow-hidden rounded-[inherit]'
                                 title='点击放大'
                               >
@@ -930,7 +967,8 @@ export function TicketCenterPage() {
                                 onClick={() =>
                                   setPendingFiles((prev) =>
                                     prev.filter(
-                                      (item) => item.save_name !== file.save_name
+                                      (item) =>
+                                        item.save_name !== file.save_name
                                     )
                                   )
                                 }
@@ -952,7 +990,8 @@ export function TicketCenterPage() {
                                 onClick={() =>
                                   setPendingFiles((prev) =>
                                     prev.filter(
-                                      (item) => item.save_name !== file.save_name
+                                      (item) =>
+                                        item.save_name !== file.save_name
                                     )
                                   )
                                 }
@@ -988,7 +1027,9 @@ export function TicketCenterPage() {
                         disabled={sending || !replyContent.trim()}
                         onClick={handleReply}
                       >
-                        {sending && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
+                        {sending && (
+                          <Loader2 className='mr-1 h-4 w-4 animate-spin' />
+                        )}
                         <Send className='mr-1 h-4 w-4' />
                         {t('ticket_btn8', '发送')}
                       </Button>
@@ -1009,7 +1050,11 @@ export function TicketCenterPage() {
             <div className='flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground'>
               <XCircle className='h-8 w-8' />
               <p>工单详情加载失败：{getErrorMessage(detailQuery.error)}</p>
-              <Button variant='outline' size='sm' onClick={() => detailQuery.refetch()}>
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={() => detailQuery.refetch()}
+              >
                 重试
               </Button>
             </div>
@@ -1022,22 +1067,25 @@ export function TicketCenterPage() {
               </div>
               <Button asChild>
                 <Link to={addTicketUrl}>
-                  <Plus className='mr-1 h-4 w-4' />
+                  <Plus />
                   {t('ticket_btn1', '新建工单')}
                 </Link>
               </Button>
             </div>
           )}
-        </div>
+        </Card>
       </section>
 
       {/* 关闭确认弹窗 */}
       <AlertDialog open={closeOpen} onOpenChange={setCloseOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('ticket_title6', '关闭工单')}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t('ticket_title6', '关闭工单')}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {t('ticket_tips11', '您将关闭工单')}「{detail?.title ?? ''}」，{t('ticket_tips12', '是否继续')}
+              {t('ticket_tips11', '您将关闭工单')}「{detail?.title ?? ''}」，
+              {t('ticket_tips12', '是否继续')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1051,8 +1099,11 @@ export function TicketCenterPage() {
       </AlertDialog>
 
       {/* 图片预览 */}
-      <Dialog open={!!previewUrl} onOpenChange={(open) => !open && setPreviewUrl('')}>
-        <DialogContent className='w-fit! max-w-[90vw]! border-0 bg-transparent p-0 shadow-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-100 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-100'>
+      <Dialog
+        open={!!previewUrl}
+        onOpenChange={(open) => !open && setPreviewUrl('')}
+      >
+        <DialogContent className='w-fit! max-w-[90vw]! border-0 bg-transparent p-0 shadow-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-100 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-100'>
           {previewUrl && (
             <img
               src={previewUrl}
@@ -1082,7 +1133,8 @@ function ReplyBubble({
   const { t } = useTicketLang()
   const isClient = reply.type === 'Client'
   const sender = isClient ? reply.client_name : reply.admin_name
-  const quote = reply.quote_info && !reply.quote_info.is_deleted ? reply.quote_info : null
+  const quote =
+    reply.quote_info && !reply.quote_info.is_deleted ? reply.quote_info : null
   const attachments = reply.attachment ?? []
 
   return (
@@ -1099,8 +1151,12 @@ function ReplyBubble({
           isClient && 'flex-row-reverse'
         )}
       >
-        <span className='font-medium text-foreground'>{sender || (isClient ? '我' : '管理员')}</span>
-        <span className='text-muted-foreground'>{formatTime(reply.create_time)}</span>
+        <span className='font-medium text-foreground'>
+          {sender || (isClient ? '我' : '管理员')}
+        </span>
+        <span className='text-muted-foreground'>
+          {formatTime(reply.create_time)}
+        </span>
       </div>
 
       {quote && (
@@ -1113,7 +1169,9 @@ function ReplyBubble({
           title={t('quote_goto_original', '跳转到原消息')}
         >
           <div className='flex items-center gap-1.5 text-muted-foreground'>
-            <span className='font-medium text-primary'>{quote.sender_name}</span>
+            <span className='font-medium text-primary'>
+              {quote.sender_name}
+            </span>
             <span>{formatTime(quote.create_time)}</span>
             <ArrowUp className='h-3 w-3' />
           </div>
@@ -1126,12 +1184,12 @@ function ReplyBubble({
 
       <div
         className={cn(
-          'max-w-[85%] break-words px-3 py-2 text-sm shadow-sm md:max-w-[70%]',
+          'max-w-[85%] px-3 py-2 text-sm break-words shadow-sm md:max-w-[70%]',
           isClient
             ? 'rounded-[16px_16px_0_16px] bg-primary text-primary-foreground'
             : 'rounded-[16px_16px_16px_0] bg-muted text-foreground',
           '[&_img]:max-h-60 [&_img]:max-w-full [&_img]:cursor-zoom-in [&_img]:rounded-md [&_img]:object-contain',
-          '[&_p]:m-0 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_table]:w-full',
+          '[&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:m-0 [&_table]:w-full [&_ul]:list-disc [&_ul]:pl-5',
           isClient && '[&_a]:text-primary-foreground'
         )}
         onClick={(e) => onContentClick(e)}
@@ -1191,7 +1249,7 @@ function ReplyBubble({
           type='button'
           onClick={() => onQuote(reply)}
           className={cn(
-            'flex items-center gap-1 text-xs text-muted-foreground opacity-0 transition-opacity hover:text-primary group-hover:opacity-100',
+            'flex items-center gap-1 text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-primary',
             isClient ? 'flex-row-reverse' : 'flex-row'
           )}
         >

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { fetchCertificationInfo, uploadTicketFile } from '@/api'
 import {
   FileText,
   ImagePlus,
@@ -10,7 +10,7 @@ import {
   Search as SearchIcon,
   X,
 } from 'lucide-react'
-import { fetchCertificationInfo, uploadTicketFile } from '@/api'
+import { toast } from 'sonner'
 import {
   cancelContract,
   downloadContract,
@@ -26,6 +26,7 @@ import { useAddons } from '@/hooks/use-addons'
 import { useClientLang } from '@/hooks/use-client-lang'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -412,48 +413,53 @@ export default function ContractTab({ onPay }: ContractTabProps = {}) {
   }
 
   return (
-    <div className='space-y-4'>
-      {/* 工具栏 */}
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <div className='flex items-center gap-2'>
-          <Button onClick={openInfo}>{t('finance_text24', '甲方信息管理')}</Button>
-          <Button onClick={handleApplyOrder}>
-            {t('finance_text25', '申请合同')}
-          </Button>
-        </div>
-        <div className='flex items-center gap-2'>
-          <div className='relative'>
-            <Input
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && submitSearch()}
-              placeholder={t('finance_text26', '请输入合同ID、产品标识、编号')}
-              className='h-9 w-64 pr-7'
-            />
-            {keyword && (
-              <button
-                type='button'
-                aria-label='清除搜索'
-                onClick={() => {
-                  setKeyword('')
-                  setAppliedKeyword('')
-                  setPage(1)
-                }}
-                className='absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
-              >
-                <X className='h-4 w-4' />
-              </button>
-            )}
+    <Card className='p-5 sm:p-6'>
+      <div className='space-y-4'>
+        {/* 工具栏 */}
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <div className='flex items-center gap-2'>
+            <Button onClick={openInfo}>
+              {t('finance_text24', '甲方信息管理')}
+            </Button>
+            <Button onClick={handleApplyOrder}>
+              {t('finance_text25', '申请合同')}
+            </Button>
           </div>
-          <Button onClick={submitSearch}>
-            <SearchIcon className='mr-1 h-4 w-4' />
-            {t('finance_text27', '搜索')}
-          </Button>
+          <div className='flex items-center gap-2'>
+            <div className='relative'>
+              <Input
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && submitSearch()}
+                placeholder={t(
+                  'finance_text26',
+                  '请输入合同ID、产品标识、编号'
+                )}
+                className='h-9 w-64 pr-7'
+              />
+              {keyword && (
+                <button
+                  type='button'
+                  aria-label='清除搜索'
+                  onClick={() => {
+                    setKeyword('')
+                    setAppliedKeyword('')
+                    setPage(1)
+                  }}
+                  className='absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                >
+                  <X className='h-4 w-4' />
+                </button>
+              )}
+            </div>
+            <Button onClick={submitSearch}>
+              <SearchIcon />
+              {t('finance_text27', '搜索')}
+            </Button>
+          </div>
         </div>
-      </div>
 
-      {/* 列表 */}
-      <div className='rounded-lg border bg-card'>
+        {/* 列表 */}
         <Table>
           <TableHeader>
             <TableRow>
@@ -476,7 +482,10 @@ export default function ContractTab({ onPay }: ContractTabProps = {}) {
               ))
             ) : listQuery.error ? (
               <TableRow>
-                <TableCell colSpan={4} className='h-24 text-center text-sm text-muted-foreground'>
+                <TableCell
+                  colSpan={4}
+                  className='h-24 text-center text-sm text-muted-foreground'
+                >
                   {getErrorMessage(listQuery.error)}
                 </TableCell>
               </TableRow>
@@ -535,32 +544,47 @@ export default function ContractTab({ onPay }: ContractTabProps = {}) {
                     <TableCell className='text-right'>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant='ghost' size='icon' className='h-8 w-8'>
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            className='h-8 w-8'
+                          >
                             <MoreHorizontal className='h-4 w-4' />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align='end'>
                           {item.status === 'no_sign' ? (
-                            <DropdownMenuItem onClick={() => handelSign(item.order_id)}>
+                            <DropdownMenuItem
+                              onClick={() => handelSign(item.order_id)}
+                            >
                               {t('finance_text33', '签订合同')}
                             </DropdownMenuItem>
                           ) : null}
                           {item.status === 'review' ? (
                             <>
-                              <DropdownMenuItem onClick={() => handelDetail(item.id)}>
+                              <DropdownMenuItem
+                                onClick={() => handelDetail(item.id)}
+                              >
                                 {t('finance_text34', '查看')}
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => setCancelId(item.id)}>
+                              <DropdownMenuItem
+                                onClick={() => setCancelId(item.id)}
+                              >
                                 {t('finance_text35', '取消')}
                               </DropdownMenuItem>
                             </>
                           ) : null}
-                          {item.status === 'complete' || item.status === 'wait_mail' ? (
+                          {item.status === 'complete' ||
+                          item.status === 'wait_mail' ? (
                             <>
-                              <DropdownMenuItem onClick={() => handelPreview(item.id)}>
+                              <DropdownMenuItem
+                                onClick={() => handelPreview(item.id)}
+                              >
                                 {t('invoice_text41', '预览')}
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handelDownload(item.id)}>
+                              <DropdownMenuItem
+                                onClick={() => handelDownload(item.id)}
+                              >
                                 {t('finance_text36', '下载')}
                               </DropdownMenuItem>
                             </>
@@ -570,7 +594,8 @@ export default function ContractTab({ onPay }: ContractTabProps = {}) {
                               {t('finance_text37', '邮递')}
                             </DropdownMenuItem>
                           ) : null}
-                          {item.status === 'reject' || item.status === 'cancel' ? (
+                          {item.status === 'reject' ||
+                          item.status === 'cancel' ? (
                             <DropdownMenuItem disabled>--</DropdownMenuItem>
                           ) : null}
                         </DropdownMenuContent>
@@ -583,7 +608,7 @@ export default function ContractTab({ onPay }: ContractTabProps = {}) {
           </TableBody>
         </Table>
         {!listQuery.isLoading && !listQuery.error ? (
-          <div className='border-t px-2 py-1'>
+          <div className='pt-2'>
             <PaginationBar
               page={page}
               limit={limit}
@@ -596,329 +621,369 @@ export default function ContractTab({ onPay }: ContractTabProps = {}) {
             />
           </div>
         ) : null}
-      </div>
 
-      {/* 甲方信息管理弹窗 */}
-      <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
-        <DialogContent className='sm:max-w-lg'>
-          <DialogHeader>
-            <DialogTitle>{t('finance_text59', '甲方信息管理')}</DialogTitle>
-            <DialogDescription className='space-y-1'>
-              <p>{t('finance_text60', '合同签订后具有法律效力！')}</p>
-              <p>{t('finance_text61', '请仔细核对您的甲方信息，确认信息的真实和完整。')}</p>
-            </DialogDescription>
-          </DialogHeader>
-          {infoLoading ? (
-            <div className='space-y-3'>
-              <Skeleton className='h-9 w-full' />
-              <Skeleton className='h-9 w-full' />
-              <Skeleton className='h-9 w-full' />
-              <Skeleton className='h-9 w-full' />
-              <Skeleton className='h-9 w-full' />
-              <Skeleton className='h-32 w-full' />
-            </div>
-          ) : (
+        {/* 甲方信息管理弹窗 */}
+        <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
+          <DialogContent className='sm:max-w-lg'>
+            <DialogHeader>
+              <DialogTitle>{t('finance_text59', '甲方信息管理')}</DialogTitle>
+              <DialogDescription className='space-y-1'>
+                <p>{t('finance_text60', '合同签订后具有法律效力！')}</p>
+                <p>
+                  {t(
+                    'finance_text61',
+                    '请仔细核对您的甲方信息，确认信息的真实和完整。'
+                  )}
+                </p>
+              </DialogDescription>
+            </DialogHeader>
+            {infoLoading ? (
+              <div className='space-y-3'>
+                <Skeleton className='h-9 w-full' />
+                <Skeleton className='h-9 w-full' />
+                <Skeleton className='h-9 w-full' />
+                <Skeleton className='h-9 w-full' />
+                <Skeleton className='h-9 w-full' />
+                <Skeleton className='h-32 w-full' />
+              </div>
+            ) : (
+              <div className='space-y-4'>
+                <div className='space-y-1.5'>
+                  <Label>{t('finance_text64', '甲方名称')}</Label>
+                  <Input
+                    value={infoForm.name}
+                    onChange={(e) =>
+                      setInfoForm((prev) => ({ ...prev, name: e.target.value }))
+                    }
+                    placeholder={t('finance_text65', '请输入')}
+                  />
+                  {infoErrors.name ? (
+                    <p className='text-xs text-destructive'>
+                      {infoErrors.name}
+                    </p>
+                  ) : null}
+                </div>
+                <div className='space-y-1.5'>
+                  <Label>{t('finance_text66', '证件号码')}</Label>
+                  <Input
+                    value={infoForm.financial_id}
+                    onChange={(e) =>
+                      setInfoForm((prev) => ({
+                        ...prev,
+                        financial_id: e.target.value,
+                      }))
+                    }
+                    placeholder={t('finance_text65', '请输入')}
+                  />
+                  {infoErrors.financial_id ? (
+                    <p className='text-xs text-destructive'>
+                      {infoErrors.financial_id}
+                    </p>
+                  ) : null}
+                </div>
+                <div className='space-y-1.5'>
+                  <Label>{t('finance_text67', '联系电话')}</Label>
+                  <Input
+                    value={infoForm.contact_phone}
+                    onChange={(e) =>
+                      setInfoForm((prev) => ({
+                        ...prev,
+                        contact_phone: e.target.value,
+                      }))
+                    }
+                    placeholder={t('finance_text65', '请输入')}
+                  />
+                </div>
+                <div className='space-y-1.5'>
+                  <Label>{t('finance_text68', '联系邮箱')}</Label>
+                  <Input
+                    value={infoForm.financial_contact_email}
+                    onChange={(e) =>
+                      setInfoForm((prev) => ({
+                        ...prev,
+                        financial_contact_email: e.target.value,
+                      }))
+                    }
+                    placeholder={t('finance_text65', '请输入')}
+                  />
+                </div>
+                <div className='space-y-1.5'>
+                  <Label>{t('finance_text69', '联系地址')}</Label>
+                  <Input
+                    value={infoForm.contact_address}
+                    onChange={(e) =>
+                      setInfoForm((prev) => ({
+                        ...prev,
+                        contact_address: e.target.value,
+                      }))
+                    }
+                    placeholder={t('finance_text65', '请输入')}
+                  />
+                </div>
+                {/* 企业签章 */}
+                <div className='space-y-1.5'>
+                  <Label>{t('finance_text149', '公司签章')}</Label>
+                  {infoForm.company_seal_url ? (
+                    <div className='flex items-center gap-3'>
+                      <img
+                        src={infoForm.company_seal_url}
+                        alt=''
+                        className='h-24 w-24 rounded-md border object-contain'
+                      />
+                      <div className='flex flex-col gap-2'>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          onClick={() => sealInputRef.current?.click()}
+                        >
+                          {t('finance_text150', '上传签章')}
+                        </Button>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          className='text-destructive hover:text-destructive'
+                          onClick={handleSealDelete}
+                        >
+                          {t('finance_text157', '删除')}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type='button'
+                      onClick={() => sealInputRef.current?.click()}
+                      className='flex w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed p-6 text-center hover:border-primary/50 hover:bg-muted/40'
+                    >
+                      <ImagePlus className='h-6 w-6 text-muted-foreground' />
+                      <span className='text-sm text-primary'>
+                        {t('finance_text150', '上传签章')}
+                      </span>
+                      <span className='text-xs text-muted-foreground'>
+                        {t(
+                          'finance_text151',
+                          '尺寸：300px × 300px，大小：≤3M，格式：JPG/PNG'
+                        )}
+                      </span>
+                    </button>
+                  )}
+                  <input
+                    ref={sealInputRef}
+                    type='file'
+                    accept='image/jpeg,image/jpg,image/png'
+                    hidden
+                    onChange={(e) => {
+                      if (e.target.files?.[0])
+                        handleSealUpload(e.target.files[0])
+                      e.target.value = ''
+                    }}
+                  />
+                  {sealUploading ? (
+                    <p className='flex items-center gap-1 text-xs text-muted-foreground'>
+                      <Loader2 className='h-3 w-3 animate-spin' />
+                      上传中...
+                    </p>
+                  ) : null}
+                </div>
+                <div className='flex items-center justify-between gap-2 rounded-md border p-3'>
+                  <span className='text-xs leading-relaxed text-muted-foreground'>
+                    {t(
+                      'finance_text158',
+                      '首次签订需要确认以上信息是否正确，请检查后保存'
+                    )}
+                  </span>
+                  <Switch
+                    checked={infoForm.is_save}
+                    onCheckedChange={(v) =>
+                      setInfoForm((prev) => ({ ...prev, is_save: v }))
+                    }
+                  />
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button onClick={saveInfo} disabled={infoSaving || infoLoading}>
+                {infoSaving ? (
+                  <Loader2 className='mr-1 h-4 w-4 animate-spin' />
+                ) : null}
+                {t('finance_text70', '保存')}
+              </Button>
+              <Button variant='outline' onClick={() => setInfoOpen(false)}>
+                {t('finance_text71', '取消')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* 申请纸质合同弹窗 */}
+        <Dialog open={mailOpen} onOpenChange={setMailOpen}>
+          <DialogContent className='sm:max-w-lg'>
+            <DialogHeader>
+              <DialogTitle>{t('finance_text76', '申请纸质合同')}</DialogTitle>
+              <DialogDescription>
+                {t(
+                  'finance_text77',
+                  '电子合同法律效力等同于纸质合同，您可以直接在线下载打印合同适用，无需申请纸质合同。如业务一定需要纸质合同，请点击“确定”按钮申请纸质盖章合同，我们将在10个工作日内为您邮寄。'
+                )}
+              </DialogDescription>
+            </DialogHeader>
             <div className='space-y-4'>
               <div className='space-y-1.5'>
-                <Label>{t('finance_text64', '甲方名称')}</Label>
+                <Label>{t('finance_text78', '收件人姓名')}</Label>
                 <Input
-                  value={infoForm.name}
+                  value={mailForm.rec_person}
                   onChange={(e) =>
-                    setInfoForm((prev) => ({ ...prev, name: e.target.value }))
-                  }
-                  placeholder={t('finance_text65', '请输入')}
-                />
-                {infoErrors.name ? (
-                  <p className='text-xs text-destructive'>{infoErrors.name}</p>
-                ) : null}
-              </div>
-              <div className='space-y-1.5'>
-                <Label>{t('finance_text66', '证件号码')}</Label>
-                <Input
-                  value={infoForm.financial_id}
-                  onChange={(e) =>
-                    setInfoForm((prev) => ({
+                    setMailForm((prev) => ({
                       ...prev,
-                      financial_id: e.target.value,
+                      rec_person: e.target.value,
                     }))
                   }
                   placeholder={t('finance_text65', '请输入')}
                 />
-                {infoErrors.financial_id ? (
-                  <p className='text-xs text-destructive'>{infoErrors.financial_id}</p>
-                ) : null}
-              </div>
-              <div className='space-y-1.5'>
-                <Label>{t('finance_text67', '联系电话')}</Label>
-                <Input
-                  value={infoForm.contact_phone}
-                  onChange={(e) =>
-                    setInfoForm((prev) => ({
-                      ...prev,
-                      contact_phone: e.target.value,
-                    }))
-                  }
-                  placeholder={t('finance_text65', '请输入')}
-                />
-              </div>
-              <div className='space-y-1.5'>
-                <Label>{t('finance_text68', '联系邮箱')}</Label>
-                <Input
-                  value={infoForm.financial_contact_email}
-                  onChange={(e) =>
-                    setInfoForm((prev) => ({
-                      ...prev,
-                      financial_contact_email: e.target.value,
-                    }))
-                  }
-                  placeholder={t('finance_text65', '请输入')}
-                />
-              </div>
-              <div className='space-y-1.5'>
-                <Label>{t('finance_text69', '联系地址')}</Label>
-                <Input
-                  value={infoForm.contact_address}
-                  onChange={(e) =>
-                    setInfoForm((prev) => ({
-                      ...prev,
-                      contact_address: e.target.value,
-                    }))
-                  }
-                  placeholder={t('finance_text65', '请输入')}
-                />
-              </div>
-              {/* 企业签章 */}
-              <div className='space-y-1.5'>
-                <Label>{t('finance_text149', '公司签章')}</Label>
-                {infoForm.company_seal_url ? (
-                  <div className='flex items-center gap-3'>
-                    <img
-                      src={infoForm.company_seal_url}
-                      alt=''
-                      className='h-24 w-24 rounded-md border object-contain'
-                    />
-                    <div className='flex flex-col gap-2'>
-                      <Button
-                        type='button'
-                        variant='outline'
-                        size='sm'
-                        onClick={() => sealInputRef.current?.click()}
-                      >
-                        {t('finance_text150', '上传签章')}
-                      </Button>
-                      <Button
-                        type='button'
-                        variant='outline'
-                        size='sm'
-                        className='text-destructive hover:text-destructive'
-                        onClick={handleSealDelete}
-                      >
-                        {t('finance_text157', '删除')}
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type='button'
-                    onClick={() => sealInputRef.current?.click()}
-                    className='flex w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed p-6 text-center hover:border-primary/50 hover:bg-muted/40'
-                  >
-                    <ImagePlus className='h-6 w-6 text-muted-foreground' />
-                    <span className='text-sm text-primary'>
-                      {t('finance_text150', '上传签章')}
-                    </span>
-                    <span className='text-xs text-muted-foreground'>
-                      {t('finance_text151', '尺寸：300px × 300px，大小：≤3M，格式：JPG/PNG')}
-                    </span>
-                  </button>
-                )}
-                <input
-                  ref={sealInputRef}
-                  type='file'
-                  accept='image/jpeg,image/jpg,image/png'
-                  hidden
-                  onChange={(e) => {
-                    if (e.target.files?.[0]) handleSealUpload(e.target.files[0])
-                    e.target.value = ''
-                  }}
-                />
-                {sealUploading ? (
-                  <p className='flex items-center gap-1 text-xs text-muted-foreground'>
-                    <Loader2 className='h-3 w-3 animate-spin' />
-                    上传中...
+                {mailErrors.rec_person ? (
+                  <p className='text-xs text-destructive'>
+                    {mailErrors.rec_person}
                   </p>
                 ) : null}
               </div>
-              <div className='flex items-center justify-between gap-2 rounded-md border p-3'>
-                <span className='text-xs leading-relaxed text-muted-foreground'>
-                  {t('finance_text158', '首次签订需要确认以上信息是否正确，请检查后保存')}
-                </span>
-                <Switch
-                  checked={infoForm.is_save}
-                  onCheckedChange={(v) =>
-                    setInfoForm((prev) => ({ ...prev, is_save: v }))
+              <div className='space-y-1.5'>
+                <Label>{t('finance_text79', '收件人地址')}</Label>
+                <Input
+                  value={mailForm.rec_address}
+                  onChange={(e) =>
+                    setMailForm((prev) => ({
+                      ...prev,
+                      rec_address: e.target.value,
+                    }))
                   }
+                  placeholder={t('finance_text65', '请输入')}
                 />
+                {mailErrors.rec_address ? (
+                  <p className='text-xs text-destructive'>
+                    {mailErrors.rec_address}
+                  </p>
+                ) : null}
+              </div>
+              <div className='space-y-1.5'>
+                <Label>{t('finance_text80', '收件人电话')}</Label>
+                <Input
+                  value={mailForm.rec_phone}
+                  onChange={(e) =>
+                    setMailForm((prev) => ({
+                      ...prev,
+                      rec_phone: e.target.value,
+                    }))
+                  }
+                  placeholder={t('finance_text65', '请输入')}
+                />
+                {mailErrors.rec_phone ? (
+                  <p className='text-xs text-destructive'>
+                    {mailErrors.rec_phone}
+                  </p>
+                ) : null}
               </div>
             </div>
-          )}
-          <DialogFooter>
-            <Button onClick={saveInfo} disabled={infoSaving || infoLoading}>
-              {infoSaving ? (
-                <Loader2 className='mr-1 h-4 w-4 animate-spin' />
-              ) : null}
-              {t('finance_text70', '保存')}
-            </Button>
-            <Button variant='outline' onClick={() => setInfoOpen(false)}>
-              {t('finance_text71', '取消')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <DialogFooter className='sm:justify-between'>
+              <div className='flex items-center text-sm'>
+                {t('finance_text81', '快递费用')}：
+                <span className='text-primary'>￥20.00</span>
+              </div>
+              <div className='flex gap-2'>
+                <Button onClick={saveMailData} disabled={mailing}>
+                  {mailing ? (
+                    <Loader2 className='mr-1 h-4 w-4 animate-spin' />
+                  ) : null}
+                  {t('finance_text82', '确认申请')}
+                </Button>
+                <Button variant='outline' onClick={() => setMailOpen(false)}>
+                  {t('finance_text83', '取消')}
+                </Button>
+              </div>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
-      {/* 申请纸质合同弹窗 */}
-      <Dialog open={mailOpen} onOpenChange={setMailOpen}>
-        <DialogContent className='sm:max-w-lg'>
-          <DialogHeader>
-            <DialogTitle>{t('finance_text76', '申请纸质合同')}</DialogTitle>
-            <DialogDescription>
-              {t('finance_text77', '电子合同法律效力等同于纸质合同，您可以直接在线下载打印合同适用，无需申请纸质合同。如业务一定需要纸质合同，请点击“确定”按钮申请纸质盖章合同，我们将在10个工作日内为您邮寄。')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className='space-y-4'>
-            <div className='space-y-1.5'>
-              <Label>{t('finance_text78', '收件人姓名')}</Label>
-              <Input
-                value={mailForm.rec_person}
-                onChange={(e) =>
-                  setMailForm((prev) => ({ ...prev, rec_person: e.target.value }))
-                }
-                placeholder={t('finance_text65', '请输入')}
-              />
-              {mailErrors.rec_person ? (
-                <p className='text-xs text-destructive'>{mailErrors.rec_person}</p>
-              ) : null}
-            </div>
-            <div className='space-y-1.5'>
-              <Label>{t('finance_text79', '收件人地址')}</Label>
-              <Input
-                value={mailForm.rec_address}
-                onChange={(e) =>
-                  setMailForm((prev) => ({ ...prev, rec_address: e.target.value }))
-                }
-                placeholder={t('finance_text65', '请输入')}
-              />
-              {mailErrors.rec_address ? (
-                <p className='text-xs text-destructive'>{mailErrors.rec_address}</p>
-              ) : null}
-            </div>
-            <div className='space-y-1.5'>
-              <Label>{t('finance_text80', '收件人电话')}</Label>
-              <Input
-                value={mailForm.rec_phone}
-                onChange={(e) =>
-                  setMailForm((prev) => ({ ...prev, rec_phone: e.target.value }))
-                }
-                placeholder={t('finance_text65', '请输入')}
-              />
-              {mailErrors.rec_phone ? (
-                <p className='text-xs text-destructive'>{mailErrors.rec_phone}</p>
-              ) : null}
-            </div>
-          </div>
-          <DialogFooter className='sm:justify-between'>
-            <div className='flex items-center text-sm'>
-              {t('finance_text81', '快递费用')}：
-              <span className='text-primary'>￥20.00</span>
-            </div>
-            <div className='flex gap-2'>
-              <Button onClick={saveMailData} disabled={mailing}>
-                {mailing ? <Loader2 className='mr-1 h-4 w-4 animate-spin' /> : null}
-                {t('finance_text82', '确认申请')}
+        {/* 取消申请确认弹窗 */}
+        <Dialog
+          open={cancelId != null}
+          onOpenChange={(open) => !open && setCancelId(null)}
+        >
+          <DialogContent className='sm:max-w-sm'>
+            <DialogHeader>
+              <DialogTitle>{t('finance_text72', '取消申请')}</DialogTitle>
+              <DialogDescription>
+                {t('finance_text73', '撤回申请后，若要再次申请，需重新盖章')}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button onClick={saveCancel} disabled={cancelling}>
+                {cancelling ? (
+                  <Loader2 className='mr-1 h-4 w-4 animate-spin' />
+                ) : null}
+                {t('finance_text74', '确认')}
               </Button>
-              <Button variant='outline' onClick={() => setMailOpen(false)}>
-                {t('finance_text83', '取消')}
+              <Button variant='outline' onClick={() => setCancelId(null)}>
+                {t('finance_text75', '取消')}
               </Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
-      {/* 取消申请确认弹窗 */}
-      <Dialog
-        open={cancelId != null}
-        onOpenChange={(open) => !open && setCancelId(null)}
-      >
-        <DialogContent className='sm:max-w-sm'>
-          <DialogHeader>
-            <DialogTitle>{t('finance_text72', '取消申请')}</DialogTitle>
-            <DialogDescription>
-              {t('finance_text73', '撤回申请后，若要再次申请，需重新盖章')}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button onClick={saveCancel} disabled={cancelling}>
-              {cancelling ? <Loader2 className='mr-1 h-4 w-4 animate-spin' /> : null}
-              {t('finance_text74', '确认')}
-            </Button>
-            <Button variant='outline' onClick={() => setCancelId(null)}>
-              {t('finance_text75', '取消')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* 快递信息弹窗 */}
-      <Dialog
-        open={recData != null}
-        onOpenChange={(open) => !open && setRecData(null)}
-      >
-        <DialogContent className='sm:max-w-md'>
-          <DialogHeader>
-            <DialogTitle>{t('finance_text51', '快递信息')}</DialogTitle>
-            <DialogDescription>
-              {t('finance_text52', '您的合同已发出，请注意查收')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className='space-y-2 text-sm'>
-            <div className='flex gap-2'>
-              <span className='w-16 shrink-0 text-muted-foreground'>
-                {t('finance_text53', '快递')}：
-              </span>
-              <span>{recText(recData?.courier_company)}</span>
+        {/* 快递信息弹窗 */}
+        <Dialog
+          open={recData != null}
+          onOpenChange={(open) => !open && setRecData(null)}
+        >
+          <DialogContent className='sm:max-w-md'>
+            <DialogHeader>
+              <DialogTitle>{t('finance_text51', '快递信息')}</DialogTitle>
+              <DialogDescription>
+                {t('finance_text52', '您的合同已发出，请注意查收')}
+              </DialogDescription>
+            </DialogHeader>
+            <div className='space-y-2 text-sm'>
+              <div className='flex gap-2'>
+                <span className='w-16 shrink-0 text-muted-foreground'>
+                  {t('finance_text53', '快递')}：
+                </span>
+                <span>{recText(recData?.courier_company)}</span>
+              </div>
+              <div className='flex gap-2'>
+                <span className='w-16 shrink-0 text-muted-foreground'>
+                  {t('finance_text54', '单号')}：
+                </span>
+                <span>{recText(recData?.post_number)}</span>
+              </div>
+              <div className='flex gap-2'>
+                <span className='w-16 shrink-0 text-muted-foreground'>
+                  {t('finance_text55', '地址')}：
+                </span>
+                <span className='break-all'>
+                  {recText(recData?.rec_address)}
+                </span>
+              </div>
+              <div className='flex gap-2'>
+                <span className='w-16 shrink-0 text-muted-foreground'>
+                  {t('finance_text56', '电话')}：
+                </span>
+                <span>{recText(recData?.rec_phone)}</span>
+              </div>
+              <div className='flex gap-2'>
+                <span className='w-16 shrink-0 text-muted-foreground'>
+                  {t('finance_text57', '姓名')}：
+                </span>
+                <span>{recText(recData?.rec_person)}</span>
+              </div>
             </div>
-            <div className='flex gap-2'>
-              <span className='w-16 shrink-0 text-muted-foreground'>
-                {t('finance_text54', '单号')}：
-              </span>
-              <span>{recText(recData?.post_number)}</span>
-            </div>
-            <div className='flex gap-2'>
-              <span className='w-16 shrink-0 text-muted-foreground'>
-                {t('finance_text55', '地址')}：
-              </span>
-              <span className='break-all'>{recText(recData?.rec_address)}</span>
-            </div>
-            <div className='flex gap-2'>
-              <span className='w-16 shrink-0 text-muted-foreground'>
-                {t('finance_text56', '电话')}：
-              </span>
-              <span>{recText(recData?.rec_phone)}</span>
-            </div>
-            <div className='flex gap-2'>
-              <span className='w-16 shrink-0 text-muted-foreground'>
-                {t('finance_text57', '姓名')}：
-              </span>
-              <span>{recText(recData?.rec_person)}</span>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant='outline' onClick={() => setRecData(null)}>
-              {t('finance_text58', '关闭')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+            <DialogFooter>
+              <Button variant='outline' onClick={() => setRecData(null)}>
+                {t('finance_text58', '关闭')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </Card>
   )
 }

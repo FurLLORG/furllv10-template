@@ -1,18 +1,18 @@
 import { useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation, useNavigate, useParams } from '@tanstack/react-router'
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+} from '@tanstack/react-router'
 import { fetchCommon, fetchNewsDetail } from '@/api'
-import { useAddons } from '@/hooks/use-addons'
-import { useNewsLang } from '@/hooks/use-news-lang'
+import { ArrowLeft, ArrowRight, ChevronLeft, Newspaper } from 'lucide-react'
 import { getErrorMessage } from '@/lib/api'
 import { decodeNewsContent } from '@/lib/news-content'
 import { sanitizeHtml } from '@/lib/sanitize-html'
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronLeft,
-  Newspaper,
-} from 'lucide-react'
+import { useAddons } from '@/hooks/use-addons'
+import { useNewsLang } from '@/hooks/use-news-lang'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -91,12 +91,12 @@ export function NewsDetailPage() {
   const hasNext = news?.next && typeof news.next.id === 'number'
 
   return (
-    <Card className='overflow-hidden'>
+    <Card className='overflow-hidden py-0!'>
       {/* 官方 main-card-title：返回图标 + 新闻中心 */}
       <div className='border-b p-4 sm:p-6'>
         <Link
           to={sourceUrl}
-          className='inline-flex cursor-pointer items-center gap-2 text-[28px] text-[#171725]'
+          className='inline-flex cursor-pointer items-center gap-2 text-2xl font-bold tracking-tight'
         >
           <ChevronLeft className='h-6 w-6 text-primary' />
           {t('news_text1', '新闻中心')}
@@ -119,7 +119,11 @@ export function NewsDetailPage() {
           <div className='flex flex-col items-center gap-3 py-16 text-center text-sm text-muted-foreground'>
             <Newspaper className='h-8 w-8' />
             <p>新闻详情加载失败：{getErrorMessage(detailQuery.error)}</p>
-            <Button variant='outline' size='sm' onClick={() => detailQuery.refetch()}>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => detailQuery.refetch()}
+            >
               重试
             </Button>
           </div>
@@ -128,14 +132,14 @@ export function NewsDetailPage() {
             {t('news_text7', '暂无数据')}
           </div>
         ) : (
-          /* 官方 new-box：居中带边框内容卡（宽 1033px） */
-          <div className='mx-auto w-full max-w-[1033px] border border-[#e6e7eb] px-[30px] py-[40px] sm:px-[50px]'>
+          /* 内容区：外层 Card 已提供边界，正文不再叠一层边框 */
+          <div className='mx-auto w-full max-w-[1033px]'>
             {/* 标题 */}
-            <h1 className='mb-[14px] text-[28px] leading-[1.2] text-[#1e2736]'>
+            <h1 className='mb-[14px] text-2xl leading-snug font-bold'>
               {news.title}
             </h1>
             {/* 时间 + 关键字（官方 .time） */}
-            <p className='mb-[40px] text-[14px] text-[#8692b0]'>
+            <p className='mb-[40px] text-[14px] text-muted-foreground'>
               {t('news_text16', '发布时间')}：
               {formatDate((news.create_time as number) || news.update_time)}
               {news.keywords && (
@@ -148,7 +152,7 @@ export function NewsDetailPage() {
 
             {/* 内容（官方 shadowContent 渲染 HTML，img max-width:100%；content 为实体编码需先解码再清洗） */}
             <div
-              className='text-sm leading-7 break-all [&_p]:m-0 [&_a]:text-primary [&_img]:mx-auto [&_img]:h-auto [&_img]:w-auto [&_img]:max-w-full [&_table]:w-full [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5'
+              className='text-sm leading-7 break-all [&_a]:text-primary [&_img]:mx-auto [&_img]:h-auto [&_img]:w-auto [&_img]:max-w-full [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:m-0 [&_table]:w-full [&_ul]:list-disc [&_ul]:pl-5'
               dangerouslySetInnerHTML={{
                 __html: sanitizeHtml(decodeNewsContent(news.content)),
               }}
@@ -164,7 +168,7 @@ export function NewsDetailPage() {
                       href={item.url}
                       target='_blank'
                       rel='noopener noreferrer'
-                      className='text-[#333] underline-offset-4 hover:text-primary hover:underline'
+                      className='text-foreground underline-offset-4 hover:text-primary hover:underline'
                     >
                       {item.name}
                     </a>
@@ -180,11 +184,11 @@ export function NewsDetailPage() {
                   <button
                     type='button'
                     onClick={() => goDetail(news.prev!.id)}
-                    className='flex w-full min-w-0 items-center gap-1.5 text-start text-[14px] text-[#4e5259]'
+                    className='flex w-full min-w-0 items-center gap-1.5 text-start text-[14px] text-muted-foreground'
                   >
-                    <ArrowLeft className='h-4 w-4 shrink-0 text-[#8692b0]' />
+                    <ArrowLeft className='h-4 w-4 shrink-0 text-muted-foreground' />
                     <span className='min-w-0 truncate'>
-                      <span className='text-[#8692b0]'>
+                      <span className='text-muted-foreground'>
                         {t('news_text9', '上一篇')}：
                       </span>
                       {news.prev!.title}
@@ -197,15 +201,15 @@ export function NewsDetailPage() {
                   <button
                     type='button'
                     onClick={() => goDetail(news.next!.id)}
-                    className='flex w-full min-w-0 items-center justify-end gap-1.5 text-start text-[14px] text-[#4e5259]'
+                    className='flex w-full min-w-0 items-center justify-end gap-1.5 text-start text-[14px] text-muted-foreground'
                   >
                     <span className='min-w-0 truncate'>
-                      <span className='text-[#8692b0]'>
+                      <span className='text-muted-foreground'>
                         {t('news_text10', '下一篇')}：
                       </span>
                       {news.next!.title}
                     </span>
-                    <ArrowRight className='h-4 w-4 shrink-0 text-[#8692b0]' />
+                    <ArrowRight className='h-4 w-4 shrink-0 text-muted-foreground' />
                   </button>
                 )}
               </div>

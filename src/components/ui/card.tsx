@@ -57,6 +57,10 @@ function SquircleBorder() {
       ref={svgRef}
       aria-hidden='true'
       viewBox={path ? `0 0 ${size.width} ${size.height}` : undefined}
+      // 卡片高度常带小数（表格行高 40.5 之类），取整后的 viewBox 与 SVG 实际尺寸差半像素。
+      // 默认 xMidYMid meet 会等比缩小并居中，描边整体内缩约 1px，
+      // 于是表格的整宽分割线会从描边外侧探出来。none 让路径直接铺满元素，四边严丝合缝。
+      preserveAspectRatio='none'
       className='pointer-events-none absolute inset-0 -z-10 h-full w-full overflow-visible'
     >
       {path ? (
@@ -76,9 +80,12 @@ function SquircleBorder() {
  * 卡片统一使用 @squircle-js/react 的超椭圆（figma-squircle 算 SVG 路径 + clip-path），
  * 不按浏览器分流，所有环境下形状一致。
  *
- * clip-path 会裁掉元素自身的外阴影，`box-shadow` 与 `filter: drop-shadow()` 都逃不掉
- * （绘制顺序 filter → clip-path → mask），所以拆成两层：
- * - 外层：不裁剪，只挂 `rounded-xl` + `shadow-sm`，同时承接全部布局类
+ * 卡片本身只保留 1px 的 SVG 描边，不挂 `shadow-sm`：阴影在侧边会呈现出一道
+ * 与描边平行的浅线，看起来像两条边。需要浮层语义时（固定底栏等）由调用方
+ * 显式加 `shadow-lg`，那是明确的抬升意图，不是卡片默认外观。
+ *
+ * clip-path 会裁掉元素自身的外阴影，所以背景单独拆成一层：
+ * - 外层：不裁剪，只挂 `rounded-xl`，同时承接全部布局类
  * - 内层：绝对定位、`-z-10`、`bg-card`，被裁成超椭圆，负责背景
  * 边框由同路径的 SVG 描边负责，角部不会出现粗细不均。
  */
@@ -92,11 +99,7 @@ function Card({
     <div
       ref={ref}
       data-slot='card'
-      className={cn(
-        CARD_BASE,
-        'relative isolate rounded-xl shadow-sm',
-        className
-      )}
+      className={cn(CARD_BASE, 'relative isolate rounded-xl', className)}
       {...props}
     >
       <Squircle

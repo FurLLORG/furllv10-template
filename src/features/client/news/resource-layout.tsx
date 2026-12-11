@@ -117,7 +117,7 @@ export function ResourceTabs({
   }
 
   return (
-    <div className='border-b border-[#dcdfe6] px-4 py-2.5'>
+    <div className='border-b border-border px-4 py-2.5'>
       <RubberSegment
         items={tabs.map((tab) => ({
           value: tab.key,
@@ -170,10 +170,11 @@ export function ResourceLayout({
     <Card className='overflow-hidden'>
       {/* 官方 main-card：标题 + 搜索 + 装饰背景图（官方无分割线） */}
       <div className='relative isolate overflow-hidden p-4 sm:p-6'>
-        <h1 className='mb-6 text-[28px] font-semibold text-[#171725]'>
-          {title}
-        </h1>
-        <form onSubmit={onSearchSubmit} className='relative w-full sm:w-[320px]'>
+        <h1 className='mb-6 text-2xl font-bold tracking-tight'>{title}</h1>
+        <form
+          onSubmit={onSearchSubmit}
+          className='relative w-full sm:w-[320px]'
+        >
           <Search className='pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
             value={searchValue}

@@ -22,14 +22,15 @@ import {
   Search,
   X,
 } from 'lucide-react'
+import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { getErrorMessage } from '@/lib/api'
 import { detectCommonModule } from '@/lib/common-module'
 import { detectRemfModule } from '@/lib/remf-module'
-import { useAuthStore } from '@/stores/auth-store'
 import { cn } from '@/lib/utils'
-import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -43,8 +44,8 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
-import { MfFinanceConfigPage } from '@/features/cart/config-page'
 import { CommonConfigPage } from '@/features/cart/common-config-page'
+import { MfFinanceConfigPage } from '@/features/cart/config-page'
 import {
   LegacyGoods,
   type LegacyGoodsHandle,
@@ -299,10 +300,7 @@ export function GoodsPage() {
   // 内部滚动、页面右侧不出现上下滚动条
   const legacyMode =
     (FORCE_OFFICIAL_GOODS && id > 0) ||
-    (remfModule === null &&
-      commonModule === null &&
-      id > 0 &&
-      content != null)
+    (remfModule === null && commonModule === null && id > 0 && content != null)
 
   // 未适配模块（或强制官方模式）的官方选配表单块：iframe 壳渲染官方配置，
   // React 提供动作栏（经 iframeBuy 协议收集最终配置）与加购成功弹窗。
@@ -394,7 +392,7 @@ export function GoodsPage() {
       {/* 页面标题区（与产品列表/购物车页同款头）：返回 + 产品标题 + 切换商品 + 编辑模式提示 */}
       <div
         className={cn(
-          'flex flex-wrap items-center justify-between gap-2 -mt-1 md:mt-0 md:gap-3',
+          '-mt-1 flex flex-wrap items-center justify-between gap-2 md:mt-0 md:gap-3',
           legacyMode ? 'shrink-0' : 'mb-2'
         )}
       >
@@ -524,7 +522,7 @@ export function GoodsPage() {
         <>
           {/* 内容区 */}
           {!id ? (
-            <div className='flex flex-col items-center gap-2 rounded-lg border bg-background py-20 text-center'>
+            <Card className='flex flex-col items-center gap-2 py-20 text-center'>
               <Boxes className='h-10 w-10 text-muted-foreground' />
               <p className='text-muted-foreground'>
                 缺少商品 ID，请从产品列表进入
@@ -536,10 +534,10 @@ export function GoodsPage() {
               >
                 去产品列表
               </Button>
-            </div>
+            </Card>
           ) : contentLoading ? (
             <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
-              <div className='rounded-lg border bg-card p-6'>
+              <Card className='px-6 pt-6 pb-6'>
                 <Skeleton className='h-6 w-2/5' />
                 <div className='mt-5 space-y-5'>
                   {Array.from({ length: 4 }).map((_, i) => (
@@ -549,29 +547,29 @@ export function GoodsPage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </Card>
               <Skeleton className='hidden h-72 lg:block' />
             </div>
           ) : contentQuery.error ? (
-            <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+            <Card className='flex flex-col items-center gap-3 py-20 text-center'>
               <p className='text-muted-foreground'>
                 配置页加载失败：{getErrorMessage(contentQuery.error)}
               </p>
               <Button variant='outline' onClick={() => contentQuery.refetch()}>
                 重试
               </Button>
-            </div>
+            </Card>
           ) : content ? (
             // 未适配模块：官方选配表单（iframe 壳渲染，官方购买/加购按钮已由壳 CSS 隐藏）+
             // React 动作栏（加入购物车/立即购买，经 iframeBuy 协议收集最终配置）
             legacyGoodsBlock
           ) : (
-            <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+            <Card className='flex flex-col items-center gap-3 py-20 text-center'>
               <LifeBuoy className='h-10 w-10 text-muted-foreground' />
               <p className='max-w-md text-sm font-medium text-foreground'>
                 当前产品信息模板未适配，请联系客服处理模板相关问题
               </p>
-            </div>
+            </Card>
           )}
         </>
       )}

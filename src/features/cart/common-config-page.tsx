@@ -21,10 +21,10 @@ import {
 } from '@/api'
 import { Check, Loader2, Minus, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { getErrorMessage } from '@/lib/api'
-import { stripPreviewPrefix } from '@/lib/preview'
 import { useAuthStore } from '@/stores/auth-store'
+import { getErrorMessage } from '@/lib/api'
 import { commonLangModule, type CommonModule } from '@/lib/common-module'
+import { stripPreviewPrefix } from '@/lib/preview'
 import { cn } from '@/lib/utils'
 import { useModuleLang, type ModuleTranslator } from '@/hooks/use-module-lang'
 import { Button } from '@/components/ui/button'
@@ -52,7 +52,6 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { verifyCustomFields } from '@/features/cart/config-engine'
 import {
   applyAdvancedRules,
   applyBackfillForm,
@@ -80,6 +79,7 @@ import {
   type CommonForm,
   type CommonFormValue,
 } from '@/features/cart/common-config-engine'
+import { verifyCustomFields } from '@/features/cart/config-engine'
 
 interface StoredProductInformation {
   config_options?: {
@@ -137,7 +137,13 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function ConfigRow({ label, children }: { label: ReactNode; children: ReactNode }) {
+function ConfigRow({
+  label,
+  children,
+}: {
+  label: ReactNode
+  children: ReactNode
+}) {
   return (
     <div className='grid items-start gap-2.5 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-4'>
       <div className='pt-2 text-sm font-medium text-foreground'>{label}</div>
@@ -199,7 +205,10 @@ function OptionControl({
             ))}
           </SelectContent>
         </Select>
-        <Select value={String(value ?? '')} onValueChange={(v) => onChange(Number(v))}>
+        <Select
+          value={String(value ?? '')}
+          onValueChange={(v) => onChange(Number(v))}
+        >
           <SelectTrigger className='w-full sm:w-52'>
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
@@ -217,7 +226,10 @@ function OptionControl({
 
   if (type === 'select') {
     return (
-      <Select value={String(value ?? '')} onValueChange={(v) => onChange(Number(v))}>
+      <Select
+        value={String(value ?? '')}
+        onValueChange={(v) => onChange(Number(v))}
+      >
         <SelectTrigger className='w-full sm:w-56'>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
@@ -291,7 +303,8 @@ function OptionControl({
           onChange={(e) => {
             const num = Number(e.target.value)
             if (Number.isNaN(num)) return
-            const clamped = max > 0 ? Math.min(max, Math.max(min, num)) : Math.max(min, num)
+            const clamped =
+              max > 0 ? Math.min(max, Math.max(min, num)) : Math.max(min, num)
             onChange(clamped)
           }}
         />
@@ -510,7 +523,9 @@ function CascadeControl({
             step={step}
             value={state?.quantity ?? bounds.min}
             onChange={(e) =>
-              onQuantityChange(snapToNearestValid(Number(e.target.value), ranges))
+              onQuantityChange(
+                snapToNearestValid(Number(e.target.value), ranges)
+              )
             }
           />
           <span className='text-xs text-muted-foreground'>{bounds.max}</span>
@@ -611,7 +626,9 @@ export function CommonConfigPage({
   const isGuest = !useAuthStore((state) => state.auth.accessToken)
   const [options, setOptions] = useState<CommonConfigOption[]>([])
   const [form, setForm] = useState<CommonForm>({})
-  const [cascadeStates, setCascadeStates] = useState<Record<number, CascadeState>>({})
+  const [cascadeStates, setCascadeStates] = useState<
+    Record<number, CascadeState>
+  >({})
   const [cycles, setCycles] = useState<CommonCycleItem[]>([])
   const [onetime, setOnetime] = useState('')
   const [payType, setPayType] = useState('')
@@ -724,7 +741,10 @@ export function CommonConfigPage({
       const savedCascade = stored.config_options.cascade_configoption ?? {}
       for (const item of prepared) {
         if (item.option_type !== 'cascade' || !item.tree?.length) continue
-        const restored = restoreCascadeState(item.tree, savedCascade[String(item.id)])
+        const restored = restoreCascadeState(
+          item.tree,
+          savedCascade[String(item.id)]
+        )
         if (restored) initCascade[item.id] = restored
       }
     }
@@ -817,7 +837,10 @@ export function CommonConfigPage({
     setCascadeStates((prev) => {
       const current = prev[item.id]
       if (!current) return prev
-      return { ...prev, [item.id]: selectCascadeNode(current, levelIndex, node) }
+      return {
+        ...prev,
+        [item.id]: selectCascadeNode(current, levelIndex, node),
+      }
     })
   }
 
@@ -946,13 +969,15 @@ export function CommonConfigPage({
   const eventDiscount = Number(priceData?.price_event_promotion_discount ?? 0)
   const dueTime = Number(priceData?.due_time ?? 0)
   const plainOptions = options.filter((item) => item.option_type !== 'cascade')
-  const cascadeOptions = options.filter((item) => item.option_type === 'cascade')
+  const cascadeOptions = options.filter(
+    (item) => item.option_type === 'cascade'
+  )
 
   return (
     <div className='space-y-4'>
       {loading && (
         <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
-          <div className='overflow-hidden rounded-lg border bg-card shadow-sm'>
+          <Card className='gap-0! overflow-hidden py-0!'>
             <div className='border-b bg-muted/40 px-5 py-4 sm:px-6'>
               <Skeleton className='h-5 w-2/5' />
             </div>
@@ -967,7 +992,7 @@ export function CommonConfigPage({
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
           <Skeleton className='hidden h-80 lg:block' />
         </div>
       )}
@@ -986,10 +1011,12 @@ export function CommonConfigPage({
       {!loading && !configQuery.error && initialized && (
         <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
           {/* 左侧：配置区 */}
-          <div className='min-w-0 overflow-hidden rounded-lg border bg-card shadow-sm'>
+          <Card className='min-w-0 gap-0! overflow-hidden py-0!'>
             <div className='divide-y divide-border/70'>
               {basic?.order_page_description && (
-                <Section label={productName || t('product_preview', '产品配置')}>
+                <Section
+                  label={productName || t('product_preview', '产品配置')}
+                >
                   <div
                     className='text-sm text-muted-foreground'
                     dangerouslySetInnerHTML={{
@@ -1065,7 +1092,8 @@ export function CommonConfigPage({
                     {cycles.map((item) => {
                       const active = String(item.id) === String(cycle)
                       const amount =
-                        item.cycle_amount !== '' && item.cycle_amount !== undefined
+                        item.cycle_amount !== '' &&
+                        item.cycle_amount !== undefined
                           ? item.cycle_amount
                           : item.amount
                       return (
@@ -1083,7 +1111,9 @@ export function CommonConfigPage({
                           <span
                             className={cn(
                               'text-sm',
-                              active ? 'font-medium text-primary' : 'text-foreground'
+                              active
+                                ? 'font-medium text-primary'
+                                : 'text-foreground'
                             )}
                           >
                             {item.name}
@@ -1131,11 +1161,11 @@ export function CommonConfigPage({
                 </Section>
               )}
             </div>
-          </div>
+          </Card>
 
           {/* 右侧：配置预览（结构对齐官方 .order-right：名称 + 配置明细 → 小计 →
               数量/合计/费用明细 → 购买按钮；无周期商品官方同样拿不到价格，固定显示 0.00） */}
-          <div className='flex w-full shrink-0 flex-col overflow-hidden rounded-lg border bg-card shadow-sm lg:w-80'>
+          <Card className='flex w-full shrink-0 flex-col gap-0! overflow-hidden py-0! lg:w-80'>
             <div className='border-b bg-muted/40 px-4 py-3'>
               <h3 className='text-sm font-bold text-foreground'>
                 {t('product_preview', '配置预览')}
@@ -1270,8 +1300,7 @@ export function CommonConfigPage({
                         )}
                         {eventDiscount !== 0 && (
                           <p>
-                            {t('goods_text4', '活动优惠')}：
-                            {currencyPrefix}
+                            {t('goods_text4', '活动优惠')}：{currencyPrefix}
                             {formatMoney(eventDiscount)}
                           </p>
                         )}
@@ -1316,7 +1345,7 @@ export function CommonConfigPage({
                 )}
               </div>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 

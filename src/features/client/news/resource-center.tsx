@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { fetchNews, fetchNewsType, type NewsItem } from '@/api'
-import { useAddons } from '@/hooks/use-addons'
-import { useNewsLang } from '@/hooks/use-news-lang'
+import { Clock } from 'lucide-react'
 import { getErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Clock } from 'lucide-react'
+import { useAddons } from '@/hooks/use-addons'
+import { useNewsLang } from '@/hooks/use-news-lang'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -20,10 +20,10 @@ import { RetryButton, type ResourceBodyProps } from './resource-layout'
 
 /** 分类右侧数字标签配色（官方 index%4：suc/war/error/def） */
 const FOLDER_TAG_CLASSES = [
-  'bg-[#c9f7f5] text-[#00a870]', // suc 绿
-  'bg-[#fff4de] text-[#ff9900]', // war 橙
-  'bg-[#ffe2e5] text-[#f53f3f]', // error 红
-  'bg-[#e1f0ff] text-[#245ff0]', // def 蓝
+  'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', // suc 绿
+  'bg-amber-500/10 text-amber-600 dark:text-amber-400', // war 橙
+  'bg-red-500/10 text-red-600 dark:text-red-400', // error 红
+  'bg-blue-500/10 text-blue-600 dark:text-blue-400', // def 蓝
 ] as const
 
 /** 无封面时的官方占位图（news_01~04.png，按列表顺序循环取，与官方 news.js 一致） */
@@ -78,7 +78,9 @@ export function ResourceCenterBody({ appliedKeywords }: ResourceBodyProps) {
   const newsDetailPluginId = useMemo(() => {
     const id =
       currentPluginId ||
-      String(addons.find((a) => a.name.toLowerCase() === 'idcsmartnews')?.id ?? '')
+      String(
+        addons.find((a) => a.name.toLowerCase() === 'idcsmartnews')?.id ?? ''
+      )
     return id || null
   }, [currentPluginId, addons])
 
@@ -137,19 +139,19 @@ export function ResourceCenterBody({ appliedKeywords }: ResourceBodyProps) {
       <div className='flex min-h-[480px] flex-col md:flex-row'>
         {/* 分类侧栏（官方 com-r-box：float right + 阴影） */}
         <aside className='w-full shrink-0 border-b p-[30px] shadow-[0_3px_12px_rgba(0,0,0,0.1)] md:order-2 md:ml-[3px] md:w-[358px] md:border-b-0 md:shadow-none'>
-          <p className='mb-[30px] text-[20px] leading-none text-[#171725]'>
+          <p className='mb-[30px] text-[20px] leading-none text-foreground'>
             {t('news_text2', '分类')}
           </p>
           {/* 全部 */}
           <div
             className={cn(
-              'mb-[20px] flex w-full cursor-pointer items-center justify-between pl-[20px] text-[16px] text-[#1e2736] transition-colors hover:text-primary',
+              'mb-[20px] flex w-full cursor-pointer items-center justify-between pl-[20px] text-[16px] text-foreground transition-colors hover:text-primary',
               curTypeId === 0 && 'font-medium text-primary'
             )}
             onClick={() => selectFolder(0, '')}
           >
             <span>{t('news_text5', '全部')}</span>
-            <span className='h-[20px] rounded-[3px] bg-[#e6e7eb] px-[5px] text-[13px] leading-[20px] text-[#4e5259]'>
+            <span className='h-[20px] rounded-[3px] bg-muted px-[5px] text-[13px] leading-[20px] text-muted-foreground'>
               {folderNum}
             </span>
           </div>
@@ -164,16 +166,16 @@ export function ResourceCenterBody({ appliedKeywords }: ResourceBodyProps) {
             ) : (
               folders.map((item, index) => {
                 const active = curTypeId === item.id
-                const tagClass = FOLDER_TAG_CLASSES[index % FOLDER_TAG_CLASSES.length]
+                const tagClass =
+                  FOLDER_TAG_CLASSES[index % FOLDER_TAG_CLASSES.length]
                 return (
                   <div
                     key={item.id}
                     className={cn(
-                      'group relative flex cursor-pointer items-center justify-between pl-[15px] text-[16px] text-[#1e2736] transition-colors hover:text-primary',
+                      'group relative flex cursor-pointer items-center justify-between pl-[15px] text-[16px] text-foreground transition-colors hover:text-primary',
                       // 官方 ::before 竖线指示（3px × 18px）
-                      "before:absolute before:top-1/2 before:left-0 before:h-[18px] before:w-[3px] before:-translate-y-1/2 before:bg-[#e6e7eb] before:content-['']",
-                      active &&
-                        'font-medium text-primary before:bg-primary'
+                      "before:absolute before:top-1/2 before:left-0 before:h-[18px] before:w-[3px] before:-translate-y-1/2 before:bg-border before:content-['']",
+                      active && 'font-medium text-primary before:bg-primary'
                     )}
                     onClick={() => selectFolder(item.id, item.name)}
                   >
@@ -196,7 +198,7 @@ export function ResourceCenterBody({ appliedKeywords }: ResourceBodyProps) {
         {/* 列表主区（官方 com-l-box：margin-right 让位右侧栏） */}
         <section className='min-w-0 flex-1 p-4 md:order-1 md:p-6 md:pr-0'>
           <div className='mb-[20px] flex items-center justify-between gap-2 pr-0 sm:pr-[40px]'>
-            <h2 className='truncate text-[20px] leading-none font-medium text-[#171725]'>
+            <h2 className='truncate text-[20px] leading-none font-medium text-foreground'>
               {curTit || t('news_text5', '全部')}
             </h2>
           </div>
@@ -213,7 +215,7 @@ export function ResourceCenterBody({ appliedKeywords }: ResourceBodyProps) {
               <RetryButton onClick={() => listQuery.refetch()} />
             </div>
           ) : newsList.length === 0 ? (
-            <div className='flex h-[60px] items-center justify-center py-10 text-center text-sm text-[#999]'>
+            <div className='flex h-[60px] items-center justify-center py-10 text-center text-sm text-muted-foreground'>
               {t('news_text7', '暂无数据')}
             </div>
           ) : (
@@ -257,7 +259,9 @@ export function ResourceCenterBody({ appliedKeywords }: ResourceBodyProps) {
                   size='sm'
                   className='h-7 px-2'
                   disabled={page >= totalPages}
-                  onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                  onClick={() =>
+                    setPage((prev) => Math.min(totalPages, prev + 1))
+                  }
                 >
                   下一页
                 </Button>
@@ -296,11 +300,11 @@ function NewsRow({
           />
         </div>
         {/* 右：标题 + 时间（官方 .item-right，底部 1px 边框） */}
-        <div className='h-[84px] w-full border-b border-[#e6e7eb]'>
-          <p className='mb-[10px] truncate text-[16px] text-[#1e2736] transition-colors group-hover:text-primary'>
+        <div className='h-[84px] w-full border-b border-border'>
+          <p className='mb-[10px] truncate text-[16px] text-foreground transition-colors group-hover:text-primary'>
             {item.title}
           </p>
-          <p className='flex items-center gap-1 text-[13px] text-[#8692b0]'>
+          <p className='flex items-center gap-1 text-[13px] text-muted-foreground'>
             <Clock className='h-3.5 w-3.5' />
             {formatDate((item.update_time as number) || item.create_time)}
           </p>
@@ -318,10 +322,7 @@ function SelectLimit({
   onChange: (value: number) => void
 }) {
   return (
-    <Select
-      value={String(value)}
-      onValueChange={(v) => onChange(Number(v))}
-    >
+    <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
       <SelectTrigger className='h-7 w-16 text-xs'>
         <SelectValue />
       </SelectTrigger>

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchFileDownloadUrl, fetchFileFolder, fetchFileList } from '@/api'
-import { useDownloadLang } from '@/hooks/use-plugin-lang'
+import { Download, FileText } from 'lucide-react'
 import { getErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Download, FileText } from 'lucide-react'
+import { useDownloadLang } from '@/hooks/use-plugin-lang'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -26,10 +26,10 @@ import { RetryButton, type ResourceBodyProps } from './resource-layout'
 
 /** 分类右侧数字标签配色（官方 index%4：suc/war/error/def） */
 const FOLDER_TAG_CLASSES = [
-  'bg-[#c9f7f5] text-[#00a870]',
-  'bg-[#fff4de] text-[#ff9900]',
-  'bg-[#ffe2e5] text-[#f53f3f]',
-  'bg-[#e1f0ff] text-[#245ff0]',
+  'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  'bg-red-500/10 text-red-600 dark:text-red-400',
+  'bg-blue-500/10 text-blue-600 dark:text-blue-400',
 ] as const
 
 /** 官方 formateByte：<1MB 显示 KB，否则 MB */
@@ -120,19 +120,19 @@ export function FileDownloadBody({ appliedKeywords }: ResourceBodyProps) {
       <div className='flex min-h-[480px] flex-col md:flex-row'>
         {/* 右/文件夹栏 */}
         <aside className='w-full shrink-0 border-b p-[30px] shadow-[0_3px_12px_rgba(0,0,0,0.1)] md:order-2 md:ml-[3px] md:w-[358px] md:border-b-0 md:shadow-none'>
-          <p className='mb-[30px] text-[20px] leading-none text-[#171725]'>
+          <p className='mb-[30px] text-[20px] leading-none text-foreground'>
             {t('file_folder', '文件夹')}
           </p>
           {/* 全部 */}
           <div
             className={cn(
-              'mb-[20px] flex w-full cursor-pointer items-center justify-between pl-[20px] text-[16px] text-[#1e2736] transition-colors hover:text-primary',
+              'mb-[20px] flex w-full cursor-pointer items-center justify-between pl-[20px] text-[16px] text-foreground transition-colors hover:text-primary',
               curId === 0 && 'font-medium text-primary'
             )}
             onClick={() => selectFolder(0, '')}
           >
             <span>{t('file_all', '全部')}</span>
-            <span className='h-[20px] rounded-[3px] bg-[#e6e7eb] px-[5px] text-[13px] leading-[20px] text-[#4e5259]'>
+            <span className='h-[20px] rounded-[3px] bg-muted px-[5px] text-[13px] leading-[20px] text-muted-foreground'>
               {folderNum}
             </span>
           </div>
@@ -147,13 +147,14 @@ export function FileDownloadBody({ appliedKeywords }: ResourceBodyProps) {
             ) : (
               folders.map((item, index) => {
                 const active = curId === item.id
-                const tagClass = FOLDER_TAG_CLASSES[index % FOLDER_TAG_CLASSES.length]
+                const tagClass =
+                  FOLDER_TAG_CLASSES[index % FOLDER_TAG_CLASSES.length]
                 return (
                   <div
                     key={item.id}
                     className={cn(
-                      'group relative flex cursor-pointer items-center justify-between pl-[15px] text-[16px] text-[#1e2736] transition-colors hover:text-primary',
-                      "before:absolute before:top-1/2 before:left-0 before:h-[18px] before:w-[3px] before:-translate-y-1/2 before:bg-[#e6e7eb] before:content-['']",
+                      'group relative flex cursor-pointer items-center justify-between pl-[15px] text-[16px] text-foreground transition-colors hover:text-primary',
+                      "before:absolute before:top-1/2 before:left-0 before:h-[18px] before:w-[3px] before:-translate-y-1/2 before:bg-border before:content-['']",
                       active && 'font-medium text-primary before:bg-primary'
                     )}
                     onClick={() => selectFolder(item.id, item.name)}
@@ -177,7 +178,7 @@ export function FileDownloadBody({ appliedKeywords }: ResourceBodyProps) {
         {/* 左/文件表格 */}
         <section className='min-w-0 flex-1 p-4 md:order-1 md:p-6'>
           <div className='mb-4 flex items-center justify-between gap-2 pr-0 sm:pr-[40px]'>
-            <h2 className='truncate text-[20px] leading-none font-medium text-[#171725]'>
+            <h2 className='truncate text-[20px] leading-none font-medium text-foreground'>
               {curTit || t('file_all', '全部')}
             </h2>
           </div>
@@ -194,7 +195,7 @@ export function FileDownloadBody({ appliedKeywords }: ResourceBodyProps) {
               <RetryButton onClick={() => listQuery.refetch()} />
             </div>
           ) : files.length === 0 ? (
-            <div className='flex h-[60px] items-center justify-center py-10 text-center text-sm text-[#999]'>
+            <div className='flex h-[60px] items-center justify-center py-10 text-center text-sm text-muted-foreground'>
               暂无数据
             </div>
           ) : (
@@ -205,11 +206,15 @@ export function FileDownloadBody({ appliedKeywords }: ResourceBodyProps) {
                   <TableHead className='hidden sm:table-cell'>
                     {t('file_des', '文件描述')}
                   </TableHead>
-                  <TableHead className='w-24'>{t('file_type', '文件类型')}</TableHead>
+                  <TableHead className='w-24'>
+                    {t('file_type', '文件类型')}
+                  </TableHead>
                   <TableHead className='hidden w-28 sm:table-cell'>
                     {t('file_size', '大小')}
                   </TableHead>
-                  <TableHead className='w-24'>{t('file_opt', '操作')}</TableHead>
+                  <TableHead className='w-24'>
+                    {t('file_opt', '操作')}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -224,7 +229,9 @@ export function FileDownloadBody({ appliedKeywords }: ResourceBodyProps) {
                     <TableCell className='hidden max-w-[240px] truncate text-muted-foreground sm:table-cell'>
                       {file.description || '--'}
                     </TableCell>
-                    <TableCell className='text-muted-foreground'>{file.filetype}</TableCell>
+                    <TableCell className='text-muted-foreground'>
+                      {file.filetype}
+                    </TableCell>
                     <TableCell className='hidden text-muted-foreground sm:table-cell'>
                       {formatByte(file.filesize)}
                     </TableCell>
@@ -289,7 +296,9 @@ export function FileDownloadBody({ appliedKeywords }: ResourceBodyProps) {
                   size='sm'
                   className='h-7 px-2'
                   disabled={page >= totalPages}
-                  onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                  onClick={() =>
+                    setPage((prev) => Math.min(totalPages, prev + 1))
+                  }
                 >
                   下一页
                 </Button>

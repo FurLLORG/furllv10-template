@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import {
   fetchAccount,
   fetchCart,
@@ -16,6 +15,7 @@ import {
   type ProductPriceData,
 } from '@/api'
 import { Loader2, ShieldAlert } from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
 import { stripPreviewPrefix } from '@/lib/preview'
 import { PreviewIcon } from '@/lib/preview-icon'
@@ -144,7 +144,8 @@ export function SettlementPage() {
     [commonQuery.data]
   )
   const currencyPrefix = (commonData.currency_prefix as string) ?? '¥'
-  const donotSavePassword = (commonData.donot_save_client_product_password as number) === 1
+  const donotSavePassword =
+    (commonData.donot_save_client_product_password as number) === 1
 
   // ---------- 入口判断：?cart=1 来自购物车，否则来自商品配置页直接购买 ----------
   const search = useMemo(() => new URLSearchParams(window.location.search), [])
@@ -280,7 +281,8 @@ export function SettlementPage() {
                 level_discount:
                   Number(data.price_client_level_discount ?? 0) || 0,
                 code_discount: Number(data.price_promo_code_discount ?? 0) || 0,
-                eventDiscount: Number(data.price_event_promotion_discount ?? 0) || 0,
+                eventDiscount:
+                  Number(data.price_event_promotion_discount ?? 0) || 0,
               }
               setLines((prev) =>
                 prev.map((l) =>
@@ -370,19 +372,16 @@ export function SettlementPage() {
         const cert = (res as { data?: { certification?: number } }).data
           ?.certification
         if (cert === 0) {
-          toast.error(
-            `${res.msg} `,
-            {
-              description: (
-                <a
-                  href='/authentication_select.htm'
-                  className='text-primary underline'
-                >
-                  {t('wx_tip7', '去实名')}
-                </a>
-              ),
-            }
-          )
+          toast.error(`${res.msg} `, {
+            description: (
+              <a
+                href='/authentication_select.htm'
+                className='text-primary underline'
+              >
+                {t('wx_tip7', '去实名')}
+              </a>
+            ),
+          })
         } else {
           toast.error(res.msg || '提交订单失败')
         }
@@ -432,13 +431,16 @@ export function SettlementPage() {
   return (
     <div className='space-y-4 pb-32'>
       {/* 页面标题 */}
-      <div className='mb-2'>
+      <div>
         <h1 className='text-2xl font-bold tracking-tight'>
           {t('settlement_title', '请核对商品信息')}
         </h1>
         {donotSavePassword && (
           <p className='mt-1 text-sm text-muted-foreground'>
-            {t('dont_save_password_tip', '产品不保存密码信息，如忘记密码请通过重置找回')}
+            {t(
+              'dont_save_password_tip',
+              '产品不保存密码信息，如忘记密码请通过重置找回'
+            )}
           </p>
         )}
       </div>
@@ -454,7 +456,7 @@ export function SettlementPage() {
           ))}
         </div>
       ) : lines.length === 0 ? (
-        <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+        <Card className='flex flex-col items-center gap-3 py-20 text-center'>
           <p className='text-muted-foreground'>没有待结算的商品</p>
           <Button
             variant='outline'
@@ -462,16 +464,16 @@ export function SettlementPage() {
           >
             去选购
           </Button>
-        </div>
+        </Card>
       ) : (
         <div className='space-y-4'>
           {lines.map((line) => {
             const isOnDemand = line.info?.host_billing_cycle === 'on_demand'
             const infoLoading = line.isLoading
             return (
-              <div
+              <Card
                 key={line.product_id}
-                className='overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm'
+                className='gap-0! overflow-hidden py-0!'
               >
                 {/* 商品名（卡顶通栏，与表格顶部对齐） */}
                 <div className='border-b bg-muted/40 px-4 py-3 sm:px-5'>
@@ -501,7 +503,7 @@ export function SettlementPage() {
                     <tbody>
                       <tr className='border-b last:border-0'>
                         {/* 配置详情 */}
-                        <td className='align-top px-4 py-4 sm:px-5'>
+                        <td className='px-4 py-4 align-top sm:px-5'>
                           {infoLoading ? (
                             <div className='space-y-2'>
                               <Skeleton className='h-4 w-3/5' />
@@ -542,7 +544,7 @@ export function SettlementPage() {
                         </td>
 
                         {/* 单价 */}
-                        <td className='hidden align-top px-4 py-4 sm:table-cell'>
+                        <td className='hidden px-4 py-4 align-top sm:table-cell'>
                           {infoLoading ? (
                             <Skeleton className='h-4 w-20' />
                           ) : isOnDemand ? (
@@ -594,7 +596,11 @@ export function SettlementPage() {
                                   /{' '}
                                   {(
                                     line.info.customfield as
-                                      | { multi_language?: { billing_cycle?: string } }
+                                      | {
+                                          multi_language?: {
+                                            billing_cycle?: string
+                                          }
+                                        }
                                       | undefined
                                   )?.multi_language?.billing_cycle ||
                                     line.info.billing_cycle}
@@ -605,25 +611,26 @@ export function SettlementPage() {
                         </td>
 
                         {/* 数量 */}
-                        <td className='hidden align-top px-4 py-4 sm:table-cell'>
+                        <td className='hidden px-4 py-4 align-top sm:table-cell'>
                           <span className='tabular-nums'>{line.qty}</span>
                         </td>
 
                         {/* 小计 */}
-                        <td className='align-top px-4 py-4 text-right'>
+                        <td className='px-4 py-4 text-right align-top'>
                           {infoLoading ? (
                             <Skeleton className='ml-auto h-5 w-24' />
                           ) : (
                             <div className='inline-flex flex-col items-end'>
-                              <span className='mb-1.5 block text-xs leading-relaxed text-muted-foreground sm:hidden'>
+                              <span className='mb-1.5 flex flex-col gap-0.5 text-xs leading-relaxed text-muted-foreground sm:hidden'>
                                 {isOnDemand ? (
                                   <>
                                     <span className='whitespace-nowrap'>
                                       {currencyPrefix}
-                                      {formatMoneyFixed(line.info?.base_price)}{' '}
+                                      {formatMoneyFixed(
+                                        line.info?.base_price
+                                      )}{' '}
                                       {t('demand_text1', '配置费')}
                                     </span>
-                                    {' · '}
                                     <span className='whitespace-nowrap'>
                                       {currencyPrefix}
                                       {formatMoneyFixed(
@@ -632,16 +639,13 @@ export function SettlementPage() {
                                       /{t('demand_text2', '小时')}
                                     </span>
                                     {onDemandFlowPrice(line.info) > 0 && (
-                                      <>
-                                        {' · '}
-                                        <span className='whitespace-nowrap'>
-                                          {currencyPrefix}
-                                          {formatMoneyFixed(
-                                            onDemandFlowPrice(line.info)
-                                          )}
-                                          /GB
-                                        </span>
-                                      </>
+                                      <span className='whitespace-nowrap'>
+                                        {currencyPrefix}
+                                        {formatMoneyFixed(
+                                          onDemandFlowPrice(line.info)
+                                        )}
+                                        /GB
+                                      </span>
                                     )}
                                   </>
                                 ) : (
@@ -653,17 +657,19 @@ export function SettlementPage() {
                                           (line.qty || 1)
                                       )}
                                       {line.info?.billing_cycle &&
-                                        ` / ${(line.info.customfield as
-                                          | {
-                                              multi_language?: {
-                                                billing_cycle?: string
-                                              }
-                                            }
-                                          | undefined)?.multi_language
-                                          ?.billing_cycle ||
-                                          line.info.billing_cycle}`}
+                                        ` / ${
+                                          (
+                                            line.info.customfield as
+                                              | {
+                                                  multi_language?: {
+                                                    billing_cycle?: string
+                                                  }
+                                                }
+                                              | undefined
+                                          )?.multi_language?.billing_cycle ||
+                                          line.info.billing_cycle
+                                        }`}
                                     </span>
-                                    {' × '}
                                     <span className='whitespace-nowrap'>
                                       {t('settlement_goodsNums', '数量')}{' '}
                                       {line.qty}
@@ -720,7 +726,7 @@ export function SettlementPage() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </Card>
             )
           })}
         </div>
@@ -728,7 +734,7 @@ export function SettlementPage() {
 
       {/* ---------- 底部结算栏（官方 el-footer） ---------- */}
       {!listLoading && lines.length > 0 && (
-        <div className='fixed inset-x-4 bottom-3 z-20 rounded-lg border bg-card/95 p-4 shadow-sm backdrop-blur md:start-[calc(var(--sidebar-width)+1rem)] peer-data-[collapsible=icon]:md:start-[calc(var(--sidebar-width-icon)+1rem)] peer-data-[collapsible=offcanvas]:md:start-4 md:end-4'>
+        <Card className='fixed inset-x-4 bottom-3 z-20 px-4 pt-4 pb-4 shadow-lg md:start-[calc(var(--sidebar-width)+1rem)] md:end-4 peer-data-[collapsible=icon]:md:start-[calc(var(--sidebar-width-icon)+1rem)] peer-data-[collapsible=offcanvas]:md:start-4'>
           <div className='flex flex-wrap items-center gap-x-4 gap-y-3'>
             {/* 合计 */}
             <div className='min-w-0'>
@@ -791,9 +797,7 @@ export function SettlementPage() {
             {showPayBtn && (
               <div className='ml-auto flex flex-col items-end gap-1.5'>
                 <Button onClick={goPay} disabled={submitting}>
-                  {submitting && (
-                    <Loader2 className='mr-1 h-4 w-4 animate-spin' />
-                  )}
+                  {submitting && <Loader2 className='h-4 w-4 animate-spin' />}
                   {t('settlement_tip3', '提交订单')}
                 </Button>
                 <label className='flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground'>
@@ -819,7 +823,7 @@ export function SettlementPage() {
               </div>
             )}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* ---------- 支付弹窗（官方 payDialog） ---------- */}

@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { MoreHorizontal, Plus, Users } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   changeSubAccountStatus,
   deleteSubAccount,
@@ -11,13 +9,12 @@ import {
   fetchSubAccounts,
   type SubAccountItem,
 } from '@/api'
+import { MoreHorizontal, Plus, Users } from 'lucide-react'
+import { toast } from 'sonner'
+import { getErrorMessage } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { useAddons } from '@/hooks/use-addons'
 import { useSubAccountLang } from '@/hooks/use-sub-account-lang'
-import { getErrorMessage } from '@/lib/api'
-import { PaginationBar } from '@/features/client/finance/pagination-bar'
-import { formatTime } from '@/features/client/finance/shared'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +25,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,7 +42,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { cn } from '@/lib/utils'
+import { PaginationBar } from '@/features/client/finance/pagination-bar'
+import { formatTime } from '@/features/client/finance/shared'
 
 type ConfirmAction = 'disable' | 'enable' | 'delete' | null
 
@@ -60,7 +60,9 @@ export function ChildAccountPage() {
     queryFn: fetchCommon,
     retry: false,
   })
-  const websiteName = (commonQuery.data?.data as { website_name?: string } | undefined)?.website_name || 'FurLL'
+  const websiteName =
+    (commonQuery.data?.data as { website_name?: string } | undefined)
+      ?.website_name || 'FurLL'
 
   useEffect(() => {
     document.title = `${websiteName} - ${t('subaccount_text46', '子账户列表')}`
@@ -73,13 +75,18 @@ export function ChildAccountPage() {
     retry: false,
   })
   const isSubAccount =
-    (accountQuery.data?.data?.account as { customfield?: { is_sub_account?: number } } | undefined)
-      ?.customfield?.is_sub_account === 1
+    (
+      accountQuery.data?.data?.account as
+        | { customfield?: { is_sub_account?: number } }
+        | undefined
+    )?.customfield?.is_sub_account === 1
 
   // 子账户插件 id（FurllHome 插件接口反查），新增/编辑走官方插件入口 /plugin/<id>/addChildAccount.htm
   const { addons } = useAddons()
   const subAccountPluginId = useMemo(
-    () => addons.find((a) => a.name.toLowerCase() === 'idcsmartsubaccount')?.id ?? null,
+    () =>
+      addons.find((a) => a.name.toLowerCase() === 'idcsmartsubaccount')?.id ??
+      null,
     [addons]
   )
   const addChildUrl = useMemo(
@@ -108,7 +115,10 @@ export function ChildAccountPage() {
   const [target, setTarget] = useState<SubAccountItem | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  function openConfirm(action: Exclude<ConfirmAction, null>, item: SubAccountItem) {
+  function openConfirm(
+    action: Exclude<ConfirmAction, null>,
+    item: SubAccountItem
+  ) {
     setTarget(item)
     setConfirmAction(action)
   }
@@ -151,26 +161,29 @@ export function ChildAccountPage() {
 
   return (
     <div className='space-y-4'>
-      <div className='mb-2'>
+      <div>
         <h1 className='text-2xl font-bold tracking-tight'>
           {t('subaccount_text33', '子账户列表')}
         </h1>
+        <p className='mt-1 text-sm text-muted-foreground'>
+          {t('subaccount_tips0', '为团队成员分配独立的登录账号与权限')}
+        </p>
       </div>
 
-      <Card className='p-0'>
+      <Card className='py-0!'>
         <CardContent className='p-5 sm:p-6'>
           <div className='flex items-center justify-end'>
             {!isSubAccount && (
               <Button asChild>
                 <Link to={addChildUrl}>
-                  <Plus className='mr-1 h-4 w-4' />
+                  <Plus />
                   {t('subaccount_text34', '新增子账户')}
                 </Link>
               </Button>
             )}
           </div>
 
-          <div className='mt-4 overflow-hidden rounded-md border'>
+          <div className='mt-4'>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -192,11 +205,19 @@ export function ChildAccountPage() {
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
-                      <TableCell><Skeleton className='h-4 w-8' /></TableCell>
-                      <TableCell><Skeleton className='h-4 w-32' /></TableCell>
-                      <TableCell><Skeleton className='h-4 w-32' /></TableCell>
+                      <TableCell>
+                        <Skeleton className='h-4 w-8' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-4 w-32' />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className='h-4 w-32' />
+                      </TableCell>
                       {!isSubAccount && (
-                        <TableCell><Skeleton className='h-4 w-8' /></TableCell>
+                        <TableCell>
+                          <Skeleton className='h-4 w-8' />
+                        </TableCell>
                       )}
                     </TableRow>
                   ))
@@ -213,7 +234,9 @@ export function ChildAccountPage() {
                 ) : (
                   list.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell className='text-sm tabular-nums'>{item.id}</TableCell>
+                      <TableCell className='text-sm tabular-nums'>
+                        {item.id}
+                      </TableCell>
                       <TableCell className='text-sm'>
                         <span className='inline-flex items-center gap-1.5'>
                           {item.username}
@@ -238,18 +261,26 @@ export function ChildAccountPage() {
                         <TableCell className='text-right'>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant='ghost' size='icon' className='size-8'>
+                              <Button
+                                variant='ghost'
+                                size='icon'
+                                className='size-8'
+                              >
                                 <MoreHorizontal className='h-4 w-4' />
                                 <span className='sr-only'>操作</span>
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align='end'>
                               {item.status ? (
-                                <DropdownMenuItem onClick={() => openConfirm('disable', item)}>
+                                <DropdownMenuItem
+                                  onClick={() => openConfirm('disable', item)}
+                                >
                                   {t('subaccount_text38', '停用')}
                                 </DropdownMenuItem>
                               ) : (
-                                <DropdownMenuItem onClick={() => openConfirm('enable', item)}>
+                                <DropdownMenuItem
+                                  onClick={() => openConfirm('enable', item)}
+                                >
                                   {t('subaccount_text39', '启用')}
                                 </DropdownMenuItem>
                               )}
@@ -301,7 +332,9 @@ export function ChildAccountPage() {
             <AlertDialogDescription>{confirmText}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t('subaccount_text51', '取消')}</AlertDialogCancel>
+            <AlertDialogCancel>
+              {t('subaccount_text51', '取消')}
+            </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirm} disabled={submitting}>
               {t('subaccount_text50', '确定')}
             </AlertDialogAction>

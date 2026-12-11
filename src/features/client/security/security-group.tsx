@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { MoreHorizontal, Plus } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   createSecurityGroup,
   deleteSecurityGroup,
@@ -11,10 +9,10 @@ import {
   updateSecurityGroup,
   type SecurityGroupItem,
 } from '@/api'
-import { useClientLang } from '@/hooks/use-client-lang'
+import { MoreHorizontal, Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
-import { PaginationBar } from '@/features/client/finance/pagination-bar'
-import { formatTimeFull } from '@/features/client/finance/shared'
+import { useClientLang } from '@/hooks/use-client-lang'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -32,8 +30,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { SecurityTabs } from './security-tabs'
+import { PaginationBar } from '@/features/client/finance/pagination-bar'
+import { formatTimeFull } from '@/features/client/finance/shared'
 import { ConfirmDeleteDialog, SecurityGroupDialog } from './dialogs'
+import { SecurityTabs } from './security-tabs'
 
 export function SecurityGroupPage() {
   const { t } = useClientLang()
@@ -43,7 +43,9 @@ export function SecurityGroupPage() {
     queryFn: fetchCommon,
     retry: false,
   })
-  const commonData = commonQuery.data?.data as Record<string, unknown> | undefined
+  const commonData = commonQuery.data?.data as
+    | Record<string, unknown>
+    | undefined
 
   useEffect(() => {
     const base = (commonData?.website_name as string) || 'FurLL'
@@ -92,7 +94,9 @@ export function SecurityGroupPage() {
 
   function handleSubmit() {
     if (!name.trim()) {
-      setErrorText(`${t('placeholder_pre1', '请输入')}${t('security_label1', '名称')}`)
+      setErrorText(
+        `${t('placeholder_pre1', '请输入')}${t('security_label1', '名称')}`
+      )
       return
     }
     setErrorText('')
@@ -138,13 +142,13 @@ export function SecurityGroupPage() {
 
   return (
     <div className='space-y-4'>
-      <div className='mb-2'>
+      <div>
         <h1 className='text-2xl font-bold tracking-tight'>
           {t('security_title', '安全')}
         </h1>
-        <div className='text-sm text-muted-foreground'>
+        <p className='mt-1 text-sm text-muted-foreground'>
           {t('security_group', '安全组')}
-        </div>
+        </p>
       </div>
 
       <SecurityTabs active='4' />
@@ -152,12 +156,12 @@ export function SecurityGroupPage() {
       <Card className='p-5 sm:p-6'>
         <div className='flex items-center justify-between'>
           <Button onClick={openCreate}>
-            <Plus className='mr-1 h-4 w-4' />
+            <Plus />
             {t('create_security_group', '创建安全组')}
           </Button>
         </div>
 
-        <div className='mt-4 overflow-hidden rounded-md border'>
+        <div className='mt-4'>
           <Table>
             <TableHeader>
               <TableRow>
@@ -167,9 +171,7 @@ export function SecurityGroupPage() {
                 <TableHead className='w-24'>
                   {t('cloud_menu_1', '实例')}
                 </TableHead>
-                <TableHead className='w-24'>
-                  {t('rules', '规则')}
-                </TableHead>
+                <TableHead className='w-24'>{t('rules', '规则')}</TableHead>
                 <TableHead className='min-w-[200px]'>
                   {t('security_label8', '描述')}
                 </TableHead>
@@ -216,7 +218,9 @@ export function SecurityGroupPage() {
                     <TableCell className='text-sm'>{item.host_num}</TableCell>
                     <TableCell className='text-sm'>{item.rule_num}</TableCell>
                     <TableCell className='max-w-[300px] truncate text-sm text-muted-foreground'>
-                      <span title={item.description}>{item.description || '--'}</span>
+                      <span title={item.description}>
+                        {item.description || '--'}
+                      </span>
                     </TableCell>
                     <TableCell className='text-sm text-muted-foreground'>
                       {formatTimeFull(item.create_time)}
@@ -224,7 +228,11 @@ export function SecurityGroupPage() {
                     <TableCell className='text-right'>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant='ghost' size='icon' className='size-8'>
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            className='size-8'
+                          >
                             <MoreHorizontal className='h-4 w-4' />
                             <span className='sr-only'>操作</span>
                           </Button>

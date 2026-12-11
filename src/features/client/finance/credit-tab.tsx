@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
-import { Loader2, MoreHorizontal, Wallet } from 'lucide-react'
 import { fetchCommon } from '@/api'
+import { Loader2, MoreHorizontal, Wallet } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   fetchCreditLimit,
   fetchCreditLimitAccounts,
@@ -15,6 +15,7 @@ import { getErrorMessage } from '@/lib/api'
 import { useClientLang } from '@/hooks/use-client-lang'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -38,12 +39,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import {
-  formatDateYmd,
-  formatMoney,
-  formatTime,
-} from './shared'
 import { PaginationBar } from './pagination-bar'
+import { formatDateYmd, formatMoney, formatTime } from './shared'
 
 interface CreditTabProps {
   /** 支付回调：出账订单 / 提前还款订单 → 父级打开支付弹窗 */
@@ -141,9 +138,8 @@ export default function CreditTab({ onPay }: CreditTabProps) {
   }
 
   // ---------- 提前还款 ----------
-  const [preData, setPreData] = useState<Partial<CreditLimitAccountItem> | null>(
-    null
-  )
+  const [preData, setPreData] =
+    useState<Partial<CreditLimitAccountItem> | null>(null)
   const [prepaying, setPrepaying] = useState(false)
 
   function handlePre(row?: Partial<CreditLimitAccountItem>) {
@@ -219,7 +215,10 @@ export default function CreditTab({ onPay }: CreditTabProps) {
       return (
         <Badge
           className='border-transparent font-medium'
-          style={{ color: 'rgba(240, 20, 47, 1)', background: 'rgba(240, 20, 47, 0.08)' }}
+          style={{
+            color: 'rgba(240, 20, 47, 1)',
+            background: 'rgba(240, 20, 47, 0.08)',
+          }}
         >
           {t('finance_text3', '未付款')}
         </Badge>
@@ -229,7 +228,10 @@ export default function CreditTab({ onPay }: CreditTabProps) {
       return (
         <Badge
           className='border-transparent font-medium'
-          style={{ color: 'rgba(61, 213, 152, 1)', background: 'rgba(61, 213, 152, 0.12)' }}
+          style={{
+            color: 'rgba(61, 213, 152, 1)',
+            background: 'rgba(61, 213, 152, 0.12)',
+          }}
         >
           {t('finance_text4', '已付款')}
         </Badge>
@@ -239,7 +241,10 @@ export default function CreditTab({ onPay }: CreditTabProps) {
       return (
         <Badge
           className='border-transparent font-medium'
-          style={{ color: 'rgba(117, 117, 117, 1)', background: 'rgba(238, 238, 238, 1)' }}
+          style={{
+            color: 'rgba(117, 117, 117, 1)',
+            background: 'rgba(238, 238, 238, 1)',
+          }}
         >
           {t('finance_text17', '已退款')}
         </Badge>
@@ -280,23 +285,28 @@ export default function CreditTab({ onPay }: CreditTabProps) {
           <Skeleton className='h-28 w-full' />
         </div>
       ) : creditQuery.error ? (
-        <div className='rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground'>
+        <Card className='px-6 pt-6 pb-6 text-center text-sm text-muted-foreground'>
           {getErrorMessage(creditQuery.error)}
           <div className='mt-3'>
-            <Button variant='outline' size='sm' onClick={() => creditQuery.refetch()}>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => creditQuery.refetch()}
+            >
               重试
             </Button>
           </div>
-        </div>
+        </Card>
       ) : (
         <div className='grid gap-4 sm:grid-cols-3'>
           {/* 授信总额 */}
-          <div className='rounded-lg border bg-card p-4'>
+          <Card className='px-4 pt-4 pb-4'>
             <div className='flex items-start justify-between gap-2'>
               <span className='text-sm text-muted-foreground'>
                 {t('finance_text39', '授信总额')}({currencySuffix})
               </span>
-              {creditData?.status === 'Active' || creditData?.status === 'Suspended' ? (
+              {creditData?.status === 'Active' ||
+              creditData?.status === 'Suspended' ? (
                 <span className='text-xs text-muted-foreground'>
                   {formatDateYmd(creditData.end_time)}
                   {t('finance_text40', '到期')}
@@ -311,9 +321,9 @@ export default function CreditTab({ onPay }: CreditTabProps) {
               {currencyPrefix}
               {formatMoney(creditData?.credit_limit)}
             </div>
-          </div>
+          </Card>
           {/* 剩余额度 */}
-          <div className='rounded-lg border bg-card p-4'>
+          <Card className='px-4 pt-4 pb-4'>
             <div className='flex items-start justify-between gap-2'>
               <span className='text-sm text-muted-foreground'>
                 {t('finance_text41', '剩余额度')}({currencySuffix})
@@ -323,8 +333,14 @@ export default function CreditTab({ onPay }: CreditTabProps) {
                   className='border-transparent font-medium'
                   style={
                     creditData.status !== 'Active'
-                      ? { color: 'rgba(117, 117, 117, 1)', background: 'rgba(238, 238, 238, 1)' }
-                      : { color: 'rgba(61, 213, 152, 1)', background: 'rgba(61, 213, 152, 0.12)' }
+                      ? {
+                          color: 'rgba(117, 117, 117, 1)',
+                          background: 'rgba(238, 238, 238, 1)',
+                        }
+                      : {
+                          color: 'rgba(61, 213, 152, 1)',
+                          background: 'rgba(61, 213, 152, 0.12)',
+                        }
                   }
                 >
                   {creditStatusText[creditData.status] ?? creditData.status}
@@ -335,9 +351,9 @@ export default function CreditTab({ onPay }: CreditTabProps) {
               {currencyPrefix}
               {formatMoney(creditData?.remaining_amount)}
             </div>
-          </div>
+          </Card>
           {/* 本期账单待还 */}
-          <div className='rounded-lg border bg-card p-4'>
+          <Card className='px-4 pt-4 pb-4'>
             <div className='flex items-start justify-between gap-2'>
               <span className='text-sm text-muted-foreground'>
                 {t('finance_text42', '本期账单待还')}({currencySuffix})
@@ -358,7 +374,9 @@ export default function CreditTab({ onPay }: CreditTabProps) {
             <div className='mt-3 flex flex-wrap items-center gap-2'>
               <span className='text-2xl font-bold'>
                 {currencyPrefix}
-                {account?.status === 'Repaid' ? '0.00' : formatMoney(account?.amount)}
+                {account?.status === 'Repaid'
+                  ? '0.00'
+                  : formatMoney(account?.amount)}
               </span>
               <div className='ms-auto flex flex-wrap items-center gap-2'>
                 {account?.status === 'Outstanding' ? (
@@ -366,8 +384,13 @@ export default function CreditTab({ onPay }: CreditTabProps) {
                     {t('finance_text45', '未出账')}
                   </Button>
                 ) : null}
-                {account?.status === 'Outstanding' && Number(account.amount) > 0 ? (
-                  <Button size='sm' variant='outline' onClick={() => handlePre()}>
+                {account?.status === 'Outstanding' &&
+                Number(account.amount) > 0 ? (
+                  <Button
+                    size='sm'
+                    variant='outline'
+                    onClick={() => handlePre()}
+                  >
                     {t('finance_credit2', '提前还款')}
                   </Button>
                 ) : null}
@@ -383,12 +406,12 @@ export default function CreditTab({ onPay }: CreditTabProps) {
                 ) : null}
               </div>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       {/* 出账周期订单列表 */}
-      <div className='rounded-lg border bg-card'>
+      <Card className='overflow-hidden py-0!'>
         <Table>
           <TableHeader>
             <TableRow>
@@ -431,7 +454,8 @@ export default function CreditTab({ onPay }: CreditTabProps) {
               accounts.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>
-                    {formatDateYmd(item.start_time)} - {formatDateYmd(item.end_time)}
+                    {formatDateYmd(item.start_time)} -{' '}
+                    {formatDateYmd(item.end_time)}
                   </TableCell>
                   <TableCell>
                     {currencyPrefix}
@@ -451,14 +475,18 @@ export default function CreditTab({ onPay }: CreditTabProps) {
                         <DropdownMenuItem onClick={() => handelCredit(item.id)}>
                           {t('finance_text49', '消费记录')}
                         </DropdownMenuItem>
-                        {item.status === 'Outstanding' && Number(account?.amount) > 0 ? (
+                        {item.status === 'Outstanding' &&
+                        Number(account?.amount) > 0 ? (
                           <DropdownMenuItem onClick={() => handlePre(item)}>
                             {t('finance_credit2', '提前还款')}
                           </DropdownMenuItem>
                         ) : null}
-                        {item.status === 'Disbursed' || item.status === 'Overdue' ? (
+                        {item.status === 'Disbursed' ||
+                        item.status === 'Overdue' ? (
                           <DropdownMenuItem
-                            onClick={() => item.order_id && onPay(item.order_id)}
+                            onClick={() =>
+                              item.order_id && onPay(item.order_id)
+                            }
                           >
                             {t('finance_text50', '还款')}
                           </DropdownMenuItem>
@@ -472,7 +500,7 @@ export default function CreditTab({ onPay }: CreditTabProps) {
           </TableBody>
         </Table>
         {!accountsQuery.isLoading && !accountsQuery.error ? (
-          <div className='border-t px-2 py-1'>
+          <div className='pt-2'>
             <PaginationBar
               page={page}
               limit={limit}
@@ -485,7 +513,7 @@ export default function CreditTab({ onPay }: CreditTabProps) {
             />
           </div>
         ) : null}
-      </div>
+      </Card>
 
       {/* 消费记录弹窗 */}
       <Dialog
@@ -538,7 +566,9 @@ export default function CreditTab({ onPay }: CreditTabProps) {
                 ) : (
                   orderList.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell>{item.product_names ? item.id : '--'}</TableCell>
+                      <TableCell>
+                        {item.product_names ? item.id : '--'}
+                      </TableCell>
                       <TableCell className='max-w-xs truncate'>
                         {item.product_name ?? '--'}
                       </TableCell>
@@ -571,7 +601,10 @@ export default function CreditTab({ onPay }: CreditTabProps) {
             ) : null}
           </div>
           <DialogFooter>
-            <Button variant='outline' onClick={() => setCreditOrdersOpen(false)}>
+            <Button
+              variant='outline'
+              onClick={() => setCreditOrdersOpen(false)}
+            >
               {t('finance_text86', '关闭')}
             </Button>
           </DialogFooter>
@@ -586,7 +619,9 @@ export default function CreditTab({ onPay }: CreditTabProps) {
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>
             <DialogTitle>{t('finance_credit2', '提前还款')}</DialogTitle>
-            <DialogDescription>{t('finance_credit3', '确认提前还款？')}</DialogDescription>
+            <DialogDescription>
+              {t('finance_credit3', '确认提前还款？')}
+            </DialogDescription>
           </DialogHeader>
           <div className='rounded-md bg-muted/60 p-3 text-sm'>
             <p className='flex gap-2'>
@@ -594,7 +629,8 @@ export default function CreditTab({ onPay }: CreditTabProps) {
                 {t('finance_credit4', '账单周期')}：
               </span>
               <span>
-                {formatDateYmd(preData?.start_time)} - {formatDateYmd(preData?.end_time)}
+                {formatDateYmd(preData?.start_time)} -{' '}
+                {formatDateYmd(preData?.end_time)}
               </span>
             </p>
             <p className='mt-1 flex gap-2'>
@@ -609,7 +645,9 @@ export default function CreditTab({ onPay }: CreditTabProps) {
           </div>
           <DialogFooter>
             <Button onClick={submitPre} disabled={prepaying}>
-              {prepaying ? <Loader2 className='mr-1 h-4 w-4 animate-spin' /> : null}
+              {prepaying ? (
+                <Loader2 className='mr-1 h-4 w-4 animate-spin' />
+              ) : null}
               {t('finance_btn8', '确认')}
             </Button>
             <Button variant='outline' onClick={() => setPreData(null)}>
