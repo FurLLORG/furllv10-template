@@ -1,16 +1,113 @@
 import * as React from 'react'
+import { Squircle } from '@squircle-js/react'
+import { getSvgPath } from 'figma-squircle'
 import { cn } from '@/lib/utils'
 
-function Card({ className, ...props }: React.ComponentProps<'div'>) {
+/** 卡片圆角半径，与 theme 的 --radius-xl（0.625rem + 4px = 14px）保持一致 */
+const CARD_CORNER_RADIUS = 14
+const CARD_CORNER_SMOOTHING = 0.8
+
+const CARD_BASE = 'flex flex-col gap-6 py-6 text-card-foreground'
+
+/**
+ * 卡片边框用 SVG 描边画，而不是 CSS `border`。
+ *
+ * CSS `border` 的圆角是 `border-radius` 的圆弧，而背景被超椭圆 `clip-path` 裁剪；
+ * 两条曲线只在直边段贴合，弯处超椭圆更外凸，边框外沿被多裁掉一块，于是弯处变细。
+ * 这里用 figma-squircle 生成与 `clip-path` 完全相同的路径再描边，
+ * 配合 `vector-effect: non-scaling-stroke`，整圈线宽恒定。
+ */
+function SquircleBorder() {
+  const svgRef = React.useRef<SVGSVGElement>(null)
+  const [size, setSize] = React.useState({ width: 0, height: 0 })
+
+  React.useLayoutEffect(() => {
+    const el = svgRef.current
+    if (!el) return
+    const update = () => {
+      const rect = el.getBoundingClientRect()
+      // 与 @squircle-js/react 内部保持一致：它用 offsetWidth / offsetHeight（整数）算路径，
+      // 这里同样取整，保证描边路径与 clip-path 完全重合
+      const width = Math.round(rect.width)
+      const height = Math.round(rect.height)
+      setSize((prev) =>
+        prev.width === width && prev.height === height
+          ? prev
+          : { width, height }
+      )
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const path = React.useMemo(() => {
+    if (size.width <= 0 || size.height <= 0) return ''
+    return getSvgPath({
+      width: size.width,
+      height: size.height,
+      cornerRadius: CARD_CORNER_RADIUS,
+      cornerSmoothing: CARD_CORNER_SMOOTHING,
+    })
+  }, [size.width, size.height])
+
+  return (
+    <svg
+      ref={svgRef}
+      aria-hidden='true'
+      viewBox={path ? `0 0 ${size.width} ${size.height}` : undefined}
+      className='pointer-events-none absolute inset-0 -z-10 h-full w-full overflow-visible'
+    >
+      {path ? (
+        <path
+          d={path}
+          fill='none'
+          strokeWidth={1}
+          vectorEffect='non-scaling-stroke'
+          className='stroke-border'
+        />
+      ) : null}
+    </svg>
+  )
+}
+
+/**
+ * 卡片统一使用 @squircle-js/react 的超椭圆（figma-squircle 算 SVG 路径 + clip-path），
+ * 不按浏览器分流，所有环境下形状一致。
+ *
+ * clip-path 会裁掉元素自身的外阴影，`box-shadow` 与 `filter: drop-shadow()` 都逃不掉
+ * （绘制顺序 filter → clip-path → mask），所以拆成两层：
+ * - 外层：不裁剪，只挂 `rounded-xl` + `shadow-sm`，同时承接全部布局类
+ * - 内层：绝对定位、`-z-10`、`bg-card`，被裁成超椭圆，负责背景
+ * 边框由同路径的 SVG 描边负责，角部不会出现粗细不均。
+ */
+function Card({
+  className,
+  children,
+  ref,
+  ...props
+}: React.ComponentProps<'div'>) {
   return (
     <div
+      ref={ref}
       data-slot='card'
       className={cn(
-        'flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm',
+        CARD_BASE,
+        'relative isolate rounded-xl shadow-sm',
         className
       )}
       {...props}
-    />
+    >
+      <Squircle
+        aria-hidden='true'
+        cornerRadius={CARD_CORNER_RADIUS}
+        cornerSmoothing={CARD_CORNER_SMOOTHING}
+        className='absolute inset-0 -z-10 bg-card'
+      />
+      <SquircleBorder />
+      {children}
+    </div>
   )
 }
 

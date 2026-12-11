@@ -37,7 +37,9 @@
 
 /* 显式 CSS 类确保动态类名 font-puhui 一定被编译产出（Tailwind v4 按需生成） */
 .font-puhui {
-  font-family: 'AlibabaPuHuiTi-3', 'PingFang SC', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'sans-serif';
+  font-family:
+    'AlibabaPuHuiTi-3', 'PingFang SC', 'Microsoft YaHei', 'SimHei', 'Heiti SC',
+    'sans-serif';
 }
 
 @layer base {
@@ -91,7 +93,9 @@
   padding: 14px 16px !important;
   border-width: 1px !important;
   border-radius: 10px !important;
-  box-shadow: 0 10px 30px rgb(15 23 42 / 18%), 0 2px 8px rgb(15 23 42 / 10%) !important;
+  box-shadow:
+    0 10px 30px rgb(15 23 42 / 18%),
+    0 2px 8px rgb(15 23 42 / 10%) !important;
   font-size: 14px !important;
   font-weight: 500 !important;
 }

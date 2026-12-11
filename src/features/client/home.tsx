@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
+  fetchAnnouncement,
+  fetchBillMonthly,
   fetchClientHost,
   fetchCommon,
   fetchIndex,
   fetchIndexHost,
+  fetchTicketStatistic,
   fetchTickets,
 } from '@/api'
 import {
@@ -13,8 +16,7 @@ import {
   CircleDollarSign,
   CreditCard,
   Ticket,
-  Eye,
-  EyeOff,
+  Megaphone,
   Package,
   PlusCircle,
   ReceiptText,
@@ -28,15 +30,42 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BillMonthlyChart } from '@/features/client/bill-monthly-chart'
 import { formatDateYmd, formatMoney } from '@/features/client/finance/shared'
-import {
-  HOST_STATUS,
-  STATUS_COLORS,
-  STATUS_ORDER,
-} from '@/features/client/host-status'
-import { PieStatusChart } from '@/features/client/pie-status-chart'
+import { HOST_STATUS } from '@/features/client/host-status'
+import { NewsDetailDialog } from '@/features/client/news-detail-dialog'
 
-function daysUntil(ts: number): number {
-  return Math.max(0, Math.ceil((ts * 1000 - Date.now()) / 86400000))
+/** 指标卡里的迷你趋势线：纯 SVG，不引图表库，高度固定不撑高卡片 */
+function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null
+  const width = 48
+  const height = 16
+  const max = Math.max(...values)
+  const min = Math.min(...values)
+  const span = max - min || 1
+  const points = values
+    .map((value, index) => {
+      const x = (index / (values.length - 1)) * width
+      const y = height - 2 - ((value - min) / span) * (height - 4)
+      return `${x.toFixed(1)},${y.toFixed(1)}`
+    })
+    .join(' ')
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      aria-hidden='true'
+      className='shrink-0 text-primary'
+    >
+      <polyline
+        points={points}
+        fill='none'
+        stroke='currentColor'
+        strokeWidth='1.5'
+        strokeLinecap='round'
+        strokeLinejoin='round'
+      />
+    </svg>
+  )
 }
 
 function MetricCard({
@@ -46,6 +75,7 @@ function MetricCard({
   hint,
   loading,
   error,
+  spark,
 }: {
   title: string
   icon: React.ElementType
@@ -53,24 +83,36 @@ function MetricCard({
   hint?: string
   loading?: boolean
   error?: boolean
+  spark?: number[]
 }) {
   return (
-    <Card>
-      <CardHeader className='flex flex-row items-center justify-between gap-2 space-y-0 pb-2'>
+    <Card className='gap-1.5 py-4'>
+      <CardHeader className='flex flex-row items-center justify-between gap-2 space-y-0 px-4'>
         <CardTitle className='text-sm font-medium'>{title}</CardTitle>
         <Icon className='h-4 w-4 shrink-0 text-muted-foreground' />
       </CardHeader>
-      <CardContent>
+      <CardContent className='px-4'>
         {loading ? (
-          <Skeleton className='h-7 w-24' />
+          <Skeleton className='h-8 w-24' />
         ) : error ? (
           <div className='text-sm text-muted-foreground'>加载失败</div>
         ) : (
-          <div className='text-2xl font-bold tabular-nums'>{value}</div>
+          // 数值、百分比、趋势线全部压在同一行：四张卡结构一致，
+          // 不会因为某张多一行而被拉高后底部多出空白（上下边距不等）
+          <div className='flex items-end justify-between gap-2'>
+            <span className='min-w-0 truncate text-2xl font-bold tabular-nums'>
+              {value}
+            </span>
+            <span className='flex shrink-0 items-center gap-2'>
+              {hint ? (
+                <span className='text-xs whitespace-nowrap text-muted-foreground'>
+                  {hint}
+                </span>
+              ) : null}
+              {spark ? <Sparkline values={spark} /> : null}
+            </span>
+          </div>
         )}
-        {!error && hint ? (
-          <p className='text-xs text-muted-foreground'>{hint}</p>
-        ) : null}
       </CardContent>
     </Card>
   )
@@ -114,20 +156,16 @@ export function HomePage() {
     queryFn: () => fetchIndexHost({ page: 1, limit: 5 }),
     retry: false,
   })
-  const allHostsQuery = useQuery({
-    queryKey: ['client-host-all'],
-    queryFn: () => fetchClientHost({ page: 1, limit: 200 }),
-    retry: false,
-  })
-  const expiringQuery = useQuery({
-    queryKey: ['client-host-expiring'],
+  // 只取最近到期的 5 台：既拿接口自带的全套状态计数，又给“最近到期”兜底，
+  // 不再为画饼图拉 200 条产品列表
+  const hostStatsQuery = useQuery({
+    queryKey: ['client-host-stats'],
     queryFn: () =>
       fetchClientHost({
-        tab: 'expiring',
-        orderby: 'due_time',
-        sort: 'asc',
         page: 1,
         limit: 5,
+        orderby: 'due_time',
+        sort: 'asc',
       }),
     retry: false,
   })
@@ -138,27 +176,29 @@ export function HomePage() {
   })
   const ticketsQuery = useQuery({
     queryKey: ['client-tickets'],
-    queryFn: () => fetchTickets({ page: 1, limit: 5 }),
+    queryFn: () => fetchTickets({ page: 1, limit: 3 }),
+    retry: false,
+  })
+  // 工单状态计数（待接单1/待回复2/已回复3/处理中5），首页只用来显示待办压力
+  const ticketStatQuery = useQuery({
+    queryKey: ['client-ticket-statistic'],
+    queryFn: fetchTicketStatistic,
+    retry: false,
+  })
+  // 账单月度数据：与 BillMonthlyChart 同一个 queryKey，共享缓存不重复请求
+  const billQuery = useQuery({
+    queryKey: ['client-bill-monthly'],
+    queryFn: fetchBillMonthly,
+    retry: false,
+  })
+  const announceQuery = useQuery({
+    queryKey: ['client-announce-home'],
+    queryFn: () => fetchAnnouncement({ page: 1, limit: 5 }),
     retry: false,
   })
 
-  // 产品状态分布：支持点击图例隐藏/恢复某个状态
-  const [hiddenStatuses, setHiddenStatuses] = useState<Set<string>>(new Set())
-  function toggleStatus(status: string) {
-    setHiddenStatuses((prev) => {
-      const next = new Set(prev)
-      if (next.has(status)) {
-        next.delete(status)
-      } else {
-        next.add(status)
-      }
-      return next
-    })
-  }
-
   const account = indexQuery.data?.data.account
   const hosts = hostQuery.data?.data.list ?? []
-  const allHosts = allHostsQuery.data?.data.list ?? []
   const websiteName = commonQuery.data?.data.website_name ?? 'FurLL 客户中心'
   // 页面标题（官方 account.js 同款：站点名-首页），覆盖 goodsList/goods 页设置的标题
   useEffect(() => {
@@ -173,34 +213,53 @@ export function HomePage() {
       : `较上月 ${percentNum > 0 ? '+' : ''}${monthPercent}%`
   const loading = indexQuery.isLoading
 
-  // 产品状态分布（饼图数据，全状态）
-  const statusCounts = STATUS_ORDER.map((status) => ({
-    name: HOST_STATUS[status]?.label ?? status,
-    value: allHosts.filter((h) => h.status === status).length,
-    status,
-  })).filter((d) => d.value > 0)
-  const allHostsCount = statusCounts.reduce((sum, d) => sum + d.value, 0)
-  // 百分比一律以全量为分母：图例与 tooltip 必须对得上，隐藏扇区不该改变“产品总数”
-  const pctOf = (value: number) =>
-    allHostsCount > 0 ? Math.round((value / allHostsCount) * 100) : 0
-  // 图例数据：始终展示全部有数量的状态（含已隐藏项，供恢复）
-  const legendData = statusCounts.map((d) => ({ ...d, pct: pctOf(d.value) }))
-  // 注意：自定义百分比字段名用 pct，避免与 recharts label props 的 percent 冲突
-  const pieData = statusCounts
-    .filter((d) => !hiddenStatuses.has(d.status))
-    .map((d) => ({ ...d, pct: pctOf(d.value) }))
-  // 状态分布是按最近 200 台产品本地统计的，达到上限时总数会偏小，需要明说
-  const statusStatsTruncated = allHosts.length >= 200
+  // 产品状态改为大数字分栏：用接口自带的权威计数，不再拉全量列表本地统计
+  const hostCounts = hostStatsQuery.data?.data
+  const productStat: {
+    label: string
+    value: number
+    tone: string
+    tab?: 'using' | 'expiring' | 'overdue'
+  }[] = [
+    { label: '产品总数', value: hostCounts?.count ?? 0, tone: '' },
+    {
+      label: '使用中',
+      value: hostCounts?.using_count ?? 0,
+      tone: '',
+      tab: 'using',
+    },
+    {
+      label: '即将到期',
+      value: hostCounts?.expiring_count ?? 0,
+      tone: '',
+      tab: 'expiring',
+    },
+    {
+      label: '已逾期',
+      value: hostCounts?.overdue_count ?? 0,
+      tone: 'text-red-700 dark:text-red-400',
+      tab: 'overdue',
+    },
+  ]
 
-  const recentHosts = hosts.slice(0, 3)
+  // 工单待办：1待接单 / 2待回复 / 5处理中，已回复(3)不算待办
+  const ticketStat = ticketStatQuery.data?.data
+  const ticketPendingAccept = Number(ticketStat?.['1'] ?? 0)
+  const ticketPendingReply = Number(ticketStat?.['2'] ?? 0)
+  const ticketProcessing = Number(ticketStat?.['5'] ?? 0)
+  const ticketPendingTotal =
+    ticketPendingAccept + ticketPendingReply + ticketProcessing
+
   const tickets = ticketsQuery.data?.data.list ?? []
   const ticketCount = ticketsQuery.data?.data.count ?? 0
-  const expiringHosts = expiringQuery.data?.data.list ?? []
-  const expiringCount =
-    expiringQuery.data?.data.expiring_count ?? account?.expiring_count ?? 0
-  const renewalDays = Number(
-    commonQuery.data?.data.cron_due_renewal_first_day ?? 30
-  )
+
+  // 本月消费迷你趋势：最近 6 个自然月的已支付金额
+  const monthlyPaid = (billQuery.data?.data.months ?? [])
+    .slice(-6)
+    .map((month) => Number(month.paid))
+  const announces = announceQuery.data?.data.list ?? []
+  const [announceOpen, setAnnounceOpen] = useState(false)
+  const [announceId, setAnnounceId] = useState<number | null>(null)
 
   return (
     <div className='space-y-4'>
@@ -221,10 +280,11 @@ export function HomePage() {
             {loading ? (
               <Skeleton className='mt-1.5 h-4 w-80' />
             ) : (
-              <>
-                {websiteName} · ID: {account?.id ?? '--'}
-                {account?.email ? ` · ${account.email}` : ''}
-              </>
+              <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                <span>{websiteName}</span>
+                <span>ID {account?.id ?? '--'}</span>
+                {account?.email ? <span>{account.email}</span> : null}
+              </span>
             )}
           </div>
         </div>
@@ -296,121 +356,167 @@ export function HomePage() {
           loading={loading}
           error={indexQuery.isError}
           hint={account ? monthHint : undefined}
+          spark={monthlyPaid.length > 1 ? monthlyPaid : undefined}
         />
       </div>
 
       {/* 图表区 */}
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-7'>
-        {/* 左列：产品状态分布 / 账单记录 */}
-        <div className='col-span-1 flex flex-col gap-4 lg:col-span-4'>
-          <Card>
-            <CardHeader>
-              <CardTitle>产品状态分布</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {allHostsQuery.isLoading ? (
-                <Skeleton className='h-64 w-full' />
-              ) : allHostsQuery.isError ? (
-                <SectionError
-                  className='h-64'
-                  onRetry={() => allHostsQuery.refetch()}
-                />
-              ) : statusCounts.length === 0 ? (
-                <p className='flex h-64 items-center justify-center text-sm text-muted-foreground'>
-                  暂无产品数据
-                </p>
-              ) : pieData.length === 0 ? (
-                <div className='flex h-64 flex-col items-center justify-center gap-3'>
-                  <p className='text-sm text-muted-foreground'>
-                    已隐藏全部状态
-                  </p>
-                  <Button
-                    variant='outline'
-                    size='sm'
-                    onClick={() => setHiddenStatuses(new Set())}
-                  >
-                    全部恢复
-                  </Button>
-                </div>
-              ) : (
-                <div className='flex flex-col items-center gap-4 sm:flex-row'>
-                  <PieStatusChart data={pieData} total={allHostsCount} />
-                  <div className='w-full space-y-1 sm:w-44'>
-                    {legendData.map((entry) => {
-                      const hidden = hiddenStatuses.has(entry.status)
-                      return (
-                        <button
-                          key={entry.status}
-                          type='button'
-                          onClick={() => toggleStatus(entry.status)}
-                          aria-pressed={!hidden}
-                          title={hidden ? '点击恢复显示' : '点击隐藏'}
-                          className={cn(
-                            'group flex min-h-7 w-full items-center gap-2 rounded px-1.5 py-1 text-sm transition-colors hover:bg-muted/60',
-                            hidden && 'opacity-40'
-                          )}
-                        >
-                          <span className='flex items-center gap-2'>
-                            <span
-                              className='h-2.5 w-2.5 rounded-full'
-                              style={{
-                                background: STATUS_COLORS[entry.status],
-                              }}
-                            />
-                            {entry.name}
-                          </span>
-                          <span className='flex items-baseline gap-1.5'>
-                            <span className='font-medium tabular-nums'>
-                              {entry.value}
-                            </span>
-                            <span className='text-xs text-muted-foreground tabular-nums'>
-                              {entry.pct}%
-                            </span>
-                          </span>
-                          {hidden ? (
-                            <EyeOff className='h-3.5 w-3.5 shrink-0 text-muted-foreground' />
-                          ) : (
-                            <Eye className='h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-60' />
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-              {statusStatsTruncated && !allHostsQuery.isLoading ? (
-                <p className='mt-3 text-xs text-muted-foreground'>
-                  统计基于最近 200 台产品，实际总数可能更多
-                </p>
-              ) : null}
-            </CardContent>
-          </Card>
-
-          <Card className='flex flex-1 flex-col'>
-            <CardHeader>
-              <CardTitle>账单记录</CardTitle>
-            </CardHeader>
-            <CardContent className='flex-1'>
-              <BillMonthlyChart />
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* 最近工单 / 最近产品 / 即将到期 */}
-        <div className='col-span-1 flex flex-col gap-4 lg:col-span-3'>
-          <Card>
+        {/* 六张卡共用同一个七栅格，用行列坐标定位：每行左右两卡自动等高，
+            短的一侧由图表或内容吸收高度，不会再出现整列底部悬空 */}
+        <div className='contents'>
+          <Card className='flex flex-col lg:col-span-7 lg:col-start-1 lg:row-start-1'>
             <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <CardTitle>最近工单</CardTitle>
+              <CardTitle>产品状态</CardTitle>
               <Button variant='ghost' size='sm' asChild>
-                <Link to='/ticket.htm'>
-                  全部
+                <Link to='/productList.htm'>
+                  全部产品
                   <ChevronRight />
                 </Link>
               </Button>
             </CardHeader>
+            <CardContent className='flex flex-1 flex-col justify-center'>
+              {hostStatsQuery.isLoading ? (
+                <div className='grid grid-cols-2 gap-y-5 sm:grid-cols-4'>
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <Skeleton key={i} className='h-12 w-20' />
+                  ))}
+                </div>
+              ) : hostStatsQuery.isError ? (
+                <SectionError onRetry={() => hostStatsQuery.refetch()} />
+              ) : (
+                <>
+                  {/* 大数字分栏：标签在上、数字在下、单位弱化，只用间距分组；
+                      每个数字都可点，直达对应筛选的产品列表 */}
+                  <div className='grid grid-cols-2 gap-y-4 sm:grid-cols-4'>
+                    {productStat.map((item) => (
+                      <Link
+                        key={item.label}
+                        to='/productList.htm'
+                        search={item.tab ? { tab: item.tab } : {}}
+                        title={`查看${item.label}的产品`}
+                        className='-mx-2 rounded-md px-2 py-1 transition-colors hover:bg-muted/50'
+                      >
+                        <p className='text-xs text-muted-foreground'>
+                          {item.label}
+                        </p>
+                        <p
+                          className={cn(
+                            'mt-1 text-3xl font-semibold tabular-nums',
+                            item.value > 0 ? item.tone : ''
+                          )}
+                        >
+                          {item.value}
+                          <span className='ms-1 text-sm font-normal text-muted-foreground'>
+                            个
+                          </span>
+                        </p>
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className='flex flex-col lg:col-span-4 lg:col-start-1 lg:row-start-2'>
+            <CardHeader>
+              <CardTitle>账单记录</CardTitle>
+            </CardHeader>
+            <CardContent className='flex flex-1 flex-col'>
+              <BillMonthlyChart />
+            </CardContent>
+          </Card>
+
+          <Card className='flex flex-col lg:col-span-3 lg:col-start-5 lg:row-start-2'>
+            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
+              <CardTitle>最近公告</CardTitle>
+              <Megaphone className='h-4 w-4 shrink-0 text-muted-foreground' />
+            </CardHeader>
+            <CardContent className='flex flex-1 flex-col justify-center'>
+              {announceQuery.isLoading ? (
+                <div className='space-y-3'>
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} className='h-8 w-full' />
+                  ))}
+                </div>
+              ) : announceQuery.isError ? (
+                <SectionError onRetry={() => announceQuery.refetch()} />
+              ) : announces.length === 0 ? (
+                <p className='py-6 text-center text-sm text-muted-foreground'>
+                  暂无公告
+                </p>
+              ) : (
+                <div className='space-y-1'>
+                  {announces.map((announce) => (
+                    <button
+                      key={announce.id}
+                      type='button'
+                      onClick={() => {
+                        setAnnounceId(announce.id)
+                        setAnnounceOpen(true)
+                      }}
+                      className='-mx-2 flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/60'
+                    >
+                      <span className='min-w-0 flex-1 truncate text-sm'>
+                        {announce.title}
+                      </span>
+                      <span className='shrink-0 text-xs text-muted-foreground tabular-nums'>
+                        {formatDateYmd(announce.create_time)}
+                      </span>
+                      <ChevronRight className='h-3.5 w-3.5 shrink-0 text-muted-foreground' />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className='contents'>
+          <Card className='lg:col-span-3 lg:col-start-5 lg:row-start-3'>
+            <CardHeader>
+              <div className='flex flex-row items-center justify-between'>
+                <CardTitle>最近工单</CardTitle>
+                <Button variant='ghost' size='sm' asChild>
+                  <Link to='/ticket.htm'>
+                    全部
+                    <ChevronRight />
+                  </Link>
+                </Button>
+              </div>
+              {ticketStat ? (
+                ticketPendingTotal > 0 ? (
+                  <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground'>
+                    <span>
+                      待接单{' '}
+                      <strong className='font-semibold text-foreground tabular-nums'>
+                        {ticketPendingAccept}
+                      </strong>
+                    </span>
+                    <span>
+                      待回复{' '}
+                      <strong className='font-semibold text-foreground tabular-nums'>
+                        {ticketPendingReply}
+                      </strong>
+                    </span>
+                    <span>
+                      处理中{' '}
+                      <strong className='font-semibold text-foreground tabular-nums'>
+                        {ticketProcessing}
+                      </strong>
+                    </span>
+                  </div>
+                ) : (
+                  <p className='text-xs text-muted-foreground'>
+                    暂无待处理工单
+                  </p>
+                )
+              ) : null}
+            </CardHeader>
             <CardContent>
               {ticketsQuery.isLoading ? (
-                <div className='min-h-[168px] space-y-3'>
+                <div className='space-y-3'>
                   {Array.from({ length: 3 }).map((_, i) => (
                     <Skeleton key={i} className='h-12 w-full' />
                   ))}
@@ -418,11 +524,11 @@ export function HomePage() {
               ) : ticketsQuery.isError ? (
                 <SectionError onRetry={() => ticketsQuery.refetch()} />
               ) : tickets.length === 0 ? (
-                <p className='flex min-h-[168px] items-center justify-center text-center text-sm text-muted-foreground'>
+                <p className='flex items-center justify-center py-10 text-center text-sm text-muted-foreground'>
                   暂无工单
                 </p>
               ) : (
-                <div className='min-h-[168px] space-y-3'>
+                <div className='space-y-3'>
                   {tickets.map((ticket) => (
                     <Link
                       key={ticket.id}
@@ -460,7 +566,7 @@ export function HomePage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className='flex flex-col lg:col-span-4 lg:col-start-1 lg:row-start-3'>
             <CardHeader className='flex flex-row items-center justify-between space-y-0'>
               <CardTitle>最近产品</CardTitle>
               <Button variant='ghost' size='sm' asChild>
@@ -470,25 +576,25 @@ export function HomePage() {
                 </Link>
               </Button>
             </CardHeader>
-            <CardContent>
+            <CardContent className='flex flex-1 flex-col justify-center'>
               {hostQuery.isLoading ? (
-                <div className='min-h-[168px] space-y-3'>
-                  {Array.from({ length: 3 }).map((_, i) => (
+                <div className='space-y-3'>
+                  {Array.from({ length: 5 }).map((_, i) => (
                     <Skeleton key={i} className='h-12 w-full' />
                   ))}
                 </div>
               ) : hostQuery.isError ? (
                 <SectionError onRetry={() => hostQuery.refetch()} />
-              ) : recentHosts.length === 0 ? (
-                <div className='flex min-h-[168px] flex-col items-center justify-center gap-3'>
+              ) : hosts.length === 0 ? (
+                <div className='flex flex-col items-center justify-center gap-3 py-10'>
                   <p className='text-sm text-muted-foreground'>暂无产品</p>
                   <Button variant='outline' size='sm' asChild>
                     <Link to='/cart/goodsList.htm'>去选购产品</Link>
                   </Button>
                 </div>
               ) : (
-                <div className='min-h-[168px] space-y-3'>
-                  {recentHosts.map((host) => {
+                <div className='space-y-3'>
+                  {hosts.map((host) => {
                     const status = HOST_STATUS[host.status]
                     return (
                       <Link
@@ -501,9 +607,13 @@ export function HomePage() {
                           <p className='truncate text-sm font-medium'>
                             {host.product_name}
                           </p>
-                          <p className='truncate text-xs text-muted-foreground'>
-                            {host.name}
-                            {host.ip ? ` · ${host.ip}` : ''}
+                          <p className='flex items-center gap-2 truncate text-xs text-muted-foreground'>
+                            <span className='truncate'>{host.name}</span>
+                            {host.ip ? (
+                              <span className='shrink-0 tabular-nums'>
+                                {host.ip}
+                              </span>
+                            ) : null}
                           </p>
                           {host.client_notes ? (
                             <p className='truncate text-xs text-muted-foreground'>
@@ -529,86 +639,15 @@ export function HomePage() {
               )}
             </CardContent>
           </Card>
-
-          <Card className='flex flex-1 flex-col'>
-            <CardHeader className='flex flex-row items-center justify-between space-y-0'>
-              <CardTitle>即将到期产品（{renewalDays} 天内）</CardTitle>
-              <div className='flex items-center gap-1'>
-                <Badge
-                  variant='secondary'
-                  className='rounded-full bg-transparent'
-                >
-                  {expiringQuery.isLoading ? '--' : `${expiringCount} 个`}
-                </Badge>
-                <Button variant='ghost' size='sm' asChild>
-                  <Link to='/productList.htm'>
-                    全部
-                    <ChevronRight />
-                  </Link>
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className='flex-1'>
-              {expiringQuery.isLoading ? (
-                <div className='min-h-[168px] space-y-3'>
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <Skeleton key={i} className='h-12 w-full' />
-                  ))}
-                </div>
-              ) : expiringQuery.isError ? (
-                <SectionError onRetry={() => expiringQuery.refetch()} />
-              ) : expiringHosts.length === 0 ? (
-                <p className='flex min-h-[168px] items-center justify-center text-center text-sm text-muted-foreground'>
-                  暂无即将到期产品
-                </p>
-              ) : (
-                <div className='min-h-[168px] space-y-3'>
-                  {expiringHosts.map((host) => {
-                    const left = daysUntil(host.due_time)
-                    return (
-                      <Link
-                        key={host.id}
-                        to='/productdetail.htm'
-                        search={{ id: host.id }}
-                        className='-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/60'
-                      >
-                        <Package className='h-4 w-4 shrink-0 text-muted-foreground' />
-                        <div className='min-w-0 flex-1'>
-                          <p className='truncate text-sm font-medium'>
-                            {host.product_name}
-                          </p>
-                          <p className='truncate text-xs text-muted-foreground'>
-                            {host.name}
-                            {host.ip ? ` · ${host.ip}` : ''}
-                          </p>
-                        </div>
-                        <div className='text-right'>
-                          <Badge
-                            variant='outline'
-                            className={cn(
-                              'border-transparent',
-                              left <= 3
-                                ? 'text-red-700 dark:text-red-400'
-                                : left <= 7
-                                  ? 'text-amber-700 dark:text-amber-400'
-                                  : 'text-muted-foreground'
-                            )}
-                          >
-                            {left === 0 ? '今天到期' : `${left} 天后到期`}
-                          </Badge>
-                          <p className='mt-0.5 text-xs text-muted-foreground tabular-nums'>
-                            {formatDateYmd(host.due_time)}
-                          </p>
-                        </div>
-                      </Link>
-                    )
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </div>
       </div>
+
+      <NewsDetailDialog
+        open={announceOpen}
+        onOpenChange={setAnnounceOpen}
+        newsId={announceId}
+        kind='announce'
+      />
     </div>
   )
 }

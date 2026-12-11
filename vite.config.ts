@@ -120,14 +120,16 @@ const FILING_CSS = `#furll-filing{background:#0c1a36;color:#8a96ab;font-family:s
   #furll-filing a:hover{color:#0e52ff;}
   /* 官网首页（渲染出 <main> 的站点页）回到页脚，恢复深色底与页脚同一套配色 */
   #root:has(main)~#furll-filing{position:static;z-index:auto;background:#0c1a36;color:#8a96ab;border-top:0;}
-  #root:has(main)~#furll-filing::before{content:none;}
+  #root:has(main):not(:has([data-slot='sidebar-inset']))~#furll-filing::before{content:none;}
   #root:has(main)~#furll-filing .filingInformationicon{color:#5b8cff;}
   #root:has(main)~#furll-filing a:hover{color:#fff;}
   /* 会员中心（渲染出 SidebarInset 的控制台外壳）：备案条常驻内容列底部，
-     不用滚到页尾才看见；白底细线，左侧让开 fixed 侧边栏，内容区按底栏高度留出空间 */
-  #root:has([data-slot='sidebar-inset'])~#furll-filing{position:fixed;left:var(--furll-filing-inset,0px);right:0;bottom:0;z-index:30;background:#fff;color:#717278;border-top:1px solid rgba(15,23,42,.07);}
-  #root:has([data-slot='sidebar-inset'])~#furll-filing::before{content:none;}
-  #root:has([data-slot='sidebar-inset']) main{padding-bottom:calc(var(--furll-filing-h,0px) + 1.5rem);}
+     不用滚到页尾才看见；左侧让开 fixed 侧边栏。
+     用与登录页同一套毛玻璃：条子本身半透明+背景模糊，上沿再叠一段渐隐，
+     滚过去的内容先变糊再化进白面，不会像实色条那样把东西一切两半 */
+  #root:has([data-slot='sidebar-inset'])~#furll-filing{position:fixed;left:var(--furll-filing-inset,0px);right:0;bottom:0;z-index:30;color:#717278;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(14px) saturate(1.05);backdrop-filter:blur(14px) saturate(1.05);border-top:0;}
+  /* 内容区留白 = 底栏高度 + 渐隐带高度，保证最末一行能在渐隐带上方完整停住 */
+  #root:has([data-slot='sidebar-inset']) main{padding-bottom:calc(var(--furll-filing-h,0px) + 2.5rem);}
 }`
 
 /** 首屏兜底加载动画：JS 未下载/未执行时浏览器里只剩备案条，这里先用纯 CSS 顶上，
