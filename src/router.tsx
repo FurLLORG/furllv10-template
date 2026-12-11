@@ -39,6 +39,7 @@ import { CertificationStatusPage } from '@/features/client/certification/certifi
 import { ResourceCenterShell } from '@/features/client/news/resource-center-shell'
 import { NewsDetailPage } from '@/features/client/news/news-detail'
 import { SecurityPage } from '@/features/client/security/security'
+import { SecurityLayout } from '@/features/client/security/security-layout'
 import { SshKeyPage } from '@/features/client/security/ssh-key'
 import { SecurityLogPage } from '@/features/client/security/security-log'
 import { SecurityGroupPage } from '@/features/client/security/security-group'
@@ -250,30 +251,38 @@ const newsDetailRoute = createRoute({
   component: NewsDetailPage,
 })
 
+// 安全中心外壳（无路径布局路由）：官方 security.htm 的四个 tab 在 SPA 里是四条独立路由，
+// 收进同一个父路由后切 tab 只替换下方内容体，标题区与分段控件保持挂载（滑块才能连续滑动）
+const securityLayoutRoute = createRoute({
+  getParentRoute: () => clientRoute,
+  id: 'security-layout',
+  component: SecurityLayout,
+})
+
 // 安全中心（官方 /security.htm，API密钥管理；子账户按权限控制 tab 显示）
 const securityRoute = createRoute({
-  getParentRoute: () => clientRoute,
+  getParentRoute: () => securityLayoutRoute,
   path: 'security.htm',
   component: SecurityPage,
 })
 
 // SSH密钥（官方 /security_ssh.htm，IdcsmartSshKey 插件）
 const securitySshRoute = createRoute({
-  getParentRoute: () => clientRoute,
+  getParentRoute: () => securityLayoutRoute,
   path: 'security_ssh.htm',
   component: SshKeyPage,
 })
 
 // API日志（官方 /security_log.htm，GET /console/v1/log?type=api）
 const securityLogRoute = createRoute({
-  getParentRoute: () => clientRoute,
+  getParentRoute: () => securityLayoutRoute,
   path: 'security_log.htm',
   component: SecurityLogPage,
 })
 
 // 安全组（官方 /security_group.htm，IdcsmartCloud 插件，GET /console/v1/security_group）
 const securityGroupRoute = createRoute({
-  getParentRoute: () => clientRoute,
+  getParentRoute: () => securityLayoutRoute,
   path: 'security_group.htm',
   component: SecurityGroupPage,
 })
@@ -412,10 +421,12 @@ const routeTree = rootRoute.addChildren([
     certificationStatusRoute,
     sourceRoute,
     newsDetailRoute,
-    securityRoute,
-    securitySshRoute,
-    securityLogRoute,
-    securityGroupRoute,
+    securityLayoutRoute.addChildren([
+      securityRoute,
+      securitySshRoute,
+      securityLogRoute,
+      securityGroupRoute,
+    ]),
     groupRulesRoute,
     transferRoute,
     settlementRoute,

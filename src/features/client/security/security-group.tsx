@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   createSecurityGroup,
   deleteSecurityGroup,
-  fetchCommon,
   fetchSecurityGroupList,
   updateSecurityGroup,
   type SecurityGroupItem,
@@ -33,24 +32,9 @@ import {
 import { PaginationBar } from '@/features/client/finance/pagination-bar'
 import { formatTimeFull } from '@/features/client/finance/shared'
 import { ConfirmDeleteDialog, SecurityGroupDialog } from './dialogs'
-import { SecurityTabs } from './security-tabs'
 
 export function SecurityGroupPage() {
   const { t } = useClientLang()
-
-  const commonQuery = useQuery({
-    queryKey: ['client-common'],
-    queryFn: fetchCommon,
-    retry: false,
-  })
-  const commonData = commonQuery.data?.data as
-    | Record<string, unknown>
-    | undefined
-
-  useEffect(() => {
-    const base = (commonData?.website_name as string) || 'FurLL'
-    document.title = `${base} - ${t('security_group', '安全组')}`
-  }, [commonData, t])
 
   // ---------- 安全组列表 ----------
   const [page, setPage] = useState(1)
@@ -141,18 +125,7 @@ export function SecurityGroupPage() {
   }
 
   return (
-    <div className='space-y-4'>
-      <div>
-        <h1 className='text-2xl font-bold tracking-tight'>
-          {t('security_title', '安全')}
-        </h1>
-        <p className='mt-1 text-sm text-muted-foreground'>
-          {t('security_group', '安全组')}
-        </p>
-      </div>
-
-      <SecurityTabs active='4' />
-
+    <>
       <Card className='p-5 sm:p-6'>
         <div className='flex items-center justify-between'>
           <Button onClick={openCreate}>
@@ -304,6 +277,6 @@ export function SecurityGroupPage() {
         onConfirm={handleDeleteSubmit}
         onClose={() => setDeleteOpen(false)}
       />
-    </div>
+    </>
   )
 }

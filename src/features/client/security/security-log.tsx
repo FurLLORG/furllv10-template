@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { fetchApiLogList, fetchCommon } from '@/api'
+import { fetchApiLogList } from '@/api'
 import { Search as SearchIcon } from 'lucide-react'
 import { useClientLang } from '@/hooks/use-client-lang'
 import { Card } from '@/components/ui/card'
@@ -16,24 +16,9 @@ import {
 } from '@/components/ui/table'
 import { PaginationBar } from '@/features/client/finance/pagination-bar'
 import { formatTimeFull } from '@/features/client/finance/shared'
-import { SecurityTabs } from './security-tabs'
 
 export function SecurityLogPage() {
   const { t } = useClientLang()
-
-  const commonQuery = useQuery({
-    queryKey: ['client-common'],
-    queryFn: fetchCommon,
-    retry: false,
-  })
-  const commonData = commonQuery.data?.data as
-    | Record<string, unknown>
-    | undefined
-
-  useEffect(() => {
-    const base = (commonData?.website_name as string) || 'FurLL'
-    document.title = `${base} - ${t('security_tab2', 'API日志')}`
-  }, [commonData, t])
 
   // 回车/清空后才应用搜索词（官方 @keypress.enter.native）
   const [keyword, setKeyword] = useState('')
@@ -64,18 +49,7 @@ export function SecurityLogPage() {
   }
 
   return (
-    <div className='space-y-4'>
-      <div>
-        <h1 className='text-2xl font-bold tracking-tight'>
-          {t('security_title', '安全')}
-        </h1>
-        <p className='mt-1 text-sm text-muted-foreground'>
-          {t('security_tab2', 'API日志')}
-        </p>
-      </div>
-
-      <SecurityTabs active='3' />
-
+    <>
       <Card className='p-5 sm:p-6'>
         {/* 搜索 */}
         <div className='flex justify-end'>
@@ -162,6 +136,6 @@ export function SecurityLogPage() {
           }}
         />
       </Card>
-    </div>
+    </>
   )
 }

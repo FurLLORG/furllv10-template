@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -182,155 +183,171 @@ export function RechargeDialog({
   return (
     <TooltipProvider>
       <Dialog open={open} onOpenChange={(v) => !v && onOpenChange(false)}>
-        <DialogContent className='sm:max-w-xl'>
+        <DialogContent className='sm:max-w-xl' preventOutsideClose>
           <DialogHeader>
             <DialogTitle>{t('finance_title4', '充值')}</DialogTitle>
+            <DialogDescription>
+              {t('recharge_dialog_desc', '输入充值金额，提交后生成充值订单并进入支付')}
+            </DialogDescription>
           </DialogHeader>
 
-        <div className='space-y-4'>
-          <div className='flex gap-2'>
-            <div className='relative flex-1'>
-              <Input
-                type='number'
-                min={0}
-                step={0.01}
-                value={amount ?? ''}
-                onChange={(e) => setAmount(e.target.value === '' ? undefined : Number(e.target.value))}
-                placeholder={t('finance_text130', '请输入充值金额')}
-                className='pr-10'
-              />
-              <span className='pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground'>
-                {currencySuffix}
-              </span>
+          <div className='space-y-4'>
+            {/* 金额输入 */}
+            <div className='space-y-2'>
+              <label htmlFor='recharge-amount' className='text-sm font-medium'>
+                {t('recharge_amount_label', '充值金额')}
+              </label>
+              <div className='relative'>
+                <span className='pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground'>
+                  {currencyPrefix}
+                </span>
+                <Input
+                  id='recharge-amount'
+                  type='number'
+                  min={0}
+                  step={0.01}
+                  inputMode='decimal'
+                  value={amount ?? ''}
+                  onChange={(e) =>
+                    setAmount(
+                      e.target.value === '' ? undefined : Number(e.target.value)
+                    )
+                  }
+                  placeholder={t('finance_text130', '请输入充值金额')}
+                  className='h-11 pr-12 pl-8 text-lg font-medium tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+                />
+                <span className='pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground'>
+                  {currencySuffix}
+                </span>
+              </div>
             </div>
-            <Button onClick={handleSubmit} disabled={submitLoading}>
+
+            {showActivity && (
+              <>
+                {rechargeTip.length > 0 && (
+                  <div className='space-y-1 rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground'>
+                    {rechargeTip.map((tip, index) => (
+                      <p key={index}>{tip}</p>
+                    ))}
+                  </div>
+                )}
+                <div className='space-y-3'>
+                  <div className='flex items-center gap-1.5 text-sm font-medium'>
+                    <span>{t('coin_text12', '充值活动')}</span>
+                    {coinClientCoupon.coin_description_open === 1 &&
+                      coinClientCoupon.coin_description && (
+                        <Tooltip>
+                          <TooltipTrigger type='button' asChild>
+                            <span className='cursor-help text-muted-foreground'>
+                              <Info className='h-4 w-4' />
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <div
+                              className='max-w-xs text-xs'
+                              dangerouslySetInnerHTML={{
+                                __html: coinClientCoupon.coin_description,
+                              }}
+                            />
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                  </div>
+                  {rechargeActive.map((item) => (
+                    <div key={item.id} className='rounded-lg border p-3'>
+                      <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
+                        <span className='font-medium'>{item.name}</span>
+                        <span className='text-xs text-muted-foreground'>
+                          {activityTime(item)}
+                        </span>
+                      </div>
+                      <div className='mt-2 grid gap-2 sm:grid-cols-3'>
+                        {item.type === 'gradient' &&
+                          item.return?.map((items, index) => {
+                            const active =
+                              Number(amount) >= Number(items.amount) &&
+                              (index === (item.return?.length ?? 0) - 1 ||
+                                Number(amount) <
+                                  Number(item.return![index + 1]?.amount))
+                            return (
+                              <button
+                                key={items.id}
+                                type='button'
+                                onClick={() => setAmount(Number(items.amount))}
+                                className={`rounded-lg border p-3 text-left transition-colors ${
+                                  active
+                                    ? 'border-primary bg-primary/5'
+                                    : 'hover:border-foreground/20 hover:bg-muted/40'
+                                }`}
+                              >
+                                <div className='text-lg font-semibold tabular-nums'>
+                                  <span className='text-xs font-normal text-muted-foreground'>
+                                    {currencyPrefix}
+                                  </span>
+                                  {items.amount}
+                                </div>
+                                <div className='mt-1 text-xs text-muted-foreground'>
+                                  {t('coin_text13', '充值')}
+                                  {items.amount}
+                                  {t('coin_text14', '赠送')}
+                                  {items.award}
+                                  {coinClientCoupon.name ?? ''}
+                                </div>
+                              </button>
+                            )
+                          })}
+                        {item.type === 'proportion' && (
+                          <button
+                            type='button'
+                            onClick={() => setAmount(Number(item.recharge_min))}
+                            className={`rounded-lg border p-3 text-left transition-colors ${
+                              Number(amount) >= Number(item.recharge_min)
+                                ? 'border-primary bg-primary/5'
+                                : 'hover:border-foreground/20 hover:bg-muted/40'
+                            }`}
+                          >
+                            <div className='text-lg font-semibold tabular-nums'>
+                              <span className='text-xs font-normal text-muted-foreground'>
+                                {currencyPrefix}
+                              </span>
+                              {item.recharge_min}
+                            </div>
+                            <div className='mt-1 text-xs text-muted-foreground'>
+                              {t('coin_text15', '最低充值')}
+                              {item.recharge_min}
+                              <br />
+                              {t('coin_text16', '赠送充值金额')}
+                              {Number(item.recharge_proportion)}%
+                              {coinClientCoupon.name ?? ''}
+                            </div>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {(commonData.recharge_money_notice_content as string) && (
+              <div
+                className='rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground'
+                dangerouslySetInnerHTML={{
+                  __html: commonData.recharge_money_notice_content as string,
+                }}
+              />
+            )}
+          </div>
+
+          <DialogFooter className='gap-2'>
+            <Button variant='outline' onClick={() => onOpenChange(false)}>
+              {t('pay_text12', '取消')}
+            </Button>
+            <Button onClick={handleSubmit} disabled={submitLoading || !amount}>
               {submitLoading && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
               {t('finance_btn6', '提交')}
             </Button>
-          </div>
-
-          {showActivity && (
-            <>
-              {rechargeTip.length > 0 && (
-                <div className='space-y-1 rounded-md border bg-muted/40 px-3 py-2 text-xs'>
-                  {rechargeTip.map((tip, index) => (
-                    <p key={index}>{tip}</p>
-                  ))}
-                </div>
-              )}
-              <div className='space-y-3'>
-                <div className='flex items-center gap-1.5 text-sm font-medium'>
-                  <span>{t('coin_text12', '充值活动')}</span>
-                  {coinClientCoupon.coin_description_open === 1 &&
-                    coinClientCoupon.coin_description && (
-                      <Tooltip>
-                        <TooltipTrigger type='button' asChild>
-                          <span className='cursor-help text-muted-foreground'>
-                            <Info className='h-4 w-4' />
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <div
-                            className='max-w-xs text-xs'
-                            dangerouslySetInnerHTML={{
-                              __html: coinClientCoupon.coin_description,
-                            }}
-                          />
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
-                </div>
-                {rechargeActive.map((item) => (
-                  <div key={item.id} className='rounded-md border p-3'>
-                    <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
-                      <span className='font-medium'>{item.name}</span>
-                      <span className='text-xs text-muted-foreground'>
-                        {activityTime(item)}
-                      </span>
-                    </div>
-                    <div className='mt-2 grid gap-2 sm:grid-cols-3'>
-                      {item.type === 'gradient' &&
-                        item.return?.map((items, index) => {
-                          const active =
-                            Number(amount) >= Number(items.amount) &&
-                            (index === (item.return?.length ?? 0) - 1 ||
-                              Number(amount) <
-                                Number(item.return![index + 1]?.amount))
-                          return (
-                            <button
-                              key={items.id}
-                              type='button'
-                              onClick={() => setAmount(Number(items.amount))}
-                              className={`rounded-md border p-3 text-left transition-colors ${
-                                active
-                                  ? 'border-primary bg-primary/5'
-                                  : 'hover:border-border'
-                              }`}
-                            >
-                              <div className='text-lg font-semibold tabular-nums'>
-                                <span className='text-xs font-normal text-muted-foreground'>
-                                  {currencyPrefix}
-                                </span>
-                                {items.amount}
-                              </div>
-                              <div className='mt-1 text-xs text-muted-foreground'>
-                                {t('coin_text13', '充值')}
-                                {items.amount}
-                                {t('coin_text14', '赠送')}
-                                {items.award}
-                                {coinClientCoupon.name ?? ''}
-                              </div>
-                            </button>
-                          )
-                        })}
-                      {item.type === 'proportion' && (
-                        <button
-                          type='button'
-                          onClick={() => setAmount(Number(item.recharge_min))}
-                          className={`rounded-md border p-3 text-left transition-colors ${
-                            Number(amount) >= Number(item.recharge_min)
-                              ? 'border-primary bg-primary/5'
-                              : 'hover:border-border'
-                          }`}
-                        >
-                          <div className='text-lg font-semibold tabular-nums'>
-                            <span className='text-xs font-normal text-muted-foreground'>
-                              {currencyPrefix}
-                            </span>
-                            {item.recharge_min}
-                          </div>
-                          <div className='mt-1 text-xs text-muted-foreground'>
-                            {t('coin_text15', '最低充值')}
-                            {item.recharge_min}
-                            <br />
-                            {t('coin_text16', '赠送充值金额')}
-                            {Number(item.recharge_proportion)}%
-                            {coinClientCoupon.name ?? ''}
-                          </div>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {(commonData.recharge_money_notice_content as string) && (
-            <div
-              className='rounded-md border bg-muted/40 px-3 py-2 text-xs'
-              dangerouslySetInnerHTML={{
-                __html: commonData.recharge_money_notice_content as string,
-              }}
-            />
-          )}
-        </div>
-
-        <DialogFooter>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>
-            {t('pay_text12', '取消')}
-          </Button>
-        </DialogFooter>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </TooltipProvider>

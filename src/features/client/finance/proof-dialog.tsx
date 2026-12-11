@@ -18,6 +18,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -218,11 +219,14 @@ export function ProofDialog({
   return (
     <div>
       <Dialog open={open} onOpenChange={(v) => !v && onOpenChange(false)}>
-        <DialogContent className='sm:max-w-lg'>
+        <DialogContent className='sm:max-w-lg' preventOutsideClose>
           {isLook ? (
             <>
               <DialogHeader>
                 <DialogTitle>{t('finance_custom19', '查看凭证')}</DialogTitle>
+                <DialogDescription>
+                  {t('finance_custom6', '订单ID')}：{orderId}
+                </DialogDescription>
               </DialogHeader>
               <div className='space-y-2'>
                 {fileList.map((item, index) => (
@@ -230,15 +234,25 @@ export function ProofDialog({
                     key={`${item.save_name}-${index}`}
                     type='button'
                     onClick={() => clickFile(item)}
-                    className='flex w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted'
+                    className='flex w-full items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted/60'
                   >
-                    <FileText className='h-4 w-4 shrink-0' />
-                    <span className='truncate'>{item.name}</span>
+                    {isImageFile(item.url, item.name) ? (
+                      <img
+                        src={item.url}
+                        alt=''
+                        className='h-8 w-8 shrink-0 rounded object-cover'
+                      />
+                    ) : (
+                      <FileText className='h-4 w-4 shrink-0 text-muted-foreground' />
+                    )}
+                    <span className='min-w-0 flex-1 truncate'>
+                      {item.name || item.save_name}
+                    </span>
                   </button>
                 ))}
                 {fileList.length === 0 && (
                   <p className='py-6 text-center text-sm text-muted-foreground'>
-                    {t('finance_text58', '关闭')}
+                    {t('finance_custom_no_voucher', '该订单暂无凭证文件')}
                   </p>
                 )}
               </div>
@@ -252,13 +266,13 @@ export function ProofDialog({
             <>
               <DialogHeader>
                 <DialogTitle>
-                  <div className='flex items-baseline justify-between gap-3'>
+                  <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
                     <span>
                       {t('finance_custom6', '订单ID')}：{orderId}
                     </span>
                     <span className='text-sm font-normal text-muted-foreground'>
                       {t('pay_text2', '应付金额')}
-                      <span className='ml-1 font-semibold text-foreground'>
+                      <span className='ml-1 font-semibold text-foreground tabular-nums'>
                         {currencyPrefix}
                         {formatMoney(orderInfo?.amount)}
                         {currencyCode}
@@ -266,24 +280,27 @@ export function ProofDialog({
                     </span>
                   </div>
                 </DialogTitle>
+                <DialogDescription>
+                  {t('finance_custom_desc', '按下方账户信息完成转账后，上传转账凭证等待审核')}
+                </DialogDescription>
               </DialogHeader>
 
               <div className='space-y-4'>
                 {/* 待付金额 / 已用余额 */}
-                <div className='rounded-md border p-3 text-sm'>
-                  <div>
-                    {t('finance_custom11', '还需支付')}：
-                    <span className='font-semibold'>
+                <div className='flex flex-wrap items-baseline justify-between gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-xs text-muted-foreground'>
+                  <span>
+                    {t('finance_custom11', '还需支付')}
+                    <span className='ml-1 text-lg font-semibold text-foreground tabular-nums'>
                       {currencyPrefix}
                       {formatMoney(Number(orderInfo?.amount_unpaid))}
                       {currencyCode}
                     </span>
-                  </div>
-                  <p className='mt-1 text-xs text-muted-foreground'>
-                    ({t('finance_custom12', '余额已抵扣')}：{currencyPrefix}
+                  </span>
+                  <span>
+                    {t('finance_custom12', '余额已抵扣')} {currencyPrefix}
                     {formatMoney(orderInfo?.credit)}
-                    {currencyCode})
-                  </p>
+                    {currencyCode}
+                  </span>
                 </div>
 
                 {/* 转账信息 */}
@@ -294,58 +311,74 @@ export function ProofDialog({
                     </div>
                   ) : (
                     <div
-                      className='break-all rounded-md border p-3 text-sm'
+                      className='break-all rounded-xl border px-4 py-3 text-sm'
                       dangerouslySetInnerHTML={{ __html: payHtml }}
                     />
                   )}
                 </div>
 
-                {/* 步骤条 */}
-                <div className='grid grid-cols-4 gap-1 text-center text-xs text-muted-foreground'>
-                  {stepLabels.map((label, index) => (
-                    <div key={index}>
-                      <span className='block'>{index + 1}</span>
-                      <span
-                        className={
-                          orderStatus === 'ReviewFail' && index === 2
-                            ? 'text-destructive'
-                            : index < stepNum
-                              ? 'text-foreground'
-                              : ''
-                        }
-                      >
-                        {label}
-                      </span>
-                      {orderStatus === 'ReviewFail' && index === 2 && (
-                        <span className='flex items-center justify-center gap-1'>
-                          <span className='cursor-help text-muted-foreground' title={reviewFailReason}>
-                            ?
-                          </span>
+                {/* 步骤条：序号承担状态色，文字用前景色保持可读 */}
+                <ol className='flex items-start gap-1 text-center text-xs'>
+                  {stepLabels.map((label, index) => {
+                    const failed = orderStatus === 'ReviewFail' && index === 2
+                    const done = index < stepNum
+                    return (
+                      <li key={index} className='flex flex-1 flex-col items-center gap-1.5'>
+                        <span
+                          className={
+                            failed
+                              ? 'flex size-6 items-center justify-center rounded-full bg-destructive/10 font-medium text-destructive tabular-nums'
+                              : done
+                                ? 'flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground font-medium tabular-nums'
+                                : 'flex size-6 items-center justify-center rounded-full bg-muted font-medium text-muted-foreground tabular-nums'
+                          }
+                        >
+                          {index + 1}
                         </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                        <span
+                          className={
+                            failed
+                              ? 'text-destructive'
+                              : done
+                                ? 'text-foreground'
+                                : 'text-muted-foreground'
+                          }
+                        >
+                          {label}
+                        </span>
+                        {failed && reviewFailReason ? (
+                          <span
+                            className='max-w-24 truncate text-[11px] text-muted-foreground'
+                            title={reviewFailReason}
+                          >
+                            {reviewFailReason}
+                          </span>
+                        ) : null}
+                      </li>
+                    )
+                  })}
+                </ol>
 
                 {/* 上传区 */}
                 <div>
                   <p className='mb-2 text-sm font-medium'>
                     {t('finance_custom4', '上传凭证')}
                   </p>
-                  <div
-                    className='cursor-pointer rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground hover:bg-muted/40'
+                  <button
+                    type='button'
+                    className='w-full cursor-pointer rounded-xl border border-dashed px-4 py-5 text-center text-sm text-muted-foreground transition-colors hover:bg-muted/40'
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <p>
                       {t('finance_custom16', '将文件拖到此处或')}
-                      <em className='not-italic text-primary'>
+                      <em className='text-primary not-italic'>
                         {t('finance_custom17', '点击上传')}
                       </em>
                     </p>
                     <p className='mt-1 text-xs'>
                       {t('finance_custom18', '最多上传10个文件，限制图片或PDF格式。')}
                     </p>
-                  </div>
+                  </button>
                   <input
                     ref={fileInputRef}
                     type='file'
@@ -359,11 +392,11 @@ export function ProofDialog({
                       {fileList.map((item, index) => (
                         <div
                           key={`${item.save_name}-${index}`}
-                          className='flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs'
+                          className='flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs'
                         >
                           <button
                             type='button'
-                            className='flex min-w-0 flex-1 items-center gap-1.5 truncate hover:text-primary'
+                            className='flex min-w-0 flex-1 items-center gap-2 truncate text-left hover:text-primary'
                             onClick={() => clickFile(item)}
                           >
                             {isImageFile(item.url, item.name) ? (
@@ -373,7 +406,7 @@ export function ProofDialog({
                                 className='h-5 w-5 shrink-0 rounded object-cover'
                               />
                             ) : (
-                              <FileText className='h-4 w-4 shrink-0' />
+                              <FileText className='h-4 w-4 shrink-0 text-muted-foreground' />
                             )}
                             <span className='truncate'>{item.name}</span>
                           </button>
@@ -381,7 +414,7 @@ export function ProofDialog({
                             type='button'
                             aria-label='移除'
                             onClick={() => removeFile(item)}
-                            className='text-muted-foreground hover:text-foreground'
+                            className='shrink-0 text-muted-foreground hover:text-foreground'
                           >
                             <X className='h-3.5 w-3.5' />
                           </button>
@@ -392,7 +425,7 @@ export function ProofDialog({
                 </div>
               </div>
 
-              <DialogFooter>
+              <DialogFooter className='gap-2'>
                 <Button variant='outline' onClick={() => setShowChangeWay(true)}>
                   {t('finance_custom14', '变更支付方式')}
                 </Button>

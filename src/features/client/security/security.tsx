@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   createApiKey,
   deleteApiKey,
   fetchApiKeyList,
-  fetchCommon,
   updateApiWhiteList,
   type ApiKeyItem,
   type CreateApiKeyResult,
@@ -39,26 +38,10 @@ import {
   WhiteListDialog,
 } from './dialogs'
 import { useSecurityAccess } from './security-access'
-import { SecurityTabs } from './security-tabs'
 
 export function SecurityPage() {
   const { t } = useClientLang()
   const { canApi, loading: accessLoading } = useSecurityAccess()
-
-  // 通用配置（页面标题）
-  const commonQuery = useQuery({
-    queryKey: ['client-common'],
-    queryFn: fetchCommon,
-    retry: false,
-  })
-  const commonData = commonQuery.data?.data as
-    | Record<string, unknown>
-    | undefined
-
-  useEffect(() => {
-    const base = (commonData?.website_name as string) || 'FurLL'
-    document.title = `${base} - ${t('security_title', '安全')}`
-  }, [commonData, t])
 
   // ---------- API密钥列表 ----------
   const [page, setPage] = useState(1)
@@ -194,18 +177,7 @@ export function SecurityPage() {
   }
 
   return (
-    <div className='space-y-4'>
-      <div>
-        <h1 className='text-2xl font-bold tracking-tight'>
-          {t('security_title', '安全')}
-        </h1>
-        <p className='mt-1 text-sm text-muted-foreground'>
-          {t('security_tips0', '管理 API 密钥与访问权限')}
-        </p>
-      </div>
-
-      <SecurityTabs active='1' />
-
+    <>
       {!accessLoading && canApi ? (
         <Card className='p-5 sm:p-6'>
           {/* 创建API */}
@@ -390,6 +362,6 @@ export function SecurityPage() {
         onSubmit={handleWhiteSubmit}
         onClose={() => setWhiteOpen(false)}
       />
-    </div>
+    </>
   )
 }

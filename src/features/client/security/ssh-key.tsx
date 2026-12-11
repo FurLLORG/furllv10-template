@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   createSshKey,
   deleteSshKey,
-  fetchCommon,
   fetchSshKeyList,
   updateSshKey,
   type SshKeyItem,
@@ -31,24 +30,9 @@ import {
 } from '@/components/ui/table'
 import { PaginationBar } from '@/features/client/finance/pagination-bar'
 import { ConfirmDeleteDialog, SshKeyDialog } from './dialogs'
-import { SecurityTabs } from './security-tabs'
 
 export function SshKeyPage() {
   const { t } = useClientLang()
-
-  const commonQuery = useQuery({
-    queryKey: ['client-common'],
-    queryFn: fetchCommon,
-    retry: false,
-  })
-  const commonData = commonQuery.data?.data as
-    | Record<string, unknown>
-    | undefined
-
-  useEffect(() => {
-    const base = (commonData?.website_name as string) || 'FurLL'
-    document.title = `${base} - ${t('security_tab1', 'SSH密钥')}`
-  }, [commonData, t])
 
   // ---------- SSH密钥列表 ----------
   const [page, setPage] = useState(1)
@@ -149,21 +133,7 @@ export function SshKeyPage() {
   }
 
   return (
-    <div className='space-y-4'>
-      <div>
-        <h1 className='text-2xl font-bold tracking-tight'>
-          {t('security_title', '安全')}
-        </h1>
-        <p className='mt-1 text-sm text-muted-foreground'>
-          {t(
-            'security_tips6',
-            '密钥将用于创建实例时使用，您可以使用您的私钥登陆云服务器'
-          )}
-        </p>
-      </div>
-
-      <SecurityTabs active='2' />
-
+    <>
       <Card className='p-5 sm:p-6'>
         <div className='flex items-center justify-between'>
           <Button onClick={openCreate}>
@@ -287,6 +257,6 @@ export function SshKeyPage() {
         onConfirm={handleDeleteSubmit}
         onClose={() => setDeleteOpen(false)}
       />
-    </div>
+    </>
   )
 }

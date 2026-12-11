@@ -16,6 +16,18 @@ export interface SecurityTabItem {
   href: string
 }
 
+/** 路由 pathname → tab key（四个 tab 在官方是同一页面的 name，SPA 里是四条独立路由） */
+const TAB_PATH: Record<string, SecurityTabKey> = {
+  '/security.htm': '1',
+  '/security_ssh.htm': '2',
+  '/security_log.htm': '3',
+  '/security_group.htm': '4',
+}
+
+export function securityTabFromPath(pathname: string): SecurityTabKey {
+  return TAB_PATH[pathname] ?? '1'
+}
+
 /**
  * 安全中心访问控制（复刻官方 asideMenu 的 getRule 逻辑）：
  * - 主账户 rules='all' → 全部可见

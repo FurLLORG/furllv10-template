@@ -128,10 +128,35 @@ function resolveIcon(item: MenuItem): { icon?: LucideIcon; iconClass?: string } 
 }
 
 /**
+ * 功能区分组：一个菜单项负责的其它页面。
+ *
+ * 官方 asideMenu 只按 url 精确匹配，而安全中心的 SSH密钥/API日志/安全组是
+ * 独立路由页面（security_ssh.htm 等，与 security.htm 不共享路径前缀），
+ * 切过去后侧边栏会整条失去高亮。这里把同一功能区的页面挂回主菜单项，
+ * 高亮与滑块动画都沿用主菜单项。
+ */
+const SECTION_ROUTES: Record<string, string[]> = {
+  '/security.htm': [
+    '/security.htm',
+    '/security_ssh.htm',
+    '/security_log.htm',
+    '/security_group.htm',
+    '/group_rules.htm',
+  ],
+}
+
+/** pathname 是否属于该菜单项所在的功能区（菜单项自身的 pathname 不算，由调用方先行匹配） */
+export function navSectionMatch(pathname: string, sectionUrl: string): boolean {
+  const members = SECTION_ROUTES[sectionUrl]
+  return members ? members.includes(pathname) : false
+}
+
+/**
  * 链接与当前地址是否匹配：
  * - 不带 search 的菜单项按 pathname 匹配（home.htm / productList.htm 等）
  * - 带 search 的菜单项（product.htm?m=2403）要求 query 键值一致，
  *   避免多个同为 /product.htm 的模块菜单（不同 ?m=）同时高亮
+ * - pathname 不同但同属一个功能区（SECTION_ROUTES）时也算匹配
  */
 export function navLinkActive(
   href: string,
@@ -139,7 +164,8 @@ export function navLinkActive(
 ): boolean {
   const [hrefBase, hrefQuery = ''] = href.split('?')
   const urlBase = target.url?.split('?')[0]
-  if (hrefBase !== urlBase) return false
+  if (!urlBase) return false
+  if (hrefBase !== urlBase) return navSectionMatch(hrefBase, urlBase)
   if (!target.search || Object.keys(target.search).length === 0) return true
   const params = new URLSearchParams(hrefQuery)
   return Object.entries(target.search).every(

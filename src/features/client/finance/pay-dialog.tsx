@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Copy, Loader2, X } from 'lucide-react'
+import { Check, Clock, Copy, Loader2, Wallet } from 'lucide-react'
 import {
   applyCoin as applyCoinApi,
   applyVoucher as applyVoucherApi,
@@ -29,6 +29,7 @@ import {
 import { fetchAccount, fetchCommon } from '@/api'
 import { getErrorMessage } from '@/lib/api'
 import { installedAddons } from '@/lib/addons'
+import { cn } from '@/lib/utils'
 import { useClientLang } from '@/hooks/use-client-lang'
 import { formatMoney, formatTime } from '@/features/client/finance/shared'
 import { Button } from '@/components/ui/button'
@@ -36,6 +37,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -254,22 +256,17 @@ function CoinSelectDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
-      <DialogContent className='sm:max-w-md'>
-        <DialogHeader className='flex flex-row items-center justify-between'>
+      <DialogContent className='sm:max-w-md' preventOutsideClose>
+        <DialogHeader>
           <DialogTitle>
             {t('coin_text32', '选择')}
             {coinNameShow}
           </DialogTitle>
-          <Button
-            type='button'
-            variant='ghost'
-            size='icon'
-            className='h-6 w-6'
-            onClick={handleClose}
-            aria-label='关闭'
-          >
-            <X className='h-4 w-4' />
-          </Button>
+          <DialogDescription>
+            {t('coin_text_select_tip', '勾选要抵扣的')}
+            {coinNameShow}
+            {t('coin_text_select_tip2', '，或开启自动选择')}
+          </DialogDescription>
         </DialogHeader>
         <div className='space-y-3'>
           {loading && (
@@ -279,28 +276,34 @@ function CoinSelectDialog({
           )}
           {!loading && coinList.length > 0 && (
             <>
-              <div className='flex flex-wrap items-center gap-2 text-sm'>
+              <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm'>
                 <span className='text-muted-foreground'>
-                  {t('coin_text33', '使用')}
-                  {coinNameShow}（{t('coin_text34', '总抵扣金额')}：
-                  <span className='text-foreground'>
+                  {t('coin_text35', '已选')}
+                  <span className='mx-1 font-medium text-foreground tabular-nums'>
+                    {autoFlag ? coinCouponsCount : ids.length}
+                  </span>
+                  {t('coin_text36', '张')}
+                </span>
+                <span className='text-muted-foreground'>
+                  {t('coin_text45', '可抵扣')}
+                  <span className='ml-1 font-medium text-foreground tabular-nums'>
                     {currencyPrefix}
                     {coinAmount}
                   </span>
-                  ，{t('coin_text35', '已选')}
-                  {autoFlag ? coinCouponsCount : ids.length}
-                  {t('coin_text36', '张')},{t('coin_text37', '可使用')}
-                  <span>{coinList.length}</span>
-                  {t('coin_text36', '张')}）
                 </span>
               </div>
-              <div className='flex items-center gap-2 text-sm'>
+              <label className='flex cursor-pointer items-center gap-2 text-sm'>
                 <Checkbox
                   checked={autoFlag}
                   onCheckedChange={(v) => handleAutoChange(!!v)}
                 />
                 <span>{t('coin_text38', '自动选择')}</span>
-              </div>
+                <span className='text-xs text-muted-foreground'>
+                  {t('coin_text37', '可使用')}
+                  {coinList.length}
+                  {t('coin_text36', '张')}
+                </span>
+              </label>
             </>
           )}
           {!loading && coinList.length === 0 && (
@@ -317,17 +320,11 @@ function CoinSelectDialog({
               return (
                 <div
                   key={item.id}
-                  className='flex items-start justify-between gap-3 rounded-md border p-3'
+                  className='flex items-start justify-between gap-3 rounded-lg border p-3'
                 >
                   <div className='min-w-0 space-y-1'>
                     <div className='text-base font-semibold tabular-nums'>
-                      {item.leave_amount != null
-                        ? String(item.leave_amount).split('.')[0]
-                        : ''}
-                      {item.leave_amount != null &&
-                      String(item.leave_amount).split('.')[1]
-                        ? `.${String(item.leave_amount).split('.')[1]}`
-                        : ''}
+                      {formatMoney(item.leave_amount)}
                     </div>
                     <div className='text-sm'>{item.name}</div>
                     {discount > 0 && selected && (
@@ -1034,139 +1031,242 @@ export function PayDialog({
   }
 
   const f = flow.current
-  const isShowCreditGateway =
-    f.gateway === 'CreditLimit'
+  const isShowCreditGateway = f.gateway === 'CreditLimit'
   const showBalanceCheck =
     f.gateway !== 'credit' &&
     f.gateway !== 'CreditLimit' &&
     f.balance > 0 &&
     f.orderCustomfields?.is_pre_invoice !== 1
   const showConfirmBtn = !f.isShowPay || f.gateway === 'CreditLimit'
+  const payMethodLabel =
+    f.gateway === 'UserCustom'
+      ? t('pay_text7', '线下支付')
+      : f.gateway === 'credit'
+        ? t('order_text8', '余额支付')
+        : f.gateway === 'CreditLimit'
+          ? t('coin_text62', '信用额支付')
+          : t('pay_text8', '扫码支付')
+  const hasDeduction = !f.isCz && (showBalanceCheck || f.showCoin || f.showCoupon)
 
   return (
     <div>
       {!proofMode && (
         <Dialog open={open} onOpenChange={(v) => !v && closeDialog(true)}>
-          <DialogContent className='sm:max-w-lg'>
+          <DialogContent className='sm:max-w-xl' preventOutsideClose>
             <DialogHeader>
-              <DialogTitle>{t('coin_text24', '提交成功')}</DialogTitle>
+              <DialogTitle>{t('pay_dialog_title', '支付订单')}</DialogTitle>
+              <DialogDescription className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                <span>
+                  {t('coin_text26', '请尽快付款，订单号')}：ID-{f.orderId}
+                </span>
+                {f.orderData && Number(f.orderData.unpaid_timeout) > 0 && (
+                  <span className='inline-flex items-center gap-1'>
+                    <Clock className='h-3.5 w-3.5' />
+                    {t('coin_text137', '剩余支付时间')}
+                    <span className='font-medium text-foreground tabular-nums'>
+                      {formatRemainTime(f.remainPayTime)}
+                    </span>
+                  </span>
+                )}
+              </DialogDescription>
             </DialogHeader>
 
             <div className='space-y-4'>
-              {/* 顶部订单信息 */}
-              <div className='flex items-start justify-between gap-3 rounded-md border p-3'>
-                <div className='space-y-1'>
-                  <div className='text-sm font-medium'>
-                    {t('coin_text25', '订单提交成功了，去付款咯~')}
-                    {f.orderData &&
-                      Number(f.orderData.unpaid_timeout) > 0 && (
-                        <span className='ml-2 text-xs text-muted-foreground'>
-                          {t('coin_text137', '剩余支付时间')}：
-                          {formatRemainTime(f.remainPayTime)}
-                        </span>
-                      )}
-                  </div>
-                  <div className='text-xs text-muted-foreground'>
-                    {t('coin_text26', '请尽快付款，订单号')}：ID-{f.orderId}
-                  </div>
-                </div>
-                <div className='text-right text-sm'>
-                  <div>
-                    {f.gateway === 'UserCustom'
-                      ? t('pay_text7', '线下支付')
-                      : f.gateway === 'credit'
-                        ? t('order_text8', '余额支付')
-                        : f.gateway === 'CreditLimit'
-                          ? t('coin_text62', '信用额支付')
-                          : t('pay_text8', '扫码支付')}
-                    {t('coin_text27', '金额')}：{currencyPrefix}
-                    <span className='font-semibold'>
+              {/* 金额概览：应付金额为主视觉，订单金额为辅助信息 */}
+              <div className='rounded-xl border bg-muted/30 p-4'>
+                <div className='flex flex-wrap items-end justify-between gap-3'>
+                  <div className='min-w-0'>
+                    <p className='text-xs text-muted-foreground'>
+                      {payMethodLabel}
+                      {t('coin_text27', '金额')}
+                    </p>
+                    <p className='mt-1 text-3xl font-semibold tracking-tight tabular-nums'>
+                      <span className='mr-1 text-lg font-normal text-muted-foreground'>
+                        {currencyPrefix}
+                      </span>
                       {f.priceLoading ? '--' : calcPayAmount()}
-                    </span>
-                    {currencyCode}
+                      <span className='ml-1 text-sm font-normal text-muted-foreground'>
+                        {currencyCode}
+                      </span>
+                    </p>
                   </div>
-                  <div>
-                    {t('coin_text28', '订单金额')}：{currencyPrefix}
-                    <span className='font-semibold'>
+                  <p className='text-xs text-muted-foreground'>
+                    {t('coin_text28', '订单金额')}
+                    <span className='ml-1 font-medium text-foreground tabular-nums'>
+                      {currencyPrefix}
                       {f.priceLoading ? '--' : calcShowOriginAmount()}
+                      {currencyCode ? ` ${currencyCode}` : ''}
                     </span>
-                    {currencyCode}
-                  </div>
+                  </p>
                 </div>
               </div>
 
               {/* 充值通知 */}
               {f.isCz && (commonData.recharge_pay_notice_content as string) && (
                 <div
-                  className='rounded-md border bg-muted/40 px-3 py-2 text-xs'
+                  className='rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground'
                   dangerouslySetInnerHTML={{
                     __html: commonData.recharge_pay_notice_content as string,
                   }}
                 />
               )}
 
-              {/* 余额 / 平台币勾选 */}
-              {!f.isCz && (
-                <div className='space-y-2 text-sm'>
-                  <div className='flex items-center gap-2'>
-                    <span className='shrink-0'>
-                      {t('coin_text23', '选择支付方式')}
-                    </span>
-                    {showBalanceCheck && (
-                      <>
-                        <Checkbox
-                          checked={f.checked}
-                          onCheckedChange={(v) => handleCheckChange(!!v)}
-                        />
-                        <span>
-                          {t('pay_text21', '余额组合支付')}（{t('pay_text6', '当前余额')}
-                          {currencyPrefix}
-                          <span className='font-medium'>{f.balance.toFixed(2)}</span>
+              {/* 支付方式 */}
+              <div className='space-y-2'>
+                <p className='text-sm font-medium'>
+                  {t('coin_text23', '选择支付方式')}
+                </p>
+                {f.getWayLoading && f.gatewayList.length === 0 ? (
+                  <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <div
+                        key={i}
+                        className='h-[58px] animate-pulse rounded-lg bg-muted'
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    role='radiogroup'
+                    aria-label={t('coin_text23', '选择支付方式')}
+                    className='grid grid-cols-2 gap-2 sm:grid-cols-3'
+                  >
+                    {f.gatewayList.map((item) => {
+                      const selected = f.gateway === item.name
+                      const subtitle =
+                        item.name === 'CreditLimit'
+                          ? `${t('pay_text_credit_available', '可用额度')} ${currencyPrefix}${formatMoney(f.creditData?.remaining_amount)}`
+                          : item.name === 'credit'
+                            ? `${t('pay_text6', '当前余额')} ${currencyPrefix}${f.balance.toFixed(2)}`
+                            : ''
+                      return (
+                        <button
+                          key={`${item.id}`}
+                          type='button'
+                          role='radio'
+                          aria-checked={selected}
+                          onClick={() => handelSelect(item)}
+                          className={cn(
+                            'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors',
+                            selected
+                              ? 'border-primary bg-primary/5'
+                              : 'hover:border-foreground/20 hover:bg-muted/40'
+                          )}
+                        >
+                          {item.url ? (
+                            <img
+                              src={item.url}
+                              alt=''
+                              className='h-6 w-6 shrink-0 object-contain'
+                            />
+                          ) : (
+                            <Wallet className='h-5 w-5 shrink-0 text-muted-foreground' />
+                          )}
+                          <span className='min-w-0 flex-1'>
+                            <span className='block truncate font-medium'>
+                              {item.title}
+                            </span>
+                            {subtitle ? (
+                              <span className='block truncate text-xs text-muted-foreground'>
+                                {subtitle}
+                              </span>
+                            ) : null}
+                          </span>
+                          {selected && (
+                            <Check className='h-4 w-4 shrink-0 text-primary' />
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* 抵扣项：余额 / 平台币 / 代金券 */}
+              {hasDeduction && (
+                <div className='divide-y rounded-xl border'>
+                  {showBalanceCheck && (
+                    <label className='flex cursor-pointer items-center gap-3 px-4 py-3'>
+                      <Checkbox
+                        checked={f.checked}
+                        onCheckedChange={(v) => handleCheckChange(!!v)}
+                      />
+                      <span className='min-w-0 flex-1 text-sm'>
+                        <span className='font-medium'>
+                          {t('pay_text21', '余额组合支付')}
+                        </span>
+                        <span className='ml-2 text-xs text-muted-foreground'>
+                          {t('pay_text6', '当前余额')} {currencyPrefix}
+                          {f.balance.toFixed(2)}
                           {f.checked && (
                             <>
-                              ,{t('order_text8', '余额支付')}
-                              {currencyPrefix}
-                              <span className='font-medium'>
-                                {(
-                                  f.balance >= f.amount
-                                    ? f.amount
-                                    : f.balance
-                                ).toFixed(2)}
-                              </span>
+                              ，{t('order_text8', '余额支付')} {currencyPrefix}
+                              {(f.balance >= f.amount
+                                ? f.amount
+                                : f.balance
+                              ).toFixed(2)}
                             </>
                           )}
-                          ）
                         </span>
-                      </>
-                    )}
-                  </div>
+                      </span>
+                    </label>
+                  )}
                   {f.showCoin && (
-                    <div className='flex items-baseline gap-2'>
+                    <div className='flex items-center gap-3 px-4 py-3'>
                       <Checkbox
                         checked={f.useCoin}
                         onCheckedChange={(v) => checkUseCoin(!!v)}
                       />
-                      <span>
-                        {t('coin_text44', '使用')}
-                        {f.coinName}
+                      <span className='min-w-0 flex-1 text-sm'>
+                        <span className='font-medium'>
+                          {t('coin_text44', '使用')}
+                          {f.coinName}
+                        </span>
+                        {f.useCoin && (
+                          <span className='ml-2 text-xs text-muted-foreground'>
+                            {t('coin_text35', '已选')}
+                            {f.coinCouponsCount}
+                            {t('coin_text36', '张')}，{t('coin_text45', '可抵扣')}{' '}
+                            {currencyPrefix}
+                            <span className='font-medium text-foreground'>
+                              {f.coinAmount}
+                            </span>
+                          </span>
+                        )}
                       </span>
                       {f.useCoin && (
-                        <span>
-                          （{t('coin_text35', '已选')}
-                          {f.coinCouponsCount}
-                          {t('coin_text36', '张')},
-                          {t('coin_text45', '可抵扣')}
-                          {currencyPrefix}
-                          <span className='font-medium'>{f.coinAmount}</span>{' '}
-                          <span
-                            className='cursor-pointer text-primary hover:underline'
-                            onClick={openSelectDialog}
-                          >
-                            {t('coin_text46', '使用详情')}
-                          </span>
-                          ）
-                        </span>
+                        <button
+                          type='button'
+                          className='shrink-0 text-xs text-primary hover:underline'
+                          onClick={openSelectDialog}
+                        >
+                          {t('coin_text46', '使用详情')}
+                        </button>
                       )}
+                    </div>
+                  )}
+                  {f.showCoupon && (
+                    <div className='flex flex-wrap items-center gap-3 px-4 py-3'>
+                      <span className='text-sm font-medium'>
+                        {t('shoppingCar_tip_text10', '使用代金券')}
+                      </span>
+                      <Select
+                        value={f.selectedCouponId}
+                        onValueChange={handleVoucherChange}
+                      >
+                        <SelectTrigger className='h-8 w-full max-w-64'>
+                          <SelectValue
+                            placeholder={t('shoppingCar_tip_text11', '请选择要使用的代金券！')}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {f.couponList.map((item) => (
+                            <SelectItem key={item.id} value={String(item.id)}>
+                              {formatLabel(item)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   )}
                 </div>
@@ -1174,174 +1274,111 @@ export function PayDialog({
 
               {/* 信用额提示 */}
               {isShowCreditGateway && (
-                <p className='text-xs text-amber-600'>
+                <p className='rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400'>
                   {t('pay_text4', '提示：您正在使用信用支付，如需退款，请先还清对应周期账单，否则无法成功退款，请谨慎选择！')}
                 </p>
               )}
 
-              {/* 支付方式列表 */}
-              <div>
-                <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
-                  {f.gatewayList.map((item) => (
-                    <button
-                      key={`${item.id}`}
-                      type='button'
-                      onClick={() => handelSelect(item)}
-                      className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors ${
-                        f.gateway === item.name
-                          ? 'border-primary bg-primary/5'
-                          : 'hover:border-border'
-                      }`}
-                    >
-                      {item.url && (
-                        <img
-                          src={item.url}
-                          alt=''
-                          className='h-6 w-6 shrink-0 object-contain'
-                        />
-                      )}
-                      <span className='min-w-0 flex-1'>
-                        <span className='block truncate'>{item.title}</span>
-                        {f.isShowCredit && item.name === 'CreditLimit' && (
-                          <span className='block text-xs text-muted-foreground'>
-                            ({currencyPrefix}
-                            {formatMoney(f.creditData?.remaining_amount)})
-                          </span>
-                        )}
-                        {item.name === 'credit' && (
-                          <span className='block text-xs text-muted-foreground'>
-                            ({currencyPrefix}
-                            {f.balance})
-                          </span>
-                        )}
-                      </span>
-                      {f.gateway === item.name && (
-                        <span className='text-primary'>✓</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-
-                {/* 支付内容区 */}
-                {f.isShowPay && f.gateway !== 'CreditLimit' && (
-                  <div className='mt-3 rounded-md border p-3'>
-                    {f.gateway === 'UserCustom' ? (
-                      <>
-                        <div className='text-sm font-medium'>
-                          {t('coin_text29', '详细信息')}
-                        </div>
-                        <div className='mt-2'>
-                          {f.payLoading ? (
-                            <div className='flex justify-center py-6'>
-                              <Loader2 className='h-6 w-6 animate-spin text-muted-foreground' />
-                            </div>
-                          ) : (
-                            <>
-                              <div
-                                className='break-all text-sm'
-                                dangerouslySetInnerHTML={{ __html: f.payHtml }}
-                              />
-                              {f.payHtml && (
-                                <button
-                                  type='button'
-                                  aria-label='复制'
-                                  className='mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground'
-                                  onClick={() => copyText(f.payHtml)}
-                                >
-                                  <Copy className='h-3.5 w-3.5' />
-                                </button>
-                              )}
-                            </>
-                          )}
-                        </div>
-                        <div className='mt-3 grid grid-cols-4 gap-1 text-center text-xs text-muted-foreground'>
-                          <span>{t('finance_custom7', '提交申请')}</span>
-                          <span>{t('finance_custom4', '上传凭证')}</span>
-                          <span>{t('finance_custom8', '管理员审核')}</span>
-                          <span>{t('finance_custom10', '购买成功')}</span>
-                        </div>
-                        <Button
-                          className='mt-3 w-full'
-                          onClick={handleCustom}
-                          disabled={f.submitLoading}
-                        >
-                          {f.submitLoading && (
-                            <Loader2 className='mr-1 h-4 w-4 animate-spin' />
-                          )}
-                          {t('finance_custom20', '提交转账凭证')}
-                        </Button>
-                      </>
-                    ) : (
-                      <div className='flex flex-col items-center gap-2 py-2'>
+              {/* 支付内容区 */}
+              {f.isShowPay && f.gateway !== 'CreditLimit' && (
+                <div className='rounded-xl border p-4'>
+                  {f.gateway === 'UserCustom' ? (
+                    <>
+                      <div className='text-sm font-medium'>
+                        {t('coin_text29', '详细信息')}
+                      </div>
+                      <div className='mt-2'>
                         {f.payLoading ? (
                           <div className='flex justify-center py-6'>
                             <Loader2 className='h-6 w-6 animate-spin text-muted-foreground' />
                           </div>
                         ) : (
-                          <div
-                            className='w-full [&_img]:mx-auto'
-                            dangerouslySetInnerHTML={{ __html: f.payHtml }}
-                          />
+                          <>
+                            <div
+                              className='break-all text-sm'
+                              dangerouslySetInnerHTML={{ __html: f.payHtml }}
+                            />
+                            {f.payHtml && (
+                              <button
+                                type='button'
+                                aria-label='复制'
+                                className='mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground'
+                                onClick={() => copyText(f.payHtml)}
+                              >
+                                <Copy className='h-3.5 w-3.5' />
+                              </button>
+                            )}
+                          </>
                         )}
-                        <div className='text-center text-xs text-muted-foreground'>
+                      </div>
+                      <div className='mt-3 grid grid-cols-4 gap-1 text-center text-xs text-muted-foreground'>
+                        <span>{t('finance_custom7', '提交申请')}</span>
+                        <span>{t('finance_custom4', '上传凭证')}</span>
+                        <span>{t('finance_custom8', '管理员审核')}</span>
+                        <span>{t('finance_custom10', '购买成功')}</span>
+                      </div>
+                      <Button
+                        className='mt-3 w-full'
+                        onClick={handleCustom}
+                        disabled={f.submitLoading}
+                      >
+                        {f.submitLoading && (
+                          <Loader2 className='mr-1 h-4 w-4 animate-spin' />
+                        )}
+                        {t('finance_custom20', '提交转账凭证')}
+                      </Button>
+                    </>
+                  ) : (
+                    <div className='flex flex-col items-center gap-3'>
+                      {f.payLoading ? (
+                        <div className='flex justify-center py-6'>
+                          <Loader2 className='h-6 w-6 animate-spin text-muted-foreground' />
+                        </div>
+                      ) : f.payHtml ? (
+                        <div
+                          className='w-full [&_img]:mx-auto'
+                          dangerouslySetInnerHTML={{ __html: f.payHtml }}
+                        />
+                      ) : (
+                        <p className='py-6 text-center text-sm text-muted-foreground'>
+                          {t(
+                            'pay_text_qr_empty',
+                            '暂未获取到支付二维码，请切换其他支付方式或稍后重试'
+                          )}
+                        </p>
+                      )}
+                      {f.payHtml ? (
+                        <p className='text-center text-xs text-muted-foreground'>
                           {t('coin_text30', '在线支付')}
                           <br />
                           {t('coin_text31', '扫一扫继续支付')}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
-            <DialogFooter className='flex-wrap items-center gap-2'>
-              <div className='mr-auto flex min-w-0 flex-1 flex-wrap items-center gap-2'>
-                {f.showCoupon && (
-                  <>
-                    <span className='shrink-0 text-sm'>
-                      {t('shoppingCar_tip_text10', '使用代金券')}：
-                    </span>
-                    <Select
-                      value={f.selectedCouponId}
-                      onValueChange={handleVoucherChange}
-                    >
-                      <SelectTrigger className='w-56'>
-                        <SelectValue
-                          placeholder={t('shoppingCar_tip_text11', '请选择要使用的代金券！')}
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {f.couponList.map((item) => (
-                          <SelectItem key={item.id} value={String(item.id)}>
-                            {formatLabel(item)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </>
-                )}
-              </div>
-              <div className='flex items-center gap-2'>
-                {showConfirmBtn && (
-                  <Button
-                    onClick={handleOk}
-                    disabled={
-                      f.getWayLoading ||
-                      f.priceLoading ||
-                      (f.balance < f.amount && f.gateway !== 'CreditLimit')
-                    }
-                  >
-                    {f.doPayLoading && (
-                      <Loader2 className='mr-1 h-4 w-4 animate-spin' />
-                    )}
-                    {t('pay_text9', '确认支付')}
-                  </Button>
-                )}
-                <Button variant='outline' onClick={() => closeDialog(true)}>
-                  {t('pay_text12', '取消')}
+            <DialogFooter className='gap-2'>
+              <Button variant='outline' onClick={() => closeDialog(true)}>
+                {t('pay_text12', '取消')}
+              </Button>
+              {showConfirmBtn && (
+                <Button
+                  onClick={handleOk}
+                  disabled={
+                    f.getWayLoading ||
+                    f.priceLoading ||
+                    (f.balance < f.amount && f.gateway !== 'CreditLimit')
+                  }
+                >
+                  {f.doPayLoading && (
+                    <Loader2 className='mr-1 h-4 w-4 animate-spin' />
+                  )}
+                  {t('pay_text9', '确认支付')}
                 </Button>
-              </div>
+              )}
             </DialogFooter>
           </DialogContent>
         </Dialog>
