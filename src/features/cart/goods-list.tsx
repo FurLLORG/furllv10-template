@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import {
@@ -9,6 +9,7 @@ import {
   type ProductListItem,
 } from '@/api'
 import { Package, Search, X } from 'lucide-react'
+import { useReducedMotion } from 'motion/react'
 import { useCartSidebarStore } from '@/stores/cart-sidebar-store'
 import { DESC_HTML_CLASS } from '@/lib/goods-html'
 import { cn } from '@/lib/utils'
@@ -16,6 +17,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { RubberSegment } from '@/components/ui/rubber-segment'
 import { Skeleton } from '@/components/ui/skeleton'
 
 function formatPrice(
@@ -28,6 +30,117 @@ function formatPrice(
     return { price: '免费', cycle: '' }
   }
   return { price: `${prefix}${price}`, cycle: cycle ? `/ ${cycle}` : '' }
+}
+
+/** 分段条两端渐隐的宽度，同时作为“这一侧还有没有内容”的判定阈值 */
+const FADE = 16
+
+/**
+ * 移动端分组分段条，一级与二级共用同一套 RubberSegment：
+ * 一级 lg + 实心轨道，二级 md + 透明轨道 + 淡滑块，尺寸和底色一起区分层级。
+ * 分组多到一屏放不下时横向滚动，两端渐隐提示后面还有；
+ * 选中的分组（含从 URL 带进来的 fpg_id/spg_id）自动滚回视口，不会出现“切了但看不见”。
+ */
+function GroupSegment({
+  items,
+  value,
+  onChange,
+  size,
+  trackColor,
+  thumbColor,
+  ariaLabel,
+  className,
+}: {
+  items: { value: string; label: string }[]
+  value: string
+  onChange: (value: string) => void
+  size: 'md' | 'lg'
+  trackColor?: string
+  thumbColor?: string
+  ariaLabel: string
+  className?: string
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ left: false, right: false })
+  const reduce = useReducedMotion()
+
+  // 溢出与否决定两端渐隐：分组只有两三个时不显示任何遮罩，多了才提示可滑
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const sync = () => {
+      const max = el.scrollWidth - el.clientWidth
+      // 阈值取渐隐宽度：滚到端头附近就让遮罩淡出，别挡住首尾分组的文字
+      const next = {
+        left: el.scrollLeft > FADE,
+        right: max > FADE && el.scrollLeft < max - FADE,
+      }
+      setEdges((prev) =>
+        prev.left === next.left && prev.right === next.right ? prev : next
+      )
+    }
+    sync()
+    el.addEventListener('scroll', sync, { passive: true })
+    // 分组数量、字体加载都会改变内容宽度，连内部 tablist 一起观察
+    const observer = new ResizeObserver(sync)
+    observer.observe(el)
+    Array.from(el.children).forEach((child) => observer.observe(child))
+    return () => {
+      el.removeEventListener('scroll', sync)
+      observer.disconnect()
+    }
+  }, [])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    const active = el?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (!el || !active) return
+    const box = el.getBoundingClientRect()
+    const item = active.getBoundingClientRect()
+    // 留白取渐隐宽度，选中项停住时正好不会被两侧遮罩压住
+    const pad = FADE
+    const delta =
+      item.left < box.left + pad
+        ? item.left - box.left - pad
+        : item.right > box.right - pad
+          ? item.right - box.right + pad
+          : 0
+    if (delta !== 0) {
+      el.scrollBy({ left: delta, behavior: reduce ? 'auto' : 'smooth' })
+    }
+  }, [value, reduce])
+
+  return (
+    <div className={cn('relative -mx-4', className)}>
+      <div ref={scrollRef} className='no-scrollbar overflow-x-auto px-4'>
+        <RubberSegment
+          items={items}
+          value={value}
+          onChange={onChange}
+          equalSlots={false}
+          size={size}
+          trackColor={trackColor}
+          thumbColor={thumbColor}
+          className='w-max'
+          aria-label={ariaLabel}
+        />
+      </div>
+      <span
+        aria-hidden='true'
+        className={cn(
+          'pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-background to-transparent transition-opacity duration-200 motion-reduce:transition-none',
+          edges.left ? 'opacity-100' : 'opacity-0'
+        )}
+      />
+      <span
+        aria-hidden='true'
+        className={cn(
+          'pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-background to-transparent transition-opacity duration-200 motion-reduce:transition-none',
+          edges.right ? 'opacity-100' : 'opacity-0'
+        )}
+      />
+    </div>
+  )
 }
 
 /**
@@ -340,7 +453,7 @@ export function GoodsListPage() {
         </form>
       </div>
 
-      {/* 移动端分组导航：一级用分段控件，二级用下划线标签，视觉上明确是两层。
+      {/* 移动端分组导航：一级 lg 实心轨道、二级 md 透明轨道，靠尺寸和底色分出层次。
           md 起左侧分类树常驻，这里必须同步隐藏，避免 768–1023 出现两套分组入口 */}
       {firstQuery.isLoading ? (
         <div
@@ -350,43 +463,22 @@ export function GoodsListPage() {
           )}
         >
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className='h-11 w-24 rounded-full' />
+            <Skeleton key={i} className='h-11 w-24 rounded-[10px]' />
           ))}
         </div>
       ) : (
         firstGroups.length > 0 && (
-          <div
-            className={cn(
-              '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden',
-              !isGroupsMode && 'hidden'
-            )}
-          >
-            <div
-              role='group'
-              aria-label='产品一级分类'
-              className='inline-flex gap-1 rounded-full bg-muted p-1'
-            >
-              {firstGroups.map((group) => {
-                const active = group.id === effectiveFirstId
-                return (
-                  <button
-                    key={group.id}
-                    type='button'
-                    onClick={() => selectFirst(group.id)}
-                    aria-pressed={active}
-                    className={cn(
-                      'shrink-0 cursor-pointer rounded-full px-3.5 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none',
-                      active
-                        ? 'bg-background font-medium text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    {group.name}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <GroupSegment
+            items={firstGroups.map((group) => ({
+              value: String(group.id),
+              label: group.name,
+            }))}
+            value={String(effectiveFirstId ?? '')}
+            onChange={(next) => selectFirst(Number(next))}
+            size='lg'
+            ariaLabel='产品一级分类'
+            className={cn('md:hidden', !isGroupsMode && 'hidden')}
+          />
         )
       )}
 
@@ -398,43 +490,24 @@ export function GoodsListPage() {
           )}
         >
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className='h-10 w-20' />
+            <Skeleton key={i} className='h-9 w-20 rounded-[10px]' />
           ))}
         </div>
       )}
       {!searchQuery && secondGroups.length > 0 && (
-        <div
-          className={cn(
-            '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden',
-            !isGroupsMode && 'hidden'
-          )}
-        >
-          <div
-            role='group'
-            aria-label='产品二级分类'
-            className='flex gap-5 border-b'
-          >
-            {secondGroups.map((group) => {
-              const active = group.id === effectiveSecondId
-              return (
-                <button
-                  key={group.id}
-                  type='button'
-                  onClick={() => selectSecond(group.id)}
-                  aria-current={active ? 'true' : undefined}
-                  className={cn(
-                    '-mb-px flex min-h-10 shrink-0 cursor-pointer items-center border-b-2 pb-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none',
-                    active
-                      ? 'border-foreground font-medium text-foreground'
-                      : 'border-transparent text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {group.name}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        <GroupSegment
+          items={secondGroups.map((group) => ({
+            value: String(group.id),
+            label: group.name,
+          }))}
+          value={String(effectiveSecondId ?? '')}
+          onChange={(next) => selectSecond(Number(next))}
+          size='md'
+          trackColor='transparent'
+          thumbColor='color-mix(in oklab, var(--foreground) 8%, transparent)'
+          ariaLabel='产品二级分类'
+          className={cn('md:hidden', !isGroupsMode && 'hidden')}
+        />
       )}
 
       {/* 当前分组描述 */}
