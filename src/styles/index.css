@@ -146,10 +146,35 @@
   }
 }
 
-/* Sonner only supports viewport edges. This class provides the build-time page-center option. */
+/* ── Toast 落点 ──────────────────────────────────────────────────────
+   Sonner 只认视口四边。原来的 bottom-right 在外围视野里：2560px 宽时表格行
+   操作点 x≈1300、y≈700，toast 落在 x≈2300 贴底，做完操作视线根本不经过那里。
+   这里只改落点：顶栏下方、内容列轴线居中并向下堆叠。
+
+   轴线由 ClientLayout 量出来写到根元素：--furll-toast-anchor-x 是内容列中点，
+   --furll-toast-top 是顶栏下沿加 16px。侧边栏折叠/展开时中轴跟着走；登录页、
+   官网这类没有侧边栏的页面拿不到变量，回落到视口居中、84px。
+   外观（尺寸、圆角、投影、配色）保持原样，不做改动。 */
+[data-sonner-toaster][data-y-position='top'] {
+  top: var(--furll-toast-top, 84px) !important;
+  bottom: auto !important;
+}
+
+@media screen and (min-width: 768px) {
+  [data-sonner-toaster][data-x-position='center'] {
+    left: var(--furll-toast-anchor-x, 50%) !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+}
+
+/* 旧的「页面正中」选项：垂直中点，水平同样走内容列轴线 */
 [data-sonner-toaster].toaster-center {
   top: 50% !important;
   bottom: auto !important;
+}
+
+[data-sonner-toaster].toaster-center[data-x-position='center'] {
   transform: translate(-50%, -50%) !important;
 }
 

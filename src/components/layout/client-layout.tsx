@@ -107,17 +107,37 @@ export function ClientLayout({ children }: ClientLayoutProps) {
   // 备案条是 index.html 的静态块（#root 的兄弟节点）。用户中心要让它在内容列底部常驻，
   // 而侧边栏宽度与底栏高度都是运行时状态（折叠、变体切换、文案换行），这里量出来交给 CSS：
   // --furll-filing-inset 决定底栏左边界，--furll-filing-h 决定内容区底部留白
+  //
+  // 顺带量出 toast 的落点：--furll-toast-anchor-x 是内容列中点（不是视口中点，
+  // 侧边栏折叠/展开时中轴会跟着走），--furll-toast-top 是顶栏下沿加 16px。
+  // 见 src/styles/index.css 的「Toast 落点」段与 src/components/ui/sonner.tsx。
+  // 两者互不依赖：备案条缺失（其它布局）不影响 toast 锚点。
   useEffect(() => {
     const inset = document.querySelector<HTMLElement>(
       '[data-slot="sidebar-inset"]'
     )
+    if (!inset) return undefined
     const filing = document.getElementById('furll-filing')
-    if (!inset || !filing) return undefined
     const root = document.documentElement
     const sync = () => {
+      const insetRect = inset.getBoundingClientRect()
+      root.style.setProperty(
+        '--furll-toast-anchor-x',
+        `${Math.round(insetRect.left + insetRect.width / 2)}px`
+      )
+      // 顶栏是 inset 的首个子元素；取不到就按 h-16 兜底
+      const header = inset.querySelector('header')
+      const headerBottom = header
+        ? header.getBoundingClientRect().bottom
+        : insetRect.top + 64
+      root.style.setProperty(
+        '--furll-toast-top',
+        `${Math.round(headerBottom + 16)}px`
+      )
+      if (!filing) return
       root.style.setProperty(
         '--furll-filing-inset',
-        `${Math.round(inset.getBoundingClientRect().left)}px`
+        `${Math.round(insetRect.left)}px`
       )
       root.style.setProperty(
         '--furll-filing-h',
@@ -127,11 +147,13 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     sync()
     const observer = new ResizeObserver(sync)
     observer.observe(inset)
-    observer.observe(filing)
+    if (filing) observer.observe(filing)
     window.addEventListener('resize', sync)
     return () => {
       observer.disconnect()
       window.removeEventListener('resize', sync)
+      root.style.removeProperty('--furll-toast-anchor-x')
+      root.style.removeProperty('--furll-toast-top')
       root.style.removeProperty('--furll-filing-inset')
       root.style.removeProperty('--furll-filing-h')
     }

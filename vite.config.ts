@@ -224,17 +224,10 @@ function staticFiling(env: Record<string, string>): Plugin {
   }
 }
 
-// 开发环境占位备案号：号码全为 0，仅用于本地预览版式；
-// 生产构建不填就整块不显示，不会带出占位内容。
+// 开发环境兜底版权：备案号（IDC/ISP、ICP、公安备案）一律不填，本地预览不出现任何备案信息；
+// 生产构建不填就整块不显示，不会带出兜底内容。
 const DEV_FILING_DEFAULTS: Record<string, string> = {
-  VITE_FILING_COPYRIGHT:
-    'Copyright © 2021-2026 All Rights Reserved.0000000000 版权所有',
-  VITE_FILING_TELECOM: 'IDC/ISP证号 B0-00000000',
-  VITE_FILING_TELECOM_LINK: 'https://tsm.miit.gov.cn/',
-  VITE_FILING_ICP: '网站备案号 京ICP备00000000号-0',
-  VITE_FILING_ICP_LINK: 'https://beian.miit.gov.cn/',
-  VITE_FILING_POLICE: '京公网安备00000000000000号',
-  VITE_FILING_POLICE_LINK: 'https://beian.mps.gov.cn/',
+  VITE_FILING_COPYRIGHT: 'Copyright © 2021-2026 FurDEV & FuRuiORG 版权所有',
 }
 
 /** dev 模式补齐未填写的备案项；build 模式保持原样（留空即不显示） */

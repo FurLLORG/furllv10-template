@@ -84,7 +84,7 @@ function ProductCard({
 function ProductsSkeleton() {
   return (
     <div className='mt-10' aria-busy='true' aria-label='产品加载中'>
-      <div className='flex items-center gap-2 px-1 py-1'>
+      <div className='flex items-center justify-center gap-2 px-1 py-1 max-sm:justify-start'>
         {[76, 64, 88, 60].map((width) => (
           <Skeleton
             key={width}
@@ -151,7 +151,8 @@ function ApiProducts({ groups }: { groups: { id: number; name: string }[] }) {
 
   return (
     <Tabs value={active} onValueChange={setSelected} className='mt-10'>
-      <TabsList size='lg'>
+      {/* 宽屏居中，窄屏保留横向滚动：居中会让溢出部分被裁在左侧、拉不回来看 */}
+      <TabsList size='lg' className='justify-center max-sm:justify-start'>
         {groups.map((g) => (
           <TabsTrigger key={g.id} value={String(g.id)}>
             {g.name}

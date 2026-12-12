@@ -317,6 +317,11 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
   }
 
   // 删除确认（官方 suerDelOrder / handelDeleteOrder / handelBatchDel）
+  //
+  // 魔方 API 的「拒绝」是 HTTP 200 + body.status=400（例如 OrderModel::cancelOrder
+  // 里订单下产品不是未支付状态时返回 order_host_not_unpaid）。这里必须判
+  // body.status，否则放弃取消的失败提示会被渲染成绿色成功提示，
+  // 既误导人又让提示失去被注意的价值。
   async function confirmDelete() {
     if (!deleteState) return
     setDeleting(true)
@@ -324,6 +329,10 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
       if (deleteState.mode === 'single') {
         const { id } = deleteState
         const res = await deleteOrder(id)
+        if (res.status !== 200) {
+          toast.error(res.msg || t('finance_text133', '删除失败'))
+          return
+        }
         setSelectedIds((prev) => {
           const next = new Set(prev)
           next.delete(id)
@@ -353,6 +362,10 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
         toast.success(res.msg || t('finance_text133', '删除成功'))
       } else {
         const res = await batchDeleteOrders([...selectedIds])
+        if (res.status !== 200) {
+          toast.error(res.msg || t('finance_text133', '删除失败'))
+          return
+        }
         setSelectedIds(new Set())
         setExpanded({})
         listQuery.refetch()
