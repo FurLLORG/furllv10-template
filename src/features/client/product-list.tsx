@@ -35,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { hostStatusTone } from './host-status-tone'
 import { BatchNoteDialog, BatchRenewDialog } from './module-host-list'
 
 /**
@@ -218,7 +219,7 @@ export function ProductListPage() {
             <Input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder='搜索产品名称 / 标识 / IP'
+              placeholder='搜索产品名称、标识或 IP'
               className='bg-background pr-8 pl-9'
             />
             {keyword && (
@@ -281,7 +282,7 @@ export function ProductListPage() {
           <SelectContent>
             {STATUS_OPTIONS.map((item) => (
               <SelectItem key={item} value={item}>
-                {HOST_STATUS_STYLE[item]?.text ?? item}
+                {HOST_STATUS_TEXT[item] ?? item}
               </SelectItem>
             ))}
           </SelectContent>
@@ -296,7 +297,7 @@ export function ProductListPage() {
       {/* 表格（官方 productList：ID/商品名称/IP/开通时间/到期时间/状态/备注） */}
       <Card
         className={cn(
-          'overflow-hidden py-0!',
+          'overflow-hidden py-0',
           // 切 tab 时保留上一页数据，只用轻微降透明度提示正在刷新
           hostsQuery.isFetching && 'opacity-60 transition-opacity duration-150'
         )}
@@ -384,7 +385,9 @@ export function ProductListPage() {
               </TableRow>
             ) : (
               hosts.map((host) => {
-                const style = HOST_STATUS_STYLE[host.status ?? '']
+                const tone = hostStatusTone(host.status)
+                const statusText =
+                  HOST_STATUS_TEXT[host.status ?? ''] ?? host.status
                 return (
                   <TableRow
                     key={host.id}
@@ -437,15 +440,15 @@ export function ProductListPage() {
                       {formatTime(host.due_time)}
                     </TableCell>
                     <TableCell>
-                      {style ? (
+                      {tone ? (
                         <Badge
                           className='border-transparent'
                           style={{
-                            color: style.color,
-                            background: style.bgColor,
+                            color: tone.color,
+                            background: tone.bgColor,
                           }}
                         >
-                          {style.text}
+                          {statusText}
                         </Badge>
                       ) : (
                         host.status
@@ -496,7 +499,7 @@ export function ProductListPage() {
               上一页
             </Button>
             <span className='text-sm text-muted-foreground'>
-              {page} / {totalPages}
+              第 {page} 页，共 {totalPages} 页
             </span>
             <Button
               variant='outline'
@@ -543,18 +546,18 @@ export function ProductListPage() {
 
 // ---------- 官方 productList.js 常量（状态配色/文案） ----------
 
-const HOST_STATUS_STYLE: Record<
-  string,
-  { text: string; color: string; bgColor: string }
-> = {
-  Unpaid: { text: '未付款', color: '#F64E60', bgColor: '#FFE2E5' },
-  Pending: { text: '开通中', color: '#3699FF', bgColor: '#E1F0FF' },
-  Active: { text: '正常', color: '#1BC5BD', bgColor: '#C9F7F5' },
-  Suspended: { text: '已暂停', color: '#F99600', bgColor: '#FFF4DE' },
-  Deleted: { text: '已删除', color: '#9696A3', bgColor: '#F2F2F7' },
-  Failed: { text: '开通失败', color: '#3699FF', bgColor: '#E1F0FF' },
-  Grace: { text: '宽限', color: '#ffda16', bgColor: '#fff9d9' },
-  Keep: { text: '保留', color: '#ffad16', bgColor: '#fff2d9' },
+/**
+ * 官方 product_list.js 状态文案；配色统一取 host-status-tone.ts（已压暗到 ≥4.5:1）。
+ */
+const HOST_STATUS_TEXT: Record<string, string> = {
+  Unpaid: '未付款',
+  Pending: '开通中',
+  Active: '正常',
+  Suspended: '已暂停',
+  Deleted: '已删除',
+  Failed: '开通失败',
+  Grace: '宽限',
+  Keep: '保留',
 }
 
 const STATUS_OPTIONS = [

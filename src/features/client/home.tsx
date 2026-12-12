@@ -388,7 +388,9 @@ export function HomePage() {
                 <>
                   {/* 大数字分栏：标签在上、数字在下、单位弱化，只用间距分组；
                       每个数字都可点，直达对应筛选的产品列表 */}
-                  <div className='grid grid-cols-2 gap-y-4 sm:grid-cols-4'>
+                  {/* gap-x 要大于每个胶囊向左右各溢出的 8px（-mx-2），
+                      否则相邻悬浮底色的圆角会叠到隔壁的标签上 */}
+                  <div className='grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4'>
                     {productStat.map((item) => (
                       <Link
                         key={item.label}

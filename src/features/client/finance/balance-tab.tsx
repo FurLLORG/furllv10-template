@@ -40,18 +40,23 @@ const BALANCE_TYPES: Record<string, string> = {
   DeveloperWithdraw: 'finance_text_developer_withdraw',
 }
 
-/** 余额类型标签配色（官方 .balance-tag 各类型颜色），未知类型用灰 */
+/**
+ * 余额类型标签配色（官方 .balance-tag 各类型颜色），未知类型用灰。
+ *
+ * 底色保留官方 12% 透明取色，文字色在原色相上压暗到 ≥4.5:1。
+ * 官方配对是「同色 12% 底 + 同色文字」，实测 1.74~3.57:1，标签读不出来。
+ */
 const BALANCE_COLORS: Record<string, { color: string; background: string }> = {
-  Recharge: { color: '#3699FF', background: 'rgba(54, 153, 255, 0.12)' },
-  Applied: { color: '#F99600', background: 'rgba(249, 150, 0, 0.12)' },
-  Refund: { color: '#F0142F', background: 'rgba(240, 20, 47, 0.12)' },
-  Withdraw: { color: '#3DD598', background: 'rgba(61, 213, 152, 0.12)' },
-  Artificial: { color: '#3699FF', background: 'rgba(54, 153, 255, 0.12)' },
-  Freeze: { color: '#F0142F', background: 'rgba(240, 20, 47, 0.12)' },
-  Unfreeze: { color: '#3699FF', background: 'rgba(54, 153, 255, 0.12)' },
+  Recharge: { color: '#084FAD', background: 'rgba(54, 153, 255, 0.12)' }, // 6.83:1
+  Applied: { color: '#7C4900', background: 'rgba(249, 150, 0, 0.12)' }, // 6.76:1
+  Refund: { color: '#9C0018', background: 'rgba(240, 20, 47, 0.12)' }, // 7.13:1
+  Withdraw: { color: '#0B6E4F', background: 'rgba(61, 213, 152, 0.12)' }, // 5.78:1
+  Artificial: { color: '#084FAD', background: 'rgba(54, 153, 255, 0.12)' },
+  Freeze: { color: '#9C0018', background: 'rgba(240, 20, 47, 0.12)' },
+  Unfreeze: { color: '#084FAD', background: 'rgba(54, 153, 255, 0.12)' },
   DeveloperWithdraw: {
-    color: '#7D8592',
-    background: 'rgba(125, 133, 146, 0.12)',
+    color: '#4E5666',
+    background: 'rgba(125, 133, 146, 0.12)', // 6.47:1
   },
 }
 

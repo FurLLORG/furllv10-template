@@ -246,7 +246,7 @@ export function FinancePage() {
       </div>
 
       {/* 余额头部（官方 finance-top / finance-money-main） */}
-      <Card className='py-0!'>
+      <Card className='py-0'>
         <CardContent className='p-5'>
           <div className='flex flex-wrap items-start justify-between gap-4'>
             <div className='min-w-[220px] space-y-3'>

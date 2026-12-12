@@ -91,7 +91,7 @@ export function NewsDetailPage() {
   const hasNext = news?.next && typeof news.next.id === 'number'
 
   return (
-    <Card className='overflow-hidden py-0!'>
+    <Card className='overflow-hidden py-0'>
       {/* 官方 main-card-title：返回图标 + 新闻中心 */}
       <div className='border-b p-4 sm:p-6'>
         <Link
@@ -135,11 +135,11 @@ export function NewsDetailPage() {
           /* 内容区：外层 Card 已提供边界，正文不再叠一层边框 */
           <div className='mx-auto w-full max-w-[1033px]'>
             {/* 标题 */}
-            <h1 className='mb-[14px] text-2xl leading-snug font-bold'>
+            <h1 className='mb-3 text-2xl leading-snug font-bold'>
               {news.title}
             </h1>
-            {/* 时间 + 关键字（官方 .time） */}
-            <p className='mb-[40px] text-[14px] text-muted-foreground'>
+            {/* 时间 + 关键字 */}
+            <p className='mb-10 text-sm text-muted-foreground'>
               {t('news_text16', '发布时间')}：
               {formatDate((news.create_time as number) || news.update_time)}
               {news.keywords && (
@@ -160,7 +160,7 @@ export function NewsDetailPage() {
 
             {/* 附件（官方 news_annex） */}
             {Array.isArray(news.attachment) && news.attachment.length > 0 && (
-              <div className='mt-[30px] text-[14px] leading-[24px]'>
+              <div className='mt-8 text-sm leading-6'>
                 <p className='font-medium'>{t('news_text8', '附件')}：</p>
                 {news.attachment.map((item, index) => (
                   <p key={`${item.url}-${index}`}>
@@ -178,13 +178,13 @@ export function NewsDetailPage() {
             )}
 
             {/* 上/下一篇（官方 .page .link，左右各 50%） */}
-            <div className='mt-[30px] overflow-hidden border-t pt-[30px]'>
+            <div className='mt-8 overflow-hidden border-t pt-8'>
               <div className='float-left w-1/2 pr-2'>
                 {hasPrev && (
                   <button
                     type='button'
                     onClick={() => goDetail(news.prev!.id)}
-                    className='flex w-full min-w-0 items-center gap-1.5 text-start text-[14px] text-muted-foreground'
+                    className='flex w-full min-w-0 items-center gap-1.5 text-start text-sm text-muted-foreground'
                   >
                     <ArrowLeft className='h-4 w-4 shrink-0 text-muted-foreground' />
                     <span className='min-w-0 truncate'>
@@ -201,7 +201,7 @@ export function NewsDetailPage() {
                   <button
                     type='button'
                     onClick={() => goDetail(news.next!.id)}
-                    className='flex w-full min-w-0 items-center justify-end gap-1.5 text-start text-[14px] text-muted-foreground'
+                    className='flex w-full min-w-0 items-center justify-end gap-1.5 text-start text-sm text-muted-foreground'
                   >
                     <span className='min-w-0 truncate'>
                       <span className='text-muted-foreground'>

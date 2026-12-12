@@ -155,39 +155,19 @@ import { SystemIcon } from '@/features/cart/system-selector'
 import { resolveCloudInfo } from '@/features/client/cloud-info'
 import { resolveDcimInfo } from '@/features/client/dcim-info'
 import { AutoDetailFields } from '@/features/client/dynamic-fields'
+import { hostStatusTone } from '@/features/client/host-status-tone'
 import { RefundPanel } from '@/features/client/refund-panel'
 
-/** 主机状态（官方 hostStatus 组件；文案取自官方插件 lang/index.js） */
-function hostStatusMap(
-  t: ModuleTranslator
-): Record<string, { text: string; color: string; bgColor: string }> {
+/** 主机状态文案（官方 hostStatus 组件；文案取自官方插件 lang/index.js）
+ *  配色统一取自 host-status-tone.ts，已把文字色压暗到 ≥4.5:1 */
+function hostStatusMap(t: ModuleTranslator): Record<string, { text: string }> {
   return {
-    Unpaid: { text: t('order_text4'), color: '#F64E60', bgColor: '#FFE2E5' },
-    Pending: {
-      text: t('finance_text88'),
-      color: '#3699FF',
-      bgColor: '#E1F0FF',
-    },
-    Active: {
-      text: t('finance_text142'),
-      color: '#1BC5BD',
-      bgColor: '#C9F7F5',
-    },
-    Suspended: {
-      text: t('finance_text143'),
-      color: '#F99600',
-      bgColor: '#FFE2E5',
-    },
-    Deleted: {
-      text: t('finance_text144'),
-      color: '#9696A3',
-      bgColor: '#F2F2F7',
-    },
-    Failed: {
-      text: t('common_cloud_text93'),
-      color: '#FFA800',
-      bgColor: '#FFF4DE',
-    },
+    Unpaid: { text: t('order_text4') },
+    Pending: { text: t('finance_text88') },
+    Active: { text: t('finance_text142') },
+    Suspended: { text: t('finance_text143') },
+    Deleted: { text: t('finance_text144') },
+    Failed: { text: t('common_cloud_text93') },
   }
 }
 
@@ -202,7 +182,8 @@ function powerStatusMap(
   return {
     on: {
       text: t('common_cloud_text10'),
-      className: 'bg-emerald-100 text-emerald-700',
+      className:
+        'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400',
       icon: 'on.png',
     },
     off: {
@@ -212,27 +193,31 @@ function powerStatusMap(
     },
     operating: {
       text: t('common_cloud_text12'),
-      className: 'bg-blue-100 text-blue-700',
+      className:
+        'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400',
       icon: 'operating.png',
     },
     process: {
       text: t('common_cloud_text12'),
-      className: 'bg-blue-100 text-blue-700',
+      className:
+        'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400',
       icon: 'process.png',
     },
     pending: {
       text: t('common_cloud_text12'),
-      className: 'bg-blue-100 text-blue-700',
+      className:
+        'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400',
       icon: 'operating.png',
     },
     fault: {
       text: t('common_cloud_text86'),
-      className: 'bg-red-100 text-red-700',
+      className: 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-400',
       icon: 'fault.png',
     },
     suspend: {
       text: t('common_cloud_text87'),
-      className: 'bg-amber-100 text-amber-700',
+      className:
+        'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400',
       icon: 'suspend.png',
     },
   }
@@ -895,8 +880,8 @@ export function CloudDetailPage({
                 <span
                   className='mb-0.5 rounded-[3px] px-2 py-0.5 text-[13px] font-medium'
                   style={{
-                    color: hostStatusMap(t)[host.status].color,
-                    backgroundColor: hostStatusMap(t)[host.status].bgColor,
+                    color: hostStatusTone(host.status)?.color,
+                    backgroundColor: hostStatusTone(host.status)?.bgColor,
                   }}
                 >
                   {hostStatusMap(t)[host.status].text}
@@ -1006,11 +991,11 @@ export function CloudDetailPage({
             </button>
           </div>
 
-          {/* 实例信息 / 付款信息（官方 msg-l / msg-r 细边框卡，紧凑两列排布对齐高度） */}
+          {/* 实例信息 / 付款信息（官方 msg-l / msg-r 双卡，紧凑两列排布对齐高度） */}
           <div className='grid gap-4 lg:grid-cols-2'>
-            <div className='rounded-[3px] border border-[#E6E7EB] px-4 pt-3 pb-4 dark:border-border'>
+            <Card className='gap-0 px-4 pt-3 pb-4'>
               <div className='flex items-center justify-between gap-2'>
-                <h3 className='text-lg text-[#1E2736] dark:text-foreground'>
+                <h3 className='text-lg text-foreground'>
                   {t('appstore_text301')}
                 </h3>
                 <div className='flex flex-wrap items-center gap-3'>
@@ -1486,11 +1471,11 @@ export function CloudDetailPage({
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
 
-            <div className='rounded-[3px] border border-[#E6E7EB] px-4 pt-3 pb-4 dark:border-border'>
+            <Card className='gap-0 px-4 pt-3 pb-4'>
               <div className='flex items-center justify-between'>
-                <h3 className='text-lg text-[#1E2736] dark:text-foreground'>
+                <h3 className='text-lg text-foreground'>
                   {t('cloud_pay_title')}
                 </h3>
                 {hasRenewAddon &&
@@ -1571,7 +1556,7 @@ export function CloudDetailPage({
                   </span>
                 </div>
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* 选项卡（官方 .tabs margin-top .6rem；tab 集合按 content 动态解析，
@@ -3215,7 +3200,7 @@ function NetworkTab({
             </Select>
           </div>
           {safeError ? (
-            <div className='rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/40'>
+            <div className='rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400'>
               {safeError}
             </div>
           ) : null}
@@ -3782,8 +3767,8 @@ function LogTab({
       </div>
       {total > limit && (
         <div className='mt-4 flex items-center justify-between text-sm'>
-          <span className='text-muted-foreground'>
-            共 {total} 条，第 {page}/{totalPages} 页
+          <span className='text-muted-foreground tabular-nums'>
+            共 {total} 条，{totalPages} 页
           </span>
           <div className='flex items-center gap-2'>
             <Button
@@ -4018,7 +4003,7 @@ function RePassDialog({
             placeholder={t('common_cloud_text61')}
           />
           {powerStatus === 'off' && (
-            <div className='rounded-md bg-amber-50 p-3 text-xs text-amber-700'>
+            <div className='rounded-md bg-amber-50 p-3 text-xs text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'>
               <p className='mb-1 font-medium'>{t('common_cloud_tip30')}</p>
               <p>1. {t('common_cloud_tip31')}</p>
               <p>2. {t('common_cloud_tip32')}</p>

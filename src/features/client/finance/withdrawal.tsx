@@ -22,7 +22,8 @@ import { formatMoney, formatTime } from './shared'
 const STATUS_META: Record<number, { text: string; className: string }> = {
   0: {
     text: 'finance_text97',
-    className: 'bg-amber-500/10 text-amber-600 border-amber-500/30',
+    className:
+      'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30',
   },
   1: {
     text: 'finance_text98',
@@ -34,7 +35,8 @@ const STATUS_META: Record<number, { text: string; className: string }> = {
   },
   3: {
     text: 'finance_text100',
-    className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30',
+    className:
+      'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
   },
 }
 
@@ -92,7 +94,7 @@ export function WithdrawalPage() {
         </div>
       </div>
 
-      <Card className='py-0!'>
+      <Card className='py-0'>
         <CardContent className='p-5 sm:p-6'>
           <Table>
             <TableHeader>

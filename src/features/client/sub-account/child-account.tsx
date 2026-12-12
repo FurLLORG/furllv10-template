@@ -170,7 +170,7 @@ export function ChildAccountPage() {
         </p>
       </div>
 
-      <Card className='py-0!'>
+      <Card className='py-0'>
         <CardContent className='p-5 sm:p-6'>
           <div className='flex items-center justify-end'>
             {!isSubAccount && (

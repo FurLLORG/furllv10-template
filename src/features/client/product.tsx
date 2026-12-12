@@ -56,7 +56,7 @@ export function ProductPage() {
   return (
     <div className='space-y-4'>
       {!menuId ? (
-        <Card className='flex flex-col items-center gap-2 py-20 text-center'>
+        <Card className='flex flex-col items-center gap-2 py-16 text-center'>
           <Boxes className='h-10 w-10 text-muted-foreground' />
           <p className='text-muted-foreground'>
             缺少菜单参数，请从导航菜单进入
@@ -82,7 +82,7 @@ export function ProductPage() {
           </div>
         </Card>
       ) : contentQuery.error ? (
-        <Card className='flex flex-col items-center gap-3 py-20 text-center'>
+        <Card className='flex flex-col items-center gap-3 py-16 text-center'>
           <p className='text-muted-foreground'>
             产品列表加载失败：{getErrorMessage(contentQuery.error)}
           </p>

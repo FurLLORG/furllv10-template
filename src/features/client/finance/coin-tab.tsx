@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
-import { ChevronDown, Coins, Loader2 } from 'lucide-react'
 import { fetchCommon } from '@/api'
+import { ChevronDown, Coins, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   fetchCoinList,
   fetchCoinUseDetail,
@@ -10,6 +10,9 @@ import {
   getCoin,
   type CoinItem,
 } from '@/api/finance'
+import { getErrorMessage } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { useClientLang } from '@/hooks/use-client-lang'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -30,9 +33,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useClientLang } from '@/hooks/use-client-lang'
-import { getErrorMessage } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import { PaginationBar } from './pagination-bar'
 import { formatMoney, formatTimeFull } from './shared'
 
@@ -312,7 +312,7 @@ export default function CoinTab({
             const isUsedUp = coinType === 'used_up'
             const isExpired = coinType === 'expired'
             return (
-              <Card key={item.id} className='overflow-hidden p-0!'>
+              <Card key={item.id} className='overflow-hidden p-0'>
                 <div className='flex h-full'>
                   <div
                     className={cn(
@@ -327,9 +327,7 @@ export default function CoinTab({
                     <span className='text-xs leading-none'>
                       {currencyPrefix}
                       <span className='text-3xl font-medium tabular-nums'>
-                        {formatMoney(
-                          isWait ? item.amount : item.leave_amount
-                        )}
+                        {formatMoney(isWait ? item.amount : item.leave_amount)}
                       </span>
                     </span>
                   </div>

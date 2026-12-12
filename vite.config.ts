@@ -284,6 +284,12 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      // 10.7.4/ 是官方 ThinkPHP 主题源码备份（1.7 万个文件），只用于对照读取，
+      // 不参与构建。不排除会让 Vite 的 watcher 吃满 inotify 上限（ENOSPC），
+      // 连带 vitest 起不来。
+      watch: {
+        ignored: ['**/10.7.4/**', '**/dist/**', '**/.screenshots/**'],
+      },
       proxy: proxyTarget
         ? {
             '/console/v1': proxyOptions!,

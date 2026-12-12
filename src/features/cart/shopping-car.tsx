@@ -599,14 +599,14 @@ export function ShoppingCarPage() {
           ))}
         </div>
       ) : cartQuery.error ? (
-        <Card className='flex flex-col items-center gap-3 py-20 text-center'>
+        <Card className='flex flex-col items-center gap-3 py-16 text-center'>
           <p className='text-muted-foreground'>购物车加载失败</p>
           <Button variant='outline' onClick={() => reloadCart()}>
             重试
           </Button>
         </Card>
       ) : lines.length === 0 ? (
-        <Card className='flex flex-col items-center gap-2 py-20 text-center'>
+        <Card className='flex flex-col items-center gap-2 py-16 text-center'>
           <ShoppingCart className='h-10 w-10 text-muted-foreground' />
           <p className='text-muted-foreground'>购物车空空如也</p>
           <Button
@@ -618,7 +618,7 @@ export function ShoppingCarPage() {
           </Button>
         </Card>
       ) : showLines.length === 0 ? (
-        <Card className='flex flex-col items-center gap-2 py-20 text-center'>
+        <Card className='flex flex-col items-center gap-2 py-16 text-center'>
           <Search className='h-10 w-10 text-muted-foreground' />
           <p className='text-muted-foreground'>
             没有匹配「{searchQuery}」的商品
@@ -650,8 +650,10 @@ export function ShoppingCarPage() {
             ))}
           </div>
 
-          {/* 底部结算栏：固定视口底部，左边缘对齐侧边栏宽度（含折叠/抽屉态） */}
-          <Card className='fixed inset-x-4 bottom-3 z-20 flex flex-row flex-wrap items-center gap-3! px-3 pt-3 pb-3 shadow-lg md:start-[calc(var(--sidebar-width)+1rem)] peer-data-[collapsible=icon]:md:start-[calc(var(--sidebar-width-icon)+1rem)] peer-data-[collapsible=offcanvas]:md:start-4'>
+          {/* 底部结算栏：固定视口底部，左边缘对齐侧边栏宽度（含折叠/抽屉态）。
+              底部留白叠加 safe-area：iPhone 上 Home Indicator 会压住这条栏，
+              只用 bottom-3 的 12px 不够，按钮会被系统手势条吃掉一截。 */}
+          <Card className='fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 flex flex-row flex-wrap items-center gap-3 px-3 pt-3 pb-3 shadow-lg md:start-[calc(var(--sidebar-width)+1rem)] peer-data-[collapsible=icon]:md:start-[calc(var(--sidebar-width-icon)+1rem)] peer-data-[collapsible=offcanvas]:md:start-4'>
             <label className='flex cursor-pointer items-center gap-2 text-sm'>
               <Checkbox
                 checked={

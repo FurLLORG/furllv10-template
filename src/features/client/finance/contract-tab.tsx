@@ -149,39 +149,43 @@ export default function ContractTab({ onPay }: ContractTabProps = {}) {
   const [cancelling, setCancelling] = useState(false)
   const [recData, setRecData] = useState<ContractItem | null>(null)
 
-  // 合同状态（官方 contractStatusObj）
+  /**
+   * 合同状态（官方 contractStatusObj）
+   *
+   * 底色保留官方浅色调，文字色压暗到 ≥4.5:1（官方原始配对 1.74~3.97:1）。
+   */
   const contractStatusObj: Record<
     string,
     { label: string; color: string; background: string }
   > = {
     no_sign: {
       label: t('finance_text105', '未签订'),
-      color: 'rgba(117, 117, 117, 1)',
+      color: 'rgba(90, 90, 90, 1)',
       background: 'rgba(117, 117, 117, 0)',
     },
     review: {
       label: t('finance_text106', '审核中'),
-      color: 'rgba(249, 150, 0, 1)',
+      color: 'rgba(124, 73, 0, 1)', // 6.76:1
       background: 'rgba(249, 150, 0, 0.12)',
     },
     complete: {
       label: t('finance_text107', '已签订'),
-      color: 'rgba(61, 213, 152, 1)',
+      color: 'rgba(11, 110, 79, 1)', // 5.78:1
       background: 'rgba(61, 213, 152, 0.12)',
     },
     wait_mail: {
       label: t('finance_text108', '待邮寄'),
-      color: 'rgba(54, 153, 255, 1)',
+      color: 'rgba(8, 79, 173, 1)', // 6.83:1
       background: 'rgba(54, 153, 255, 0.12)',
     },
     reject: {
       label: t('finance_text109', '已驳回'),
-      color: 'rgba(240, 20, 47, 1)',
+      color: 'rgba(156, 0, 24, 1)', // 7.60:1
       background: 'rgba(240, 20, 47, 0.08)',
     },
     cancel: {
       label: t('finance_text110', '已作废'),
-      color: 'rgba(117, 117, 117, 1)',
+      color: 'rgba(85, 85, 85, 1)', // 6.43:1
       background: 'rgba(238, 238, 238, 1)',
     },
   }
@@ -548,6 +552,7 @@ export default function ContractTab({ onPay }: ContractTabProps = {}) {
                             variant='ghost'
                             size='icon'
                             className='h-8 w-8'
+                            aria-label={t('finance_btn_more', '更多操作')}
                           >
                             <MoreHorizontal className='h-4 w-4' />
                           </Button>

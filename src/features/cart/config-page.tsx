@@ -944,7 +944,7 @@ export function MfFinanceConfigPage({
     <div className='space-y-4'>
       {loading && (
         <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
-          <Card className='gap-0! overflow-hidden py-0!'>
+          <Card className='gap-0 overflow-hidden py-0'>
             <div className='border-b bg-muted/40 px-5 py-4 sm:px-6'>
               <Skeleton className='h-5 w-2/5' />
             </div>
@@ -978,7 +978,7 @@ export function MfFinanceConfigPage({
       {!loading && !orderQuery.error && initialized && (
         <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
           {/* 左侧：配置区 */}
-          <Card className='min-w-0 gap-0! overflow-hidden py-0!'>
+          <Card className='min-w-0 gap-0 overflow-hidden py-0'>
             <div className='divide-y divide-border/70'>
               {/* 同分组产品（推荐套餐 → 同分组全部产品，点击切换） */}
               {sameGroupProducts.length > 1 && (
@@ -1255,7 +1255,7 @@ export function MfFinanceConfigPage({
               </Section>
             </div>
           </Card>
-          <Card className='w-full shrink-0 gap-0! overflow-hidden py-0! lg:sticky lg:top-24 lg:w-80'>
+          <Card className='w-full shrink-0 gap-0 overflow-hidden py-0 lg:sticky lg:top-24 lg:w-80'>
             <div className='border-b bg-muted/40 px-4 py-3'>
               <h3 className='text-sm font-bold text-foreground'>配置概要</h3>
             </div>

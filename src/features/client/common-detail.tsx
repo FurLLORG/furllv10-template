@@ -509,8 +509,8 @@ export function CommonDetailPage({
 
           {/* 实例信息 / 付款信息（官方 msg-l / msg-r 双卡） */}
           <div className='grid gap-4 lg:grid-cols-2'>
-            <div className='rounded-[3px] border border-[#E6E7EB] px-4 pt-3 pb-4 dark:border-border'>
-              <h3 className='text-lg text-[#1E2736] dark:text-foreground'>
+            <Card className='gap-0 px-4 pt-3 pb-4'>
+              <h3 className='text-lg text-foreground'>
                 {t('appstore_text301', '实例信息')}
               </h3>
               <div className='mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm'>
@@ -620,10 +620,10 @@ export function CommonDetailPage({
                     <span className='text-muted-foreground'>--</span>
                   )}
               </div>
-            </div>
+            </Card>
 
-            <div className='rounded-[3px] border border-[#E6E7EB] px-4 pt-3 pb-4 dark:border-border'>
-              <h3 className='text-lg text-[#1E2736] dark:text-foreground'>
+            <Card className='gap-0 px-4 pt-3 pb-4'>
+              <h3 className='text-lg text-foreground'>
                 {t('cloud_pay_title', '付款信息')}
               </h3>
               <div className='mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm'>
@@ -668,7 +668,7 @@ export function CommonDetailPage({
                   </span>
                 </div>
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* 选项卡（官方 .tabs） */}
@@ -1365,7 +1365,7 @@ function ChartItem({
   const data = series ?? []
   const max = Math.max(1, ...data.map((p) => Number(p.value) || 0))
   return (
-    <div className='rounded-[3px] border border-[#E6E7EB] p-3 dark:border-border'>
+    <Card className='gap-0 p-3'>
       <p className='mb-2 text-sm font-medium text-foreground'>{title}</p>
       {data.length === 0 ? (
         <p className='py-8 text-center text-sm text-muted-foreground'>
@@ -1386,7 +1386,7 @@ function ChartItem({
         </div>
       )}
       <p className='mt-1 text-xs text-muted-foreground'>{labels.join(' / ')}</p>
-    </div>
+    </Card>
   )
 }
 
@@ -1483,7 +1483,7 @@ function LogTab({
             上一页
           </Button>
           <span className='text-sm text-muted-foreground'>
-            {page}/{totalPages}
+            第 {page} 页，共 {totalPages} 页
           </span>
           <Button
             size='sm'

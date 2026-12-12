@@ -242,7 +242,7 @@ export function AddTicketPage() {
         </div>
       </div>
 
-      <Card className='gap-5! px-5 pt-5 pb-5 sm:px-6 sm:pt-6 sm:pb-6'>
+      <Card className='gap-5 px-5 pt-5 pb-5 sm:px-6 sm:pt-6 sm:pb-6'>
         {/* 工单类型 */}
         <div className='grid gap-2'>
           <Label>
@@ -340,7 +340,7 @@ export function AddTicketPage() {
             >
               <Command shouldFilter={false}>
                 <CommandInput
-                  placeholder='搜索产品名称 / 标识'
+                  placeholder='搜索产品名称或标识'
                   value={hostKeyword}
                   onValueChange={setHostKeyword}
                 />

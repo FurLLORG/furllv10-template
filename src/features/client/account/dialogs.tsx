@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   codeUpdatePassword,
   sendEmailCode,
@@ -13,9 +11,11 @@ import {
   verifyOldPhone,
   type AccountInfo,
 } from '@/api'
+import { Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { getErrorMessage } from '@/lib/api'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { CountdownButton } from '@/components/countdown-button'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -32,8 +32,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { CountdownButton } from '@/components/countdown-button'
 import { PasswordInput } from '@/components/password-input'
-import { useAuthStore } from '@/stores/auth-store'
 import { EmailPhoneSwitch } from '@/features/auth/components/email-phone-switch'
 import type {
   EmailEditState,
@@ -49,7 +49,13 @@ interface DialogShellProps {
   onClose: () => void
 }
 
-function DialogShell({ open, title, children, footer, onClose }: DialogShellProps) {
+function DialogShell({
+  open,
+  title,
+  children,
+  footer,
+  onClose,
+}: DialogShellProps) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className='sm:max-w-md'>
@@ -100,7 +106,7 @@ function CodeWithButton({
 function ErrorAlert({ text }: { text: string }) {
   if (!text) return null
   return (
-    <div className='rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/40'>
+    <div className='rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400'>
       {text}
     </div>
   )
@@ -297,7 +303,7 @@ export function OperatePasswordDialog({
         />
       </div>
       <p className='text-sm text-muted-foreground'>
-        <span className='mr-1 text-red-600'>*</span>
+        <span className='mr-1 text-red-700 dark:text-red-400'>*</span>
         {t('account_tips_text8', '请妥善保管密码，若遗忘密码请联系管理员处理')}
       </p>
       <div className='space-y-2'>
@@ -390,8 +396,12 @@ export function CodeResetPasswordDialog({
       const res = await submitWithSecurity('password_reset', (sec) =>
         codeUpdatePassword({
           type: isEmail ? 'email' : 'phone',
-          account: isEmail ? (accountData.email ?? '') : (accountData.phone ?? ''),
-          phone_code: isEmail ? undefined : String(accountData.phone_code ?? '86'),
+          account: isEmail
+            ? (accountData.email ?? '')
+            : (accountData.phone ?? ''),
+          phone_code: isEmail
+            ? undefined
+            : String(accountData.phone_code ?? '86'),
           code,
           password,
           re_password: rePassword,
@@ -447,7 +457,9 @@ export function CodeResetPasswordDialog({
       />
 
       <div className='space-y-2'>
-        <Label>{isEmail ? t('account_label7', '邮箱') : t('account_label6', '手机')}</Label>
+        <Label>
+          {isEmail ? t('account_label7', '邮箱') : t('account_label6', '手机')}
+        </Label>
         <Input disabled value={accountText || '--'} />
       </div>
       <div className='space-y-2'>
@@ -458,7 +470,11 @@ export function CodeResetPasswordDialog({
           onSend={handleSendCode}
           loading={codeLoading}
           inputMode='numeric'
-          placeholder={isEmail ? t('account_tips8', '邮箱验证码') : t('account_tips9', '手机验证码')}
+          placeholder={
+            isEmail
+              ? t('account_tips8', '邮箱验证码')
+              : t('account_tips9', '手机验证码')
+          }
         />
       </div>
       <div className='space-y-2'>
@@ -557,7 +573,10 @@ export function VerifyPhoneDialog({
       footer={
         <>
           <Button onClick={handleSubmit}>{t('account_btn4', '验证')}</Button>
-          <Button variant='outline' onClick={() => setState((s) => ({ ...s, verifyOpen: false }))}>
+          <Button
+            variant='outline'
+            onClick={() => setState((s) => ({ ...s, verifyOpen: false }))}
+          >
             {t('account_btn3', '取消')}
           </Button>
         </>
@@ -565,7 +584,10 @@ export function VerifyPhoneDialog({
     >
       <div className='space-y-2'>
         <Label>{t('account_label15', '手机号码')}</Label>
-        <Input disabled value={`${accountData.phone_code ?? ''} ${accountData.phone ?? ''}`} />
+        <Input
+          disabled
+          value={`${accountData.phone_code ?? ''} ${accountData.phone ?? ''}`}
+        />
       </div>
       <div className='space-y-2'>
         <Label>{t('account_label16', '验证码')}</Label>
@@ -603,7 +625,10 @@ export function RePhoneDialog({
   async function handleSendCode(): Promise<boolean> {
     if (state.loading) return false
     if (!phone) {
-      setState((s) => ({ ...s, errorText: t('account_tips43', '请输入手机号码') }))
+      setState((s) => ({
+        ...s,
+        errorText: t('account_tips43', '请输入手机号码'),
+      }))
       return false
     }
     setState((s) => ({ ...s, loading: true }))
@@ -668,7 +693,10 @@ export function RePhoneDialog({
       footer={
         <>
           <Button onClick={handleSubmit}>{t('account_btn4', '验证')}</Button>
-          <Button variant='outline' onClick={() => setState((s) => ({ ...s, changeOpen: false }))}>
+          <Button
+            variant='outline'
+            onClick={() => setState((s) => ({ ...s, changeOpen: false }))}
+          >
             {t('account_btn3', '取消')}
           </Button>
         </>
@@ -683,7 +711,10 @@ export function RePhoneDialog({
             </SelectTrigger>
             <SelectContent>
               {countryList.map((item, index) => (
-                <SelectItem key={`${item.phone_code}-${index}`} value={String(item.phone_code ?? '')}>
+                <SelectItem
+                  key={`${item.phone_code}-${index}`}
+                  value={String(item.phone_code ?? '')}
+                >
                   +{item.phone_code} {item.name_zh}
                 </SelectItem>
               ))}
@@ -784,7 +815,10 @@ export function VerifyEmailDialog({
       footer={
         <>
           <Button onClick={handleSubmit}>{t('account_btn4', '验证')}</Button>
-          <Button variant='outline' onClick={() => setState((s) => ({ ...s, verifyOpen: false }))}>
+          <Button
+            variant='outline'
+            onClick={() => setState((s) => ({ ...s, verifyOpen: false }))}
+          >
             {t('account_btn3', '取消')}
           </Button>
         </>
@@ -816,7 +850,11 @@ interface ReEmailDialogProps {
   onSuccess: () => void
 }
 
-export function ReEmailDialog({ state, setState, onSuccess }: ReEmailDialogProps) {
+export function ReEmailDialog({
+  state,
+  setState,
+  onSuccess,
+}: ReEmailDialogProps) {
   const { t } = useClientLang()
   const [email, setEmail] = useState('')
 
@@ -874,7 +912,10 @@ export function ReEmailDialog({ state, setState, onSuccess }: ReEmailDialogProps
       footer={
         <>
           <Button onClick={handleSubmit}>{t('account_btn4', '验证')}</Button>
-          <Button variant='outline' onClick={() => setState((s) => ({ ...s, changeOpen: false }))}>
+          <Button
+            variant='outline'
+            onClick={() => setState((s) => ({ ...s, changeOpen: false }))}
+          >
             {t('account_btn3', '取消')}
           </Button>
         </>

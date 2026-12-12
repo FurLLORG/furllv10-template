@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { BadgeCheck, Building2, ChevronRight, Clock, Loader2, UserRound } from 'lucide-react'
-import { toast } from 'sonner'
+import { useNavigate } from '@tanstack/react-router'
 import {
   createCertificationOrder,
   fetchCertificationConfig,
@@ -13,8 +11,19 @@ import {
   type CertificationInfoData,
   type CertificationPluginItem,
 } from '@/api'
-import { useCertificationLang } from '@/hooks/use-certification-lang'
+import {
+  BadgeCheck,
+  Building2,
+  ChevronRight,
+  Clock,
+  Loader2,
+  UserRound,
+} from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { useCertificationLang } from '@/hooks/use-certification-lang'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Select,
@@ -25,9 +34,8 @@ import {
 } from '@/components/ui/select'
 import { PayDialog } from '@/features/client/finance/pay-dialog'
 import { ProofDialog } from '@/features/client/finance/proof-dialog'
-import { Button } from '@/components/ui/button'
-import { useCertificationNav } from './nav'
 import { typeCardSelected } from './certification-utils'
+import { useCertificationNav } from './nav'
 
 /** 线下支付/人工审核类订单状态（官方 statusArr，命中走凭证弹窗） */
 const PAY_SPECIAL = ['WaitUpload', 'WaitReview', 'ReviewFail']
@@ -54,11 +62,17 @@ export function CertificationSelectPage() {
   const websiteName = (commonData.website_name as string) ?? 'FurLL'
 
   const [info, setInfo] = useState<CertificationInfoData | null>(null)
-  const [personPluginList, setPersonPluginList] = useState<CertificationPluginItem[]>([])
-  const [companyPluginList, setCompanyPluginList] = useState<CertificationPluginItem[]>([])
+  const [personPluginList, setPersonPluginList] = useState<
+    CertificationPluginItem[]
+  >([])
+  const [companyPluginList, setCompanyPluginList] = useState<
+    CertificationPluginItem[]
+  >([])
   const [type, setType] = useState<CertType>('1')
   const [checkedPlugin, setCheckedPlugin] = useState('')
-  const [configInfo, setConfigInfo] = useState<CertificationConfigData | null>(null)
+  const [configInfo, setConfigInfo] = useState<CertificationConfigData | null>(
+    null
+  )
   const [configLoading, setConfigLoading] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -72,7 +86,8 @@ export function CertificationSelectPage() {
   }, [websiteName, t])
 
   const personStatus = Number(info?.person?.status ?? 0)
-  const companyNeedPerson = Number(info?.certification_company_need_person ?? 0) === 1
+  const companyNeedPerson =
+    Number(info?.certification_company_need_person ?? 0) === 1
 
   const currentPlugins = useMemo(
     () => (type === '1' ? personPluginList : companyPluginList),
@@ -81,9 +96,12 @@ export function CertificationSelectPage() {
 
   /** 是否展示「支付并认证」（官方 isShowPay + statusArr 分支） */
   const isShowPay =
-    (configInfo?.order?.status === 'Unpaid') ||
-    (configInfo?.order != null && !configInfo.order.id && configInfo.pay === 1) ||
-    (configInfo?.order?.status != null && PAY_SPECIAL.includes(configInfo.order.status))
+    configInfo?.order?.status === 'Unpaid' ||
+    (configInfo?.order != null &&
+      !configInfo.order.id &&
+      configInfo.pay === 1) ||
+    (configInfo?.order?.status != null &&
+      PAY_SPECIAL.includes(configInfo.order.status))
 
   async function getConfig(name: string, t: CertType) {
     try {
@@ -211,8 +229,7 @@ export function CertificationSelectPage() {
     void goUploadPage()
   }
 
-  const showPaidTip =
-    configInfo?.order?.status === 'Paid'
+  const showPaidTip = configInfo?.order?.status === 'Paid'
 
   return (
     <div className='mx-auto max-w-3xl space-y-4'>
@@ -233,68 +250,94 @@ export function CertificationSelectPage() {
         </Card>
       ) : (
         <>
-          {/* 认证类型 */}
+          {/* 认证类型：Card 本体承载超椭圆，选中态只用 ring 表达 */}
           <div className='grid gap-4 sm:grid-cols-2'>
-            <div
-              role='button'
+            <Card
+              role='radio'
+              aria-checked={type === '1'}
               tabIndex={0}
               onClick={() => clickType('1')}
-              onKeyDown={(e) => e.key === 'Enter' && clickType('1')}
-              className={typeCardSelected(type === '1')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  clickType('1')
+                }
+              }}
+              className={cn('gap-0 p-4', typeCardSelected(type === '1'))}
             >
               <div className='flex items-start justify-between gap-2'>
                 <div className='flex items-center gap-2'>
                   <UserRound className='h-5 w-5 text-primary' />
-                  <span className='font-medium'>{t('realname_text25', '个人认证')}</span>
+                  <span className='font-medium'>
+                    {t('realname_text25', '个人认证')}
+                  </span>
                 </div>
                 {personStatus === 1 && (
                   <BadgeCheck className='h-5 w-5 text-emerald-500' />
                 )}
               </div>
               <p className='mt-2 text-sm text-muted-foreground'>
-                {t('realname_text26', '个人实名认证适用于个人用户，账号归属个人，认证时请提供真实姓名、证件号码、证件照等个人资料，并确保提供的资料真实有效。')}
+                {t(
+                  'realname_text26',
+                  '个人实名认证适用于个人用户，账号归属个人，认证时请提供真实姓名、证件号码、证件照等个人资料，并确保提供的资料真实有效。'
+                )}
               </p>
               {personStatus === 1 ? (
-                <span className='mt-3 inline-flex items-center gap-1 text-sm text-emerald-600'>
+                <span className='mt-3 inline-flex items-center gap-1 text-sm text-emerald-700 dark:text-emerald-400'>
                   <BadgeCheck className='h-4 w-4' />
                   {t('realname_text27', '已认证')}
                 </span>
               ) : personStatus === 3 || personStatus === 4 ? (
-                <span className='mt-3 inline-flex items-center gap-1 text-sm text-amber-600'>
+                <span className='mt-3 inline-flex items-center gap-1 text-sm text-amber-700 dark:text-amber-400'>
                   <Clock className='h-4 w-4' />
                   {t('realname_text28', '待人工复审')}
                 </span>
               ) : null}
-            </div>
+            </Card>
 
             {Number(info?.certification_company_open ?? 0) === 1 && (
-              <div
-                role='button'
+              <Card
+                role='radio'
+                aria-checked={type === '2'}
                 tabIndex={0}
                 onClick={() => clickType('2')}
-                onKeyDown={(e) => e.key === 'Enter' && clickType('2')}
-                className={typeCardSelected(type === '2')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    clickType('2')
+                  }
+                }}
+                className={cn('gap-0 p-4', typeCardSelected(type === '2'))}
               >
                 <div className='flex items-start justify-between gap-2'>
                   <div className='flex items-center gap-2'>
                     <Building2 className='h-5 w-5 text-primary' />
-                    <span className='font-medium'>{t('realname_text29', '企业认证')}</span>
+                    <span className='font-medium'>
+                      {t('realname_text29', '企业认证')}
+                    </span>
                   </div>
                 </div>
                 <p className='mt-2 text-sm text-muted-foreground'>
-                  {t('realname_text30', '用于企业、个体工商户申请，需提供企业全称、统一社会信用代码、认证人实名信息、营业执照等资料。')}
+                  {t(
+                    'realname_text30',
+                    '用于企业、个体工商户申请，需提供企业全称、统一社会信用代码、认证人实名信息、营业执照等资料。'
+                  )}
                 </p>
-              </div>
+              </Card>
             )}
           </div>
 
           {/* 认证方式 */}
           <Card className='p-5 sm:p-6'>
-            <div className='text-sm font-medium'>{t('realname_text31', '认证方式')}</div>
+            <div className='text-sm font-medium'>
+              {t('realname_text31', '认证方式')}
+            </div>
             <div className='mt-3 space-y-2'>
               <Select value={checkedPlugin} onValueChange={selectPlugin}>
                 <SelectTrigger>
-                  <SelectValue placeholder={t('realname_text32', '系统默认方式')} />
+                  <SelectValue
+                    placeholder={t('realname_text32', '系统默认方式')}
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {currentPlugins.length === 0 && (
@@ -318,7 +361,7 @@ export function CertificationSelectPage() {
                   </span>
                   {currencySuffix}
                   {showPaidTip && (
-                    <span className='text-emerald-600'>
+                    <span className='text-emerald-700 dark:text-emerald-400'>
                       ({t('realname_text85', '已支付')})
                     </span>
                   )}
@@ -330,7 +373,9 @@ export function CertificationSelectPage() {
           {/* 操作按钮 */}
           <div className='flex justify-end'>
             <Button onClick={goUploadPage} disabled={configLoading}>
-              {configLoading && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
+              {configLoading && (
+                <Loader2 className='mr-1 h-4 w-4 animate-spin' />
+              )}
               {isShowPay
                 ? t('realname_text84', '支付并认证')
                 : t('realname_text33', '下一步')}

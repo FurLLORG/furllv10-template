@@ -407,7 +407,7 @@ export function GoodsPage() {
             <ArrowLeft className='size-4' />
           </Button>
           <div className='min-w-0'>
-            <h1 className='truncate text-lg font-bold tracking-tight sm:text-xl'>
+            <h1 className='truncate text-xl font-bold tracking-tight sm:text-2xl'>
               {productName || '产品购买'}
             </h1>
             <p className='truncate text-sm text-muted-foreground'>
@@ -522,7 +522,7 @@ export function GoodsPage() {
         <>
           {/* 内容区 */}
           {!id ? (
-            <Card className='flex flex-col items-center gap-2 py-20 text-center'>
+            <Card className='flex flex-col items-center gap-2 py-16 text-center'>
               <Boxes className='h-10 w-10 text-muted-foreground' />
               <p className='text-muted-foreground'>
                 缺少商品 ID，请从产品列表进入
@@ -551,7 +551,7 @@ export function GoodsPage() {
               <Skeleton className='hidden h-72 lg:block' />
             </div>
           ) : contentQuery.error ? (
-            <Card className='flex flex-col items-center gap-3 py-20 text-center'>
+            <Card className='flex flex-col items-center gap-3 py-16 text-center'>
               <p className='text-muted-foreground'>
                 配置页加载失败：{getErrorMessage(contentQuery.error)}
               </p>
@@ -564,7 +564,7 @@ export function GoodsPage() {
             // React 动作栏（加入购物车/立即购买，经 iframeBuy 协议收集最终配置）
             legacyGoodsBlock
           ) : (
-            <Card className='flex flex-col items-center gap-3 py-20 text-center'>
+            <Card className='flex flex-col items-center gap-3 py-16 text-center'>
               <LifeBuoy className='h-10 w-10 text-muted-foreground' />
               <p className='max-w-md text-sm font-medium text-foreground'>
                 当前产品信息模板未适配，请联系客服处理模板相关问题

@@ -977,7 +977,7 @@ export function CommonConfigPage({
     <div className='space-y-4'>
       {loading && (
         <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
-          <Card className='gap-0! overflow-hidden py-0!'>
+          <Card className='gap-0 overflow-hidden py-0'>
             <div className='border-b bg-muted/40 px-5 py-4 sm:px-6'>
               <Skeleton className='h-5 w-2/5' />
             </div>
@@ -1011,7 +1011,7 @@ export function CommonConfigPage({
       {!loading && !configQuery.error && initialized && (
         <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
           {/* 左侧：配置区 */}
-          <Card className='min-w-0 gap-0! overflow-hidden py-0!'>
+          <Card className='min-w-0 gap-0 overflow-hidden py-0'>
             <div className='divide-y divide-border/70'>
               {basic?.order_page_description && (
                 <Section
@@ -1165,7 +1165,7 @@ export function CommonConfigPage({
 
           {/* 右侧：配置预览（结构对齐官方 .order-right：名称 + 配置明细 → 小计 →
               数量/合计/费用明细 → 购买按钮；无周期商品官方同样拿不到价格，固定显示 0.00） */}
-          <Card className='flex w-full shrink-0 flex-col gap-0! overflow-hidden py-0! lg:w-80'>
+          <Card className='flex w-full shrink-0 flex-col gap-0 overflow-hidden py-0 lg:w-80'>
             <div className='border-b bg-muted/40 px-4 py-3'>
               <h3 className='text-sm font-bold text-foreground'>
                 {t('product_preview', '配置预览')}

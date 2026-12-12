@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { fetchCommon, uploadTicketFile } from '@/api'
 import { FileText, Loader2, X } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   changeOrderPayType,
   fetchOrderDetail,
@@ -9,12 +10,10 @@ import {
   uploadOrderProof,
   type OrderDetail,
 } from '@/api/finance'
-import { fetchCommon, uploadTicketFile } from '@/api'
 import { getErrorMessage } from '@/lib/api'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { formatMoney } from '@/features/client/finance/shared'
 import { Button } from '@/components/ui/button'
-import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Card } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -23,6 +22,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { formatMoney } from '@/features/client/finance/shared'
 
 export interface ProofDialogProps {
   open: boolean
@@ -31,14 +32,28 @@ export interface ProofDialogProps {
   onRefresh: (changed: boolean, orderId?: number) => void
 }
 
-const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'bmp', 'webp', 'gif', 'svg', 'avif', 'ico', 'tif', 'tiff']
+const IMAGE_EXTS = [
+  'png',
+  'jpg',
+  'jpeg',
+  'bmp',
+  'webp',
+  'gif',
+  'svg',
+  'avif',
+  'ico',
+  'tif',
+  'tiff',
+]
 
 function extOf(urlOrName?: string): string {
   return (urlOrName ?? '').split('?')[0].split('.').pop()?.toLowerCase() ?? ''
 }
 
 function isImageFile(url?: string, name?: string): boolean {
-  return IMAGE_EXTS.includes(extOf(url)) || IMAGE_EXTS.includes(extOf(name ?? ''))
+  return (
+    IMAGE_EXTS.includes(extOf(url)) || IMAGE_EXTS.includes(extOf(name ?? ''))
+  )
 }
 
 /**
@@ -125,7 +140,9 @@ export function ProofDialog({
     e.target.value = ''
     for (const file of files) {
       if (voucher.length >= 10) {
-        toast.error(t('finance_custom18', '最多上传10个文件，限制图片或PDF格式。'))
+        toast.error(
+          t('finance_custom18', '最多上传10个文件，限制图片或PDF格式。')
+        )
         break
       }
       try {
@@ -147,13 +164,21 @@ export function ProofDialog({
     }
   }
 
-  function removeFile(item: { save_name?: string; name?: string; url?: string }) {
+  function removeFile(item: {
+    save_name?: string
+    name?: string
+    url?: string
+  }) {
     setFileList((prev) => prev.filter((x) => x.save_name !== item.save_name))
     setVoucher((prev) => prev.filter((x) => x !== item.save_name))
   }
 
   /** 图片预览 / 非图片下载（官方 clickFile） */
-  function clickFile(item: { save_name?: string; name?: string; url?: string }) {
+  function clickFile(item: {
+    save_name?: string
+    name?: string
+    url?: string
+  }) {
     const imgUrl = item.url
     const name = item.name ?? ''
     if (!imgUrl) return
@@ -281,13 +306,16 @@ export function ProofDialog({
                   </div>
                 </DialogTitle>
                 <DialogDescription>
-                  {t('finance_custom_desc', '按下方账户信息完成转账后，上传转账凭证等待审核')}
+                  {t(
+                    'finance_custom_desc',
+                    '按下方账户信息完成转账后，上传转账凭证等待审核'
+                  )}
                 </DialogDescription>
               </DialogHeader>
 
               <div className='space-y-4'>
                 {/* 待付金额 / 已用余额 */}
-                <div className='flex flex-wrap items-baseline justify-between gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-xs text-muted-foreground'>
+                <Card className='flex flex-wrap items-baseline justify-between gap-0 px-4 py-3 text-xs text-muted-foreground'>
                   <span>
                     {t('finance_custom11', '还需支付')}
                     <span className='ml-1 text-lg font-semibold text-foreground tabular-nums'>
@@ -301,7 +329,7 @@ export function ProofDialog({
                     {formatMoney(orderInfo?.credit)}
                     {currencyCode}
                   </span>
-                </div>
+                </Card>
 
                 {/* 转账信息 */}
                 <div>
@@ -310,8 +338,8 @@ export function ProofDialog({
                       <Loader2 className='h-6 w-6 animate-spin text-muted-foreground' />
                     </div>
                   ) : (
-                    <div
-                      className='break-all rounded-xl border px-4 py-3 text-sm'
+                    <Card
+                      className='gap-0 px-4 py-3 text-sm break-all'
                       dangerouslySetInnerHTML={{ __html: payHtml }}
                     />
                   )}
@@ -323,13 +351,16 @@ export function ProofDialog({
                     const failed = orderStatus === 'ReviewFail' && index === 2
                     const done = index < stepNum
                     return (
-                      <li key={index} className='flex flex-1 flex-col items-center gap-1.5'>
+                      <li
+                        key={index}
+                        className='flex flex-1 flex-col items-center gap-1.5'
+                      >
                         <span
                           className={
                             failed
                               ? 'flex size-6 items-center justify-center rounded-full bg-destructive/10 font-medium text-destructive tabular-nums'
                               : done
-                                ? 'flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground font-medium tabular-nums'
+                                ? 'flex size-6 items-center justify-center rounded-full bg-primary font-medium text-primary-foreground tabular-nums'
                                 : 'flex size-6 items-center justify-center rounded-full bg-muted font-medium text-muted-foreground tabular-nums'
                           }
                         >
@@ -376,7 +407,10 @@ export function ProofDialog({
                       </em>
                     </p>
                     <p className='mt-1 text-xs'>
-                      {t('finance_custom18', '最多上传10个文件，限制图片或PDF格式。')}
+                      {t(
+                        'finance_custom18',
+                        '最多上传10个文件，限制图片或PDF格式。'
+                      )}
                     </p>
                   </button>
                   <input
@@ -426,7 +460,10 @@ export function ProofDialog({
               </div>
 
               <DialogFooter className='gap-2'>
-                <Button variant='outline' onClick={() => setShowChangeWay(true)}>
+                <Button
+                  variant='outline'
+                  onClick={() => setShowChangeWay(true)}
+                >
                   {t('finance_custom14', '变更支付方式')}
                 </Button>
                 <Button
@@ -459,7 +496,10 @@ export function ProofDialog({
       />
 
       {/* 图片预览 */}
-      <Dialog open={!!previewUrl} onOpenChange={(open) => !open && setPreviewUrl('')}>
+      <Dialog
+        open={!!previewUrl}
+        onOpenChange={(open) => !open && setPreviewUrl('')}
+      >
         <DialogContent className='w-fit! max-w-[90vw]! border-0 bg-transparent p-0 shadow-none'>
           {previewUrl && (
             <img

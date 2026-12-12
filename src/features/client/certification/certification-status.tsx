@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react'
-import { toast } from 'sonner'
+import { useNavigate } from '@tanstack/react-router'
 import {
   fetchCertificationInfo,
   fetchCommon,
   type CertificationInfoData,
 } from '@/api'
-import { useCertificationLang } from '@/hooks/use-certification-lang'
+import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
-import { formatTime } from '@/features/client/finance/shared'
+import { useCertificationLang } from '@/hooks/use-certification-lang'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { formatTime } from '@/features/client/finance/shared'
 import { useCertificationNav } from './nav'
 
 /** userStatus：10个人通过 15个人资料审核中 20企业通过 25企业资料审核中 50失败（官方 authenticationStatus.js） */
@@ -45,8 +45,8 @@ export function CertificationStatusPage() {
     retry: false,
   })
   const websiteName =
-    (commonQuery.data?.data as { website_name?: string } | undefined)?.website_name ??
-    'FurLL'
+    (commonQuery.data?.data as { website_name?: string } | undefined)
+      ?.website_name ?? 'FurLL'
 
   const [info, setInfo] = useState<CertificationInfoData | null>(null)
   const [userStatus, setUserStatus] = useState<UserStatus | null>(null)
@@ -121,7 +121,7 @@ export function CertificationStatusPage() {
             {/* 个人资料审核中 */}
             {userStatus === 15 && (
               <div className='space-y-4'>
-                <div className='flex items-center gap-2 text-amber-600'>
+                <div className='flex items-center gap-2 text-amber-700 dark:text-amber-400'>
                   <Clock className='h-5 w-5' />
                   <h3 className='text-lg font-semibold'>
                     {t('realname_text34', '个人实名认证审核中！')}
@@ -160,7 +160,7 @@ export function CertificationStatusPage() {
             {userStatus === 10 && (
               <div className='flex flex-col items-center space-y-4 text-center'>
                 <CheckCircle2 className='h-16 w-16 text-emerald-500' />
-                <h3 className='text-lg font-semibold text-emerald-600'>
+                <h3 className='text-lg font-semibold text-emerald-700 dark:text-emerald-400'>
                   {t('realname_text42', '恭喜,个人认证已完成！')}
                 </h3>
                 <div className='w-full max-w-lg rounded-md border p-4 text-left'>
@@ -192,7 +192,7 @@ export function CertificationStatusPage() {
             {/* 企业资料审核中 */}
             {userStatus === 25 && (
               <div className='space-y-4'>
-                <div className='flex items-center gap-2 text-amber-600'>
+                <div className='flex items-center gap-2 text-amber-700 dark:text-amber-400'>
                   <Clock className='h-5 w-5' />
                   <h3 className='text-lg font-semibold'>
                     {t('realname_text48', '企业实名认证审核中！')}
@@ -228,7 +228,7 @@ export function CertificationStatusPage() {
             {userStatus === 20 && (
               <div className='flex flex-col items-center space-y-4 text-center'>
                 <CheckCircle2 className='h-16 w-16 text-emerald-500' />
-                <h3 className='text-lg font-semibold text-emerald-600'>
+                <h3 className='text-lg font-semibold text-emerald-700 dark:text-emerald-400'>
                   {t('realname_text54', '恭喜,认证已完成！')}
                 </h3>
                 <div className='w-full max-w-lg rounded-md border p-4 text-left'>

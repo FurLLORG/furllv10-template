@@ -81,6 +81,71 @@
   }
 }
 
+/* 卡片基类布局（见 components/ui/card.tsx 里的说明）。
+   放在 components 层：Tailwind v4 的 utilities 层声明在 components 之后，
+   于是 `<Card className='p-5 sm:p-6'>`、`gap-3`、`py-4` 这些调用方覆盖能正常生效，
+   不会再被基类的 `gap-6` / `py-6` 反压。
+   用 padding-top/bottom 而不是 padding-block：`p-*` 展开的是物理长属性，
+   二者落在同一组长属性上，才真正参与先后比较。 */
+@layer components {
+  [data-slot='card'] {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 6);
+    padding-top: calc(var(--spacing) * 6);
+    padding-bottom: calc(var(--spacing) * 6);
+    color: var(--color-card-foreground);
+  }
+}
+
+/* 触摸设备的最小可点尺寸。
+   桌面鼠标下按钮 32–36px 没问题，手指不行：iOS 默认 44×44、最小 28×28。
+   只在 pointer: coarse 生效，鼠标环境的高度不变，桌面密度不受影响。
+   用 min-height / min-width 而不是 height：`size-8`、`h-8` 这类写法仍然决定
+   视觉盒子，min-* 只会在更短的场合把它托到 44，不会把已经更高的控件压矮。 */
+@media (pointer: coarse) {
+  [data-slot='button'],
+  [data-slot='input'],
+  [data-slot='select-trigger'],
+  [data-slot='password-toggle'] {
+    min-height: 44px;
+  }
+
+  [data-slot='button'][data-size='icon'],
+  [data-slot='password-toggle'],
+  [data-slot='checkbox'] {
+    min-width: 44px;
+  }
+
+  /* 表格行内的操作按钮：44px 宽度会让操作列吃掉正文宽度，
+     这里只保证 44px 高度，宽度留 36px，靠行间距避免误触。 */
+  [data-slot='table'] [data-slot='button'][data-size='icon'] {
+    min-width: 36px;
+  }
+}
+
+/* 减少动效：全站统一兜底。
+   这段不放在 @layer 里——无层级的规则优先于 utilities 层，
+   所以 Dialog / Popover / Dropdown 的 animate-in、以及各处的 transition
+   都会被压成瞬时完成，不需要逐个组件补 motion-reduce: 变体。
+   `animate-spin` 单独放行：它是持续性的进度指示，不是装饰性动效，
+   冻住会让「正在加载」看起来像卡死。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
 /* Sonner only supports viewport edges. This class provides the build-time page-center option. */
 [data-sonner-toaster].toaster-center {
   top: 50% !important;

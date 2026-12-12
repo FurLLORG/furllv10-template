@@ -411,7 +411,7 @@ export default function CreditTab({ onPay }: CreditTabProps) {
       )}
 
       {/* 出账周期订单列表 */}
-      <Card className='overflow-hidden py-0!'>
+      <Card className='overflow-hidden py-0'>
         <Table>
           <TableHeader>
             <TableRow>
@@ -467,7 +467,12 @@ export default function CreditTab({ onPay }: CreditTabProps) {
                   <TableCell className='text-right'>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant='ghost' size='icon' className='h-8 w-8'>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='h-8 w-8'
+                          aria-label={t('finance_btn_more', '更多操作')}
+                        >
                           <MoreHorizontal className='h-4 w-4' />
                         </Button>
                       </DropdownMenuTrigger>

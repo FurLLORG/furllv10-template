@@ -20,14 +20,6 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { RetryButton } from './resource-layout'
 
-/** 分类右侧数字标签配色（官方 news.js index%4：suc/war/error/def，公告与新闻同款） */
-const FOLDER_TAG_CLASSES = [
-  'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', // suc 绿
-  'bg-amber-500/10 text-amber-600 dark:text-amber-400', // war 橙
-  'bg-red-500/10 text-red-600 dark:text-red-400', // error 红
-  'bg-blue-500/10 text-blue-600 dark:text-blue-400', // def 蓝
-] as const
-
 /** 无封面时的官方占位图（news_01~04.png，按列表顺序循环取，与官方 news.js 一致） */
 const DEFAULT_IMG_BASE =
   '/plugins/addon/idcsmart_news/template/clientarea/pc/default/img/news_'
@@ -147,13 +139,13 @@ export function AnnouncementCenterPage() {
           <Megaphone className='h-7 w-7 text-primary' />
           公告中心
         </h1>
-        <form onSubmit={submitSearch} className='relative w-full sm:w-[320px]'>
+        <form onSubmit={submitSearch} className='relative w-full sm:w-80'>
           <Search className='pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder={t('news_text12', '请输入你需要搜索的内容')}
-            className='h-[46px] bg-background pr-10'
+            className='pr-10'
           />
           {keyword && (
             <button
@@ -171,78 +163,75 @@ export function AnnouncementCenterPage() {
         </form>
       </div>
 
-      {/* 官方 .box：分类侧栏(com-r-box 右) + 列表(com-l-box 左) */}
-      <div className='flex min-h-[480px] flex-col border-t border-border md:flex-row'>
-        {/* 分类侧栏（官方 com-r-box：float right + 阴影） */}
-        <aside className='w-full shrink-0 border-b p-[30px] shadow-[0_3px_12px_rgba(0,0,0,0.1)] md:order-2 md:ml-[3px] md:w-[358px] md:border-b-0 md:shadow-none'>
-          <p className='mb-[30px] text-[20px] leading-none text-foreground'>
+      {/* 分类侧栏 + 列表主区 */}
+      <div className='flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-start'>
+        <Card className='w-full shrink-0 gap-3 p-4 md:order-2 md:w-64'>
+          <p className='text-sm font-medium text-muted-foreground'>
             {t('news_text2', '分类')}
           </p>
-          {/* 全部 */}
-          <div
-            className={cn(
-              'mb-[20px] flex w-full cursor-pointer items-center justify-between pl-[20px] text-[16px] text-foreground transition-colors hover:text-primary',
-              curTypeId === 0 && 'font-medium text-primary'
-            )}
-            onClick={() => selectFolder(0, '')}
+          <nav
+            aria-label={t('news_text2', '分类')}
+            className='flex flex-col gap-0.5'
           >
-            <span>{t('news_text5', '全部')}</span>
-            <span className='h-[20px] rounded-[3px] bg-muted px-[5px] text-[13px] leading-[20px] text-muted-foreground'>
-              {folderNum}
-            </span>
-          </div>
-          {/* 分类列表 */}
-          <div className='space-y-[20px] pl-[10px]'>
+            <button
+              type='button'
+              onClick={() => selectFolder(0, '')}
+              aria-current={curTypeId === 0 ? 'true' : undefined}
+              className={cn(
+                'flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted',
+                curTypeId === 0
+                  ? 'bg-muted font-medium text-primary'
+                  : 'text-foreground'
+              )}
+            >
+              <span className='truncate'>{t('news_text5', '全部')}</span>
+              <span className='shrink-0 text-xs text-muted-foreground tabular-nums'>
+                {folderNum}
+              </span>
+            </button>
+
             {typeQuery.isLoading ? (
-              <div className='space-y-3 py-1'>
+              <div className='flex flex-col gap-2 py-1'>
                 {Array.from({ length: 4 }).map((_, i) => (
                   <Skeleton key={i} className='h-7 w-full' />
                 ))}
               </div>
             ) : (
-              folders.map((item, index) => {
+              folders.map((item) => {
                 const active = curTypeId === item.id
-                const tagClass =
-                  FOLDER_TAG_CLASSES[index % FOLDER_TAG_CLASSES.length]
                 return (
-                  <div
+                  <button
                     key={item.id}
-                    className={cn(
-                      'group relative flex cursor-pointer items-center justify-between pl-[15px] text-[16px] text-foreground transition-colors hover:text-primary',
-                      // 官方 ::before 竖线指示（3px × 18px）
-                      "before:absolute before:top-1/2 before:left-0 before:h-[18px] before:w-[3px] before:-translate-y-1/2 before:bg-border before:content-['']",
-                      active && 'font-medium text-primary before:bg-primary'
-                    )}
+                    type='button'
                     onClick={() => selectFolder(item.id, item.name)}
+                    aria-current={active ? 'true' : undefined}
+                    className={cn(
+                      'flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted',
+                      active
+                        ? 'bg-muted font-medium text-primary'
+                        : 'text-foreground'
+                    )}
                   >
                     <span className='truncate'>{item.name}</span>
-                    <span
-                      className={cn(
-                        'ml-2 h-[20px] rounded-[3px] px-[5px] text-[13px] leading-[20px]',
-                        tagClass
-                      )}
-                    >
+                    <span className='shrink-0 text-xs text-muted-foreground tabular-nums'>
                       {item.announcement_num > 0 ? item.announcement_num : 0}
                     </span>
-                  </div>
+                  </button>
                 )
               })
             )}
-          </div>
-        </aside>
+          </nav>
+        </Card>
 
-        {/* 列表主区（官方 com-l-box：margin-right 让位右侧栏） */}
-        <section className='min-w-0 flex-1 p-4 md:order-1 md:p-6 md:pr-0'>
-          <div className='mb-[20px] flex items-center justify-between gap-2 pr-0 sm:pr-[40px]'>
-            <h2 className='truncate text-[20px] leading-none font-medium text-foreground'>
-              {curTit || t('news_text5', '全部')}
-            </h2>
-          </div>
+        <section className='min-w-0 flex-1 md:order-1'>
+          <h2 className='mb-4 truncate text-lg font-semibold tracking-tight'>
+            {curTit || t('news_text5', '全部')}
+          </h2>
 
           {listQuery.isLoading ? (
-            <div className='space-y-[32px]'>
+            <div className='flex flex-col gap-3'>
               {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className='h-[84px] w-full' />
+                <Skeleton key={i} className='h-16 w-full' />
               ))}
             </div>
           ) : listQuery.error ? (
@@ -251,31 +240,29 @@ export function AnnouncementCenterPage() {
               <RetryButton onClick={() => listQuery.refetch()} />
             </div>
           ) : list.length === 0 ? (
-            <div className='flex h-[60px] items-center justify-center py-10 text-center text-sm text-muted-foreground'>
+            <div className='flex items-center justify-center py-12 text-center text-sm text-muted-foreground'>
               {t('news_text7', '暂无数据')}
             </div>
           ) : (
-            <ul className='pr-0 sm:pr-[40px]'>
+            <ul className='divide-y divide-border'>
               {list.map((item, index) => (
                 <li key={item.id}>
                   <Link
                     to={toDetail(item)}
-                    className='group mt-[32px] flex flex-row items-center'
+                    className='group flex flex-row items-center gap-4 py-3.5 transition-colors'
                   >
-                    {/* 左：缩略图（官方 .item-left，宽 140px 高 84px，object-fit:scale-down） */}
-                    <div className='mr-[20px] flex h-[84px] w-[140px] shrink-0 items-center justify-center'>
+                    <div className='flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted'>
                       <img
                         src={newsCoverSrc(item.img, index)}
                         alt={item.title}
                         className='max-h-full max-w-full object-contain'
                       />
                     </div>
-                    {/* 右：标题 + 时间（官方 .item-right，底部 1px 边框） */}
-                    <div className='h-[84px] w-full border-b border-border'>
-                      <p className='mb-[10px] truncate text-[16px] text-foreground transition-colors group-hover:text-primary'>
+                    <div className='min-w-0 flex-1'>
+                      <p className='truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary'>
                         {item.title}
                       </p>
-                      <p className='flex items-center gap-1 text-[13px] text-muted-foreground'>
+                      <p className='mt-1 flex items-center gap-1 text-xs text-muted-foreground'>
                         <Clock className='h-3.5 w-3.5' />
                         {formatDate(item.create_time)}
                       </p>
@@ -288,7 +275,7 @@ export function AnnouncementCenterPage() {
 
           {/* 分页 */}
           {!listQuery.isLoading && !listQuery.error && totalCount > 0 && (
-            <div className='mt-5 flex flex-wrap items-center justify-between gap-2 pr-0 text-xs text-muted-foreground sm:pr-[40px]'>
+            <div className='mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground'>
               <Select
                 value={String(limit)}
                 onValueChange={(value) => {
@@ -296,7 +283,7 @@ export function AnnouncementCenterPage() {
                   setPage(1)
                 }}
               >
-                <SelectTrigger className='h-7 w-16 text-xs'>
+                <SelectTrigger className='w-20'>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -311,19 +298,17 @@ export function AnnouncementCenterPage() {
                 <Button
                   variant='outline'
                   size='sm'
-                  className='h-7 px-2'
                   disabled={page <= 1}
                   onClick={() => setPage((prev) => Math.max(1, prev - 1))}
                 >
                   上一页
                 </Button>
-                <span className='px-1'>
-                  {page}/{totalPages}
+                <span className='px-1 tabular-nums'>
+                  第 {page} 页，共 {totalPages} 页
                 </span>
                 <Button
                   variant='outline'
                   size='sm'
-                  className='h-7 px-2'
                   disabled={page >= totalPages}
                   onClick={() =>
                     setPage((prev) => Math.min(totalPages, prev + 1))

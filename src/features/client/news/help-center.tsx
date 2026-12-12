@@ -2,10 +2,12 @@ import { useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { fetchHelpIndex, fetchHelpList } from '@/api'
+import { ChevronRight } from 'lucide-react'
 import { getErrorMessage } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import { useAddons } from '@/hooks/use-addons'
 import { useHelpLang } from '@/hooks/use-plugin-lang'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RetryButton, type ResourceBodyProps } from './resource-layout'
 
@@ -90,29 +92,34 @@ export function HelpCenterBody({ appliedKeywords }: ResourceBodyProps) {
 
   return (
     <div className='p-4 sm:p-6'>
-      {/* 子导航：首页 / 所有文档（官方 top-menu，左边框指示条） */}
-      <div className='mb-[20px] flex items-end justify-between'>
-        <ul className='space-y-[20px]'>
-          <li className='cursor-pointer border-l-[3px] border-primary pl-[11px] text-[16px] leading-none text-primary'>
-            {t('source_title1', '首页')}
+      {/* 子导航：首页 / 所有文档 */}
+      <nav aria-label='帮助中心导航' className='mb-4'>
+        <ul className='flex flex-wrap items-center gap-4 text-sm'>
+          <li>
+            <span aria-current='page' className='font-medium text-primary'>
+              {t('source_title1', '首页')}
+            </span>
           </li>
-          <li
-            className='cursor-pointer border-l-[3px] border-border pl-[11px] text-[16px] leading-none text-foreground'
-            onClick={toHelpTotal}
-          >
-            {t('source_title2', '所有文档')}
+          <li>
+            <button
+              type='button'
+              className='cursor-pointer text-muted-foreground transition-colors hover:text-foreground'
+              onClick={toHelpTotal}
+            >
+              {t('source_title2', '所有文档')}
+            </button>
           </li>
         </ul>
-      </div>
+      </nav>
 
       {searchEmpty && (
-        <p className='text-warning mb-4 text-center text-sm'>
+        <p className='mb-4 text-center text-sm text-amber-700 dark:text-amber-400'>
           {t('help_search_empty', '查询结果为空！')}
         </p>
       )}
 
       {indexQuery.isLoading ? (
-        <div className='grid grid-cols-1 gap-[30px] sm:grid-cols-2 lg:grid-cols-4'>
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className='h-44 w-full' />
           ))}
@@ -127,44 +134,40 @@ export function HelpCenterBody({ appliedKeywords }: ResourceBodyProps) {
           暂无数据
         </div>
       ) : (
-        /* 分类图标网格（官方 main-card-content：4 列网格） */
-        <div className='grid grid-cols-1 gap-[30px] sm:grid-cols-2 lg:grid-cols-4'>
+        /* 分类卡片网格 */
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
           {groups.map((group, index) => (
-            <div
-              key={group.id}
-              className='relative rounded-lg bg-muted/40 pb-[72px]'
-            >
-              {/* 分类标题：图标 + 名称 */}
-              <div className='mt-[30px] ml-[30px] flex items-center text-[20px] leading-[25px] text-foreground'>
-                <img src={helpIcon(index)} alt='' className='mr-[10px] w-6' />
+            <Card key={group.id} className='gap-3 p-4'>
+              {/* 分类标题：图标 + 名称。与下方文档按钮、查看更多按钮共用 px-2 左基准 */}
+              <div className='flex items-center gap-2 px-2 text-base font-medium text-foreground'>
+                <img src={helpIcon(index)} alt='' className='w-6' />
                 <span className='truncate'>{group.name}</span>
               </div>
               {/* 文档列表 */}
-              <div className='mt-[10px] ml-[30px]'>
+              <div className='flex flex-1 flex-col gap-1'>
                 {(group.helps ?? []).map((help) => (
-                  <div
+                  <button
                     key={help.id}
+                    type='button'
                     title={help.title}
                     onClick={() => toDetail(help.id)}
-                    className={cn(
-                      'relative mt-[10px] cursor-pointer truncate pl-[12px] text-[14px] leading-[25px] text-foreground',
-                      // 官方 ::after 圆点
-                      "after:absolute after:top-1/2 after:left-0 after:h-[4px] after:w-[4px] after:-translate-y-1/2 after:rounded-full after:bg-muted-foreground after:content-['']",
-                      'transition-colors hover:text-primary'
-                    )}
+                    className='w-full cursor-pointer truncate rounded-md px-2 py-1 text-left text-sm text-foreground transition-colors hover:bg-muted hover:text-primary'
                   >
                     {help.title}
-                  </div>
+                  </button>
                 ))}
               </div>
               {/* 查看更多 */}
-              <div
+              <Button
+                variant='ghost'
+                size='sm'
+                className='mt-auto justify-start px-2 text-primary'
                 onClick={toHelpTotal}
-                className='absolute bottom-[24px] left-[30px] flex h-6 w-16 cursor-pointer items-center justify-center rounded-[3px] bg-primary text-xs text-white'
               >
                 {t('source_btn1', '查看更多')}
-              </div>
-            </div>
+                <ChevronRight />
+              </Button>
+            </Card>
           ))}
         </div>
       )}

@@ -122,12 +122,12 @@ export function Nav() {
             }}
             className='flex h-11 w-full items-center gap-2 rounded-xl border border-[#0b1022]/10 bg-[#0b1022]/[0.03] pr-1.5 pl-3 transition-colors focus-within:border-[#0e52ff]/40 focus-within:bg-white'
           >
-            <Search className='size-4 shrink-0 text-[#0b1022]/40' />
+            <Search className='size-4 shrink-0 text-[#0b1022]/60' />
             <input
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
               placeholder='搜索云产品、解决方案…'
-              className='h-full min-w-0 flex-1 bg-transparent text-sm text-[#0b1022] placeholder:text-[#0b1022]/40 focus:outline-none'
+              className='h-full min-w-0 flex-1 bg-transparent text-sm text-[#0b1022] placeholder:text-[#0b1022]/60 focus:outline-none'
             />
             <button
               type='submit'

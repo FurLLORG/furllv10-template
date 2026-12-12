@@ -456,7 +456,7 @@ export function SettlementPage() {
           ))}
         </div>
       ) : lines.length === 0 ? (
-        <Card className='flex flex-col items-center gap-3 py-20 text-center'>
+        <Card className='flex flex-col items-center gap-3 py-16 text-center'>
           <p className='text-muted-foreground'>没有待结算的商品</p>
           <Button
             variant='outline'
@@ -473,7 +473,7 @@ export function SettlementPage() {
             return (
               <Card
                 key={line.product_id}
-                className='gap-0! overflow-hidden py-0!'
+                className='gap-0 overflow-hidden py-0'
               >
                 {/* 商品名（卡顶通栏，与表格顶部对齐） */}
                 <div className='border-b bg-muted/40 px-4 py-3 sm:px-5'>
@@ -732,9 +732,9 @@ export function SettlementPage() {
         </div>
       )}
 
-      {/* ---------- 底部结算栏（官方 el-footer） ---------- */}
+      {/* ---------- 底部结算栏（官方 el-footer；底部留白叠加 safe-area） ---------- */}
       {!listLoading && lines.length > 0 && (
-        <Card className='fixed inset-x-4 bottom-3 z-20 px-4 pt-4 pb-4 shadow-lg md:start-[calc(var(--sidebar-width)+1rem)] md:end-4 peer-data-[collapsible=icon]:md:start-[calc(var(--sidebar-width-icon)+1rem)] peer-data-[collapsible=offcanvas]:md:start-4'>
+        <Card className='fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 px-4 pt-4 pb-4 shadow-lg md:start-[calc(var(--sidebar-width)+1rem)] md:end-4 peer-data-[collapsible=icon]:md:start-[calc(var(--sidebar-width-icon)+1rem)] peer-data-[collapsible=offcanvas]:md:start-4'>
           <div className='flex flex-wrap items-center gap-x-4 gap-y-3'>
             {/* 合计 */}
             <div className='min-w-0'>

@@ -391,7 +391,7 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
       case 'WaitUpload':
       case 'WaitReview':
         return (
-          <Badge className='border-transparent bg-amber-500/10 text-amber-600'>
+          <Badge className='border-transparent bg-amber-500/10 text-amber-700 dark:text-amber-400'>
             {t(ORDER_STATUS_TEXT[row.status], '')}
           </Badge>
         )
@@ -420,12 +420,16 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
       if ((row.credit ?? 0) > 0) {
         if (row.gateway_sign === 'credit') {
           return (
-            <span className='text-amber-600'>{t('finance_text5', '余额')}</span>
+            <span className='text-amber-700 dark:text-amber-400'>
+              {t('finance_text5', '余额')}
+            </span>
           )
         }
         return (
           <span>
-            <span className='text-amber-600'>{t('finance_text5', '余额')}</span>
+            <span className='text-amber-700 dark:text-amber-400'>
+              {t('finance_text5', '余额')}
+            </span>
             +{row.gateway}
           </span>
         )
@@ -443,7 +447,12 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant='ghost' size='icon' className='h-8 w-8'>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='h-8 w-8'
+            aria-label={t('finance_btn_more', '更多操作')}
+          >
             <MoreHorizontal className='h-4 w-4' />
           </Button>
         </DropdownMenuTrigger>

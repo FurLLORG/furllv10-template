@@ -388,7 +388,7 @@ export function ForgetPasswordForm({
                 <li
                   className={
                     passwordStatus.length
-                      ? 'text-emerald-600'
+                      ? 'text-emerald-700 dark:text-emerald-400'
                       : 'text-muted-foreground'
                   }
                 >
@@ -398,7 +398,7 @@ export function ForgetPasswordForm({
                 <li
                   className={
                     passwordStatus.composition
-                      ? 'text-emerald-600'
+                      ? 'text-emerald-700 dark:text-emerald-400'
                       : 'text-muted-foreground'
                   }
                 >
@@ -411,7 +411,7 @@ export function ForgetPasswordForm({
                 <li
                   className={
                     passwordStatus.sequence
-                      ? 'text-emerald-600'
+                      ? 'text-emerald-700 dark:text-emerald-400'
                       : 'text-muted-foreground'
                   }
                 >

@@ -171,7 +171,16 @@ function ProductCard({
     : ''
 
   return (
-    <Card className='h-full px-5 pt-5 pb-5'>
+    // 整卡可点：卡面看起来是一整块，用户会先点卡面再去找按钮。
+    // 悬停只改颜色（标题转主色、按钮浮起），不加位移与阴影——卡片默认不带阴影，
+    // 悬停时冒出阴影会让栅格里每张卡都在跳。
+    <Card
+      className={cn(
+        'group h-full px-5 pt-5 pb-5 transition-colors',
+        soldOut ? 'opacity-70' : 'cursor-pointer'
+      )}
+      onClick={soldOut ? undefined : onBuy}
+    >
       <div className='flex min-w-0 flex-1 flex-col'>
         <div className='flex items-start justify-between gap-3'>
           <div className='min-w-0 flex-1'>
@@ -179,7 +188,7 @@ function ProductCard({
               <p className='mb-1 text-xs text-muted-foreground'>{groupName}</p>
             ) : null}
             <h3
-              className='line-clamp-2 text-[15px] leading-snug font-medium'
+              className='line-clamp-2 text-[15px] leading-snug font-medium transition-colors group-hover:text-primary'
               title={product.name}
             >
               {product.name}
@@ -215,7 +224,10 @@ function ProductCard({
           <div className='mt-3 mb-4 flex-1' aria-hidden='true' />
         )}
 
-        <div className='flex items-end justify-between gap-3 border-t pt-4'>
+        {/* 价格行：靠 flex-1 把内容顶开，价格与按钮恒沉在卡底。
+            分隔用间距而非 border-t —— 卡片的边线由 SVG 描边负责，
+            卡内再画一道横线会出现两套边线体系。 */}
+        <div className='mt-4 flex items-end justify-between gap-3 pt-4'>
           <div className='min-w-0'>
             <p className='flex items-baseline gap-1 whitespace-nowrap'>
               <span className='text-xl font-semibold tabular-nums'>
@@ -234,8 +246,11 @@ function ProductCard({
           <Button
             size='sm'
             disabled={soldOut}
-            onClick={onBuy}
-            className='shrink-0'
+            onClick={(e) => {
+              e.stopPropagation()
+              onBuy()
+            }}
+            className='shrink-0 transition-colors'
           >
             {soldOut ? '已售罄' : '立即购买'}
           </Button>
@@ -557,7 +572,7 @@ export function GoodsListPage() {
                   </div>
                   <Skeleton className='h-5 w-12 shrink-0 rounded-full' />
                 </div>
-                <div className='mt-6 flex items-center justify-between border-t pt-4'>
+                <div className='mt-4 flex items-center justify-between border-t border-border pt-4'>
                   <Skeleton className='h-6 w-20' />
                   <Skeleton className='h-8 w-20' />
                 </div>

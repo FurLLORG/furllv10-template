@@ -168,19 +168,16 @@ export function ResourceLayout({
 
   return (
     <Card className='overflow-hidden'>
-      {/* 官方 main-card：标题 + 搜索 + 装饰背景图（官方无分割线） */}
+      {/* 标题 + 搜索 + 装饰背景图（官方无分割线） */}
       <div className='relative isolate overflow-hidden p-4 sm:p-6'>
         <h1 className='mb-6 text-2xl font-bold tracking-tight'>{title}</h1>
-        <form
-          onSubmit={onSearchSubmit}
-          className='relative w-full sm:w-[320px]'
-        >
+        <form onSubmit={onSearchSubmit} className='relative w-full sm:w-80'>
           <Search className='pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={searchPlaceholder}
-            className='h-[46px] bg-background pr-10'
+            className='pr-10'
           />
           {searchValue && (
             <button
@@ -200,7 +197,7 @@ export function ResourceLayout({
           aria-hidden
           decoding='sync'
           loading='eager'
-          className='pointer-events-none absolute top-1/2 right-8 -z-10 hidden w-[370px] -translate-y-1/2 select-none sm:block'
+          className='pointer-events-none absolute top-1/2 right-8 -z-10 hidden w-72 -translate-y-1/2 select-none sm:block'
         />
       </div>
 

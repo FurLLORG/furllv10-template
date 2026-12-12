@@ -34,12 +34,19 @@ import { formatMoney, formatTime } from './shared'
  */
 
 // 订单状态（官方 orderData.status 分支）
+// amber-500 配白字实测 2.15:1，改用深棕色文字（6.79:1）
 const STATUS_TEXT: Record<string, { key: string; className: string }> = {
   Unpaid: { key: 'order_text4', className: 'bg-destructive text-white' },
   Paid: { key: 'order_text5', className: 'bg-primary text-white' },
   Refunded: { key: 'order_text6', className: 'bg-destructive text-white' },
-  WaitUpload: { key: 'finance_custom1', className: 'bg-amber-500 text-white' },
-  WaitReview: { key: 'finance_custom2', className: 'bg-amber-500 text-white' },
+  WaitUpload: {
+    key: 'finance_custom1',
+    className: 'bg-amber-500 text-amber-950',
+  },
+  WaitReview: {
+    key: 'finance_custom2',
+    className: 'bg-amber-500 text-amber-950',
+  },
   ReviewFail: {
     key: 'finance_custom3',
     className: 'bg-destructive text-white',
@@ -107,8 +114,10 @@ export function OrderDetailPage() {
       ) {
         return (
           <div>
-            <span className='text-amber-600'>{t('order_text9', '余额')}</span>+
-            {orderData.gateway}
+            <span className='text-amber-700 dark:text-amber-400'>
+              {t('order_text9', '余额')}
+            </span>
+            +{orderData.gateway}
           </div>
         )
       }
@@ -198,7 +207,7 @@ export function OrderDetailPage() {
         </div>
       </div>
 
-      <Card className='py-0!'>
+      <Card className='py-0'>
         <CardContent className='p-5 sm:p-6'>
           {loading ? (
             <div className='space-y-3'>

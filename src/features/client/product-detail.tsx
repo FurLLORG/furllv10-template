@@ -155,7 +155,7 @@ export function ProductDetailPage() {
       </div>
 
       {!hostId ? (
-        <Card className='flex flex-col items-center gap-2 py-20 text-center'>
+        <Card className='flex flex-col items-center gap-2 py-16 text-center'>
           <Server className='h-10 w-10 text-muted-foreground' />
           <p className='text-muted-foreground'>缺少产品 ID，请从产品列表进入</p>
           <Button
@@ -179,7 +179,7 @@ export function ProductDetailPage() {
           </div>
         </Card>
       ) : viewQuery.error ? (
-        <Card className='flex flex-col items-center gap-3 py-20 text-center'>
+        <Card className='flex flex-col items-center gap-3 py-16 text-center'>
           <p className='text-muted-foreground'>
             产品详情加载失败：{getErrorMessage(viewQuery.error)}
           </p>
@@ -188,7 +188,7 @@ export function ProductDetailPage() {
           </Button>
         </Card>
       ) : !content ? (
-        <Card className='flex flex-col items-center gap-3 py-20 text-center'>
+        <Card className='flex flex-col items-center gap-3 py-16 text-center'>
           <Server className='h-10 w-10 text-muted-foreground' />
           <p className='text-muted-foreground'>该产品暂无详情内容</p>
         </Card>

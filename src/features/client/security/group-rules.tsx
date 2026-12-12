@@ -162,7 +162,7 @@ function buildBatchGroups(t: ClientTranslator): BatchGroup[] {
 function ErrorAlert({ text }: { text: string }) {
   if (!text) return null
   return (
-    <div className='rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/40'>
+    <div className='rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400'>
       {text}
     </div>
   )
@@ -1032,7 +1032,7 @@ export function GroupRulesPage() {
       >
         <div className='space-y-2'>
           <Label>
-            <span className='mr-1 text-red-600'>*</span>
+            <span className='mr-1 text-red-700 dark:text-red-400'>*</span>
             {t('common_port', '常见协议端口')}
           </Label>
           <div className='space-y-3 rounded-md border p-3'>

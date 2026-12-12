@@ -533,7 +533,7 @@ export function TicketCenterPage() {
         {/* ===== 左栏：工单列表（/chats inbox 风格） ===== */}
         <Card
           className={cn(
-            'flex min-h-0 w-full shrink-0 flex-col gap-0! overflow-hidden py-0!',
+            'flex min-h-0 w-full shrink-0 flex-col gap-0 overflow-hidden py-0',
             'sm:w-72 lg:w-80 xl:w-96',
             leftHidden && 'hidden sm:flex'
           )}
@@ -546,7 +546,7 @@ export function TicketCenterPage() {
             <Button
               size='icon'
               variant='ghost'
-              title={t('ticket_btn1', '新建工单')}
+              aria-label={t('ticket_btn1', '新建工单')}
               asChild
             >
               <Link to={addTicketUrl}>
@@ -748,7 +748,7 @@ export function TicketCenterPage() {
                   上一页
                 </Button>
                 <span className='px-1 tabular-nums'>
-                  {page}/{totalPages}
+                  第 {page} 页，共 {totalPages} 页
                 </span>
                 <Button
                   variant='outline'
@@ -769,7 +769,7 @@ export function TicketCenterPage() {
         {/* ===== 右栏：对话线程（/chats conversation 风格） ===== */}
         <Card
           className={cn(
-            'absolute inset-0 start-full z-50 hidden min-h-0 w-full flex-1 flex-col gap-0! overflow-hidden py-0! sm:relative sm:start-auto sm:z-auto sm:flex',
+            'absolute inset-0 start-full z-50 hidden min-h-0 w-full flex-1 flex-col gap-0 overflow-hidden py-0 sm:relative sm:start-auto sm:z-auto sm:flex',
             leftHidden && 'inset-s-0 flex'
           )}
         >
@@ -926,6 +926,7 @@ export function TicketCenterPage() {
                       variant='ghost'
                       size='icon'
                       className='h-6 w-6 shrink-0'
+                      aria-label='取消引用'
                       onClick={() => setQuoteReply(null)}
                     >
                       <X className='h-3.5 w-3.5' />

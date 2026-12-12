@@ -83,6 +83,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { hostStatusTone } from './host-status-tone'
 
 /**
  * 模块菜单产品列表（product.htm?m=，需登录）
@@ -97,30 +98,22 @@ import {
 // ---------- 官方 dcimList.js / cloudList.js / common_product_list.js 常量（文案/配色/图标） ----------
 
 /**
- * 官方状态映射（注意模块间文案差异：dcim 模块 Active 为「正常」，cloud/common 为「已开通」；
- * Failed 配色 dcim 蓝 / common 橙，见各模块 product_list 页面 js）
+ * 官方状态文案（注意模块间差异：dcim 模块 Active 为「正常」，cloud/common 为「已开通」）。
+ * 配色统一取自 host-status-tone.ts，已把文字色压暗到 ≥4.5:1。
  */
-const HOST_STATUS_STYLE: Record<
-  string,
-  { text: string; color: string; bgColor: string }
-> = {
-  Unpaid: { text: '未付款', color: '#F64E60', bgColor: '#FFE2E5' },
-  Pending: { text: '开通中', color: '#3699FF', bgColor: '#E1F0FF' },
-  Active: { text: '正常', color: '#1BC5BD', bgColor: '#C9F7F5' },
-  Suspended: { text: '已暂停', color: '#F99600', bgColor: '#FFF4DE' },
-  Deleted: { text: '已删除', color: '#9696A3', bgColor: '#F2F2F7' },
-  Failed: { text: '开通失败', color: '#3699FF', bgColor: '#E1F0FF' },
+const HOST_STATUS_TEXT: Record<string, string> = {
+  Unpaid: '未付款',
+  Pending: '开通中',
+  Active: '正常',
+  Suspended: '已暂停',
+  Deleted: '已删除',
+  Failed: '开通失败',
 }
 
-/** 官方 cloudList.js / common_product_list.js（mf_cloud、idcsmart_common 及 remf 系列）状态映射 */
-const HOST_STATUS_STYLE_CLOUD: Record<
-  string,
-  { text: string; color: string; bgColor: string }
-> = {
-  ...HOST_STATUS_STYLE,
-  Active: { text: '已开通', color: '#1BC5BD', bgColor: '#C9F7F5' },
-  Suspended: { text: '已暂停', color: '#F0142F', bgColor: '#FFE2E5' },
-  Failed: { text: '开通失败', color: '#FFA800', bgColor: '#FFF4DE' },
+/** 官方 cloudList.js / common_product_list.js（mf_cloud、idcsmart_common 及 remf 系列）状态文案 */
+const HOST_STATUS_TEXT_CLOUD: Record<string, string> = {
+  ...HOST_STATUS_TEXT,
+  Active: '已开通',
 }
 
 const STATUS_OPTIONS = ['Unpaid', 'Pending', 'Active', 'Suspended', 'Deleted']
@@ -177,7 +170,7 @@ export function ModuleHostListPage({
 
   if (!moduleRef) {
     return (
-      <Card className='flex flex-col items-center gap-3 py-20 text-center'>
+      <Card className='flex flex-col items-center gap-3 py-16 text-center'>
         <p className='text-muted-foreground'>
           无法识别菜单模块，请检查菜单配置
         </p>
@@ -188,7 +181,7 @@ export function ModuleHostListPage({
   // idcsmart_common/mf_finance 系列）；第三方/未装模块无 API 命名空间 → 不支持提示
   if (!MODULE_LIST_NAMESPACE[moduleRef.kind]?.[moduleRef.module]) {
     return (
-      <Card className='flex flex-col items-center gap-3 py-20 text-center'>
+      <Card className='flex flex-col items-center gap-3 py-16 text-center'>
         <Server className='h-10 w-10 text-muted-foreground' />
         <p className='text-muted-foreground'>
           模块 {moduleRef.module} 的产品列表暂不支持原生渲染
@@ -219,8 +212,8 @@ function ModuleHostList({
   // idcsmart_common 通用独立服务器表格（common_product_list.js 布局）
   const isCommonStyle = moduleRef.module === 'idcsmart_common'
   // dcim 模块 Active 状态文案为「正常」，其余模块为「已开通」（官方 js status 映射）
-  const statusStyle =
-    moduleRef.module === 'mf_dcim' ? HOST_STATUS_STYLE : HOST_STATUS_STYLE_CLOUD
+  const statusText =
+    moduleRef.module === 'mf_dcim' ? HOST_STATUS_TEXT : HOST_STATUS_TEXT_CLOUD
 
   // 官方 product-filter Tab（all → 请求 tab=''）
   const [tab, setTab] = useState<TabKey>('using')
@@ -401,7 +394,7 @@ function ModuleHostList({
             <Input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder='搜索产品名称 / 标识 / IP'
+              placeholder='搜索产品名称、标识或 IP'
               className='bg-background pr-8 pl-9'
             />
             {keyword && (
@@ -544,7 +537,7 @@ function ModuleHostList({
           <SelectContent>
             {STATUS_OPTIONS.map((item) => (
               <SelectItem key={item} value={item}>
-                {statusStyle[item]?.text ?? item}
+                {statusText[item] ?? item}
               </SelectItem>
             ))}
           </SelectContent>
@@ -559,7 +552,7 @@ function ModuleHostList({
       {/* 表格（cloud 风格官方 dcimList/cloudList 模板列；common 风格官方 common_product_list 列） */}
       <Card
         className={cn(
-          'overflow-hidden py-0!',
+          'overflow-hidden py-0',
           // 切 tab 时保留上一页数据，只用轻微降透明度提示正在刷新
           hostsQuery.isFetching && 'opacity-60 transition-opacity duration-150'
         )}
@@ -663,7 +656,9 @@ function ModuleHostList({
               </TableRow>
             ) : (
               hosts.map((host) => {
-                const style = statusStyle[host.status ?? '']
+                const tone = hostStatusTone(host.status)
+                const label =
+                  statusText[host.status ?? ''] ?? host.status ?? '--'
                 const power = POWER_STATUS[String(host.power_status ?? '')]
                 const allIp = (host.dedicate_ip ?? '')
                   .split(',')
@@ -837,18 +832,18 @@ function ModuleHostList({
                       {formatTime(host.due_time)}
                     </TableCell>
                     <TableCell>
-                      {style ? (
+                      {tone ? (
                         <Badge
                           className='border-transparent'
                           style={{
-                            color: style.color,
-                            background: style.bgColor,
+                            color: tone.color,
+                            background: tone.bgColor,
                           }}
                         >
-                          {style.text}
+                          {label}
                         </Badge>
                       ) : (
-                        (host.status ?? '--')
+                        label
                       )}
                     </TableCell>
                     <TableCell className='max-w-32 truncate text-xs text-muted-foreground'>
@@ -896,7 +891,7 @@ function ModuleHostList({
               上一页
             </Button>
             <span className='text-sm text-muted-foreground'>
-              {page} / {totalPages}
+              第 {page} 页，共 {totalPages} 页
             </span>
             <Button
               variant='outline'

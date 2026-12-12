@@ -3,8 +3,9 @@
 /* eslint-disable react-hooks/set-state-in-effect -- 弹窗 open 时同步初始化/重置是合法的挂载副作用 */
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { fetchAccount, fetchCommon } from '@/api'
 import { Check, Clock, Copy, Loader2, Wallet } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   applyCoin as applyCoinApi,
   applyVoucher as applyVoucherApi,
@@ -26,13 +27,12 @@ import {
   type OrderDetail,
   type VoucherItem,
 } from '@/api/finance'
-import { fetchAccount, fetchCommon } from '@/api'
-import { getErrorMessage } from '@/lib/api'
 import { installedAddons } from '@/lib/addons'
+import { getErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { formatMoney, formatTime } from '@/features/client/finance/shared'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
@@ -50,6 +50,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ProofDialog } from '@/features/client/finance/proof-dialog'
+import { formatMoney, formatTime } from '@/features/client/finance/shared'
 
 export interface PayDialogProps {
   open: boolean
@@ -101,7 +102,12 @@ interface PayFlow {
 }
 
 /** 可同时使用平台币/代金券的订单类型 */
-const CAN_USE_COIN_ORDER_TYPE = ['renew', 'upgrade', 'new', 'change_billing_cycle']
+const CAN_USE_COIN_ORDER_TYPE = [
+  'renew',
+  'upgrade',
+  'new',
+  'change_billing_cycle',
+]
 
 function makeFlow(): PayFlow {
   return {
@@ -240,9 +246,7 @@ function CoinSelectDialog({
   }
 
   async function toggleCoin(id: number, checked: boolean) {
-    const nextIds = checked
-      ? [...ids, id]
-      : ids.filter((item) => item !== id)
+    const nextIds = checked ? [...ids, id] : ids.filter((item) => item !== id)
     setIds(nextIds)
     await doApplyCoin(autoFlag, nextIds, coinList)
   }
@@ -315,8 +319,7 @@ function CoinSelectDialog({
           <div className='max-h-72 space-y-2 overflow-y-auto pr-1'>
             {coinList.map((item) => {
               const discount = discounts[item.id] ?? 0
-              const selected =
-                autoFlag || ids.includes(item.id)
+              const selected = autoFlag || ids.includes(item.id)
               return (
                 <div
                   key={item.id}
@@ -353,9 +356,7 @@ function CoinSelectDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button onClick={handleClose}>
-            {t('coin_text42', '返回支付')}
-          </Button>
+          <Button onClick={handleClose}>{t('coin_text42', '返回支付')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -392,7 +393,12 @@ export function PayDialog({
   const [proofOpen, setProofOpen] = useState(false)
   const [coinDialogOpen, setCoinDialogOpen] = useState(false)
 
-  const propsRef = useRef({ allowCredit, onOpenChange, onPaySuccess, onPayCancel })
+  const propsRef = useRef({
+    allowCredit,
+    onOpenChange,
+    onPaySuccess,
+    onPayCancel,
+  })
   propsRef.current = { allowCredit, onOpenChange, onPaySuccess, onPayCancel }
 
   function clearPolling() {
@@ -536,13 +542,18 @@ export function PayDialog({
         }
       }
     }
-    if (flow.current.isShowCredit && propsRef.current.allowCredit && !flow.current.isCz) {
+    if (
+      flow.current.isShowCredit &&
+      propsRef.current.allowCredit &&
+      !flow.current.isCz
+    ) {
       await getCreditDetail()
     }
     flow.current.gateway = flow.current.gatewayList[0]?.name ?? ''
     if (flow.current.gateway === 'CreditLimit') {
       const isExceedLimit =
-        flow.current.amount > Number(flow.current.creditData?.remaining_amount ?? 0)
+        flow.current.amount >
+        Number(flow.current.creditData?.remaining_amount ?? 0)
       if (isExceedLimit) {
         flow.current.gateway = flow.current.gatewayList[1]?.name ?? ''
       }
@@ -653,11 +664,13 @@ export function PayDialog({
     if (flow.current.gateway === item.name) return
     if (
       item.name === 'CreditLimit' &&
-      flow.current.amount > Number(flow.current.creditData?.remaining_amount ?? 0)
+      flow.current.amount >
+        Number(flow.current.creditData?.remaining_amount ?? 0)
     ) {
       toast.error(t('pay_text16', '信用额不够！'))
       flow.current.gateway =
-        flow.current.gatewayList.find((g) => g.name !== 'CreditLimit')?.name ?? ''
+        flow.current.gatewayList.find((g) => g.name !== 'CreditLimit')?.name ??
+        ''
       commit()
       return
     }
@@ -759,11 +772,7 @@ export function PayDialog({
     }
   }
 
-  async function applyVoucher(
-    voucherGetId = '',
-    auto = 0,
-    isInit = false
-  ) {
+  async function applyVoucher(voucherGetId = '', auto = 0, isInit = false) {
     try {
       flow.current.priceLoading = true
       commit()
@@ -870,7 +879,10 @@ export function PayDialog({
     await applyCoin()
   }
 
-  async function confirmCoin(data: { auto: boolean; coin_coupon_ids: number[] }) {
+  async function confirmCoin(data: {
+    auto: boolean
+    coin_coupon_ids: number[]
+  }) {
     flow.current.useCoin = data.auto || data.coin_coupon_ids.length > 0
     flow.current.coinCouponIds = data.coin_coupon_ids
     flow.current.auto = data.auto
@@ -1046,7 +1058,8 @@ export function PayDialog({
         : f.gateway === 'CreditLimit'
           ? t('coin_text62', '信用额支付')
           : t('pay_text8', '扫码支付')
-  const hasDeduction = !f.isCz && (showBalanceCheck || f.showCoin || f.showCoupon)
+  const hasDeduction =
+    !f.isCz && (showBalanceCheck || f.showCoin || f.showCoupon)
 
   return (
     <div>
@@ -1072,8 +1085,11 @@ export function PayDialog({
             </DialogHeader>
 
             <div className='space-y-4'>
-              {/* 金额概览：应付金额为主视觉，订单金额为辅助信息 */}
-              <div className='rounded-xl border bg-muted/30 p-4'>
+              {/* 金额概览：应付金额为主视觉，订单金额为辅助信息。
+                  不用 bg-muted 压底：Card 的背景层被 clip-path 裁成超椭圆，
+                  一旦把 bg-* 写到 caller className，会落到未裁剪的外层、
+                  直角从四角露出来。这里靠字号与字重建立层级。 */}
+              <Card className='gap-0 p-4'>
                 <div className='flex flex-wrap items-end justify-between gap-3'>
                   <div className='min-w-0'>
                     <p className='text-xs text-muted-foreground'>
@@ -1099,7 +1115,7 @@ export function PayDialog({
                     </span>
                   </p>
                 </div>
-              </div>
+              </Card>
 
               {/* 充值通知 */}
               {f.isCz && (commonData.recharge_pay_notice_content as string) && (
@@ -1226,8 +1242,8 @@ export function PayDialog({
                           <span className='ml-2 text-xs text-muted-foreground'>
                             {t('coin_text35', '已选')}
                             {f.coinCouponsCount}
-                            {t('coin_text36', '张')}，{t('coin_text45', '可抵扣')}{' '}
-                            {currencyPrefix}
+                            {t('coin_text36', '张')}，
+                            {t('coin_text45', '可抵扣')} {currencyPrefix}
                             <span className='font-medium text-foreground'>
                               {f.coinAmount}
                             </span>
@@ -1256,7 +1272,10 @@ export function PayDialog({
                       >
                         <SelectTrigger className='h-8 w-full max-w-64'>
                           <SelectValue
-                            placeholder={t('shoppingCar_tip_text11', '请选择要使用的代金券！')}
+                            placeholder={t(
+                              'shoppingCar_tip_text11',
+                              '请选择要使用的代金券！'
+                            )}
                           />
                         </SelectTrigger>
                         <SelectContent>
@@ -1275,13 +1294,16 @@ export function PayDialog({
               {/* 信用额提示 */}
               {isShowCreditGateway && (
                 <p className='rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400'>
-                  {t('pay_text4', '提示：您正在使用信用支付，如需退款，请先还清对应周期账单，否则无法成功退款，请谨慎选择！')}
+                  {t(
+                    'pay_text4',
+                    '提示：您正在使用信用支付，如需退款，请先还清对应周期账单，否则无法成功退款，请谨慎选择！'
+                  )}
                 </p>
               )}
 
               {/* 支付内容区 */}
               {f.isShowPay && f.gateway !== 'CreditLimit' && (
-                <div className='rounded-xl border p-4'>
+                <Card className='gap-0 p-4'>
                   {f.gateway === 'UserCustom' ? (
                     <>
                       <div className='text-sm font-medium'>
@@ -1295,7 +1317,7 @@ export function PayDialog({
                         ) : (
                           <>
                             <div
-                              className='break-all text-sm'
+                              className='text-sm break-all'
                               dangerouslySetInnerHTML={{ __html: f.payHtml }}
                             />
                             {f.payHtml && (
@@ -1356,7 +1378,7 @@ export function PayDialog({
                       ) : null}
                     </div>
                   )}
-                </div>
+                </Card>
               )}
             </div>
 
@@ -1408,4 +1430,3 @@ export function PayDialog({
     </div>
   )
 }
-

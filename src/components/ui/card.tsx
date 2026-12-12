@@ -7,7 +7,20 @@ import { cn } from '@/lib/utils'
 const CARD_CORNER_RADIUS = 14
 const CARD_CORNER_SMOOTHING = 0.8
 
-const CARD_BASE = 'flex flex-col gap-6 py-6 text-card-foreground'
+/**
+ * 布局属性（flex / gap / py / 文字色）放在 index.css 的 @layer components 里，
+ * 不写进 className。
+ *
+ * 原因：Tailwind v4 的工具类按声明顺序层叠，而非 className 书写顺序。
+ * `p-5`(70846) 在 `py-6`(72145) 之前、`gap-3`(46181) 在 `gap-6`(46385) 之前，
+ * 所以基类一旦把 `gap-6 py-6` 写在元素自己的 class 里，调用方的
+ * `p-5 sm:p-6` / `gap-3` / `py-4` 全部失效，表现为卡片上下恒为 24px、
+ * 空态图标与文案被撑开。
+ *
+ * 移到 components 层后，同等特异性下 utilities 声明在后，任何间距覆盖都能生效，
+ * 调用方也不必再靠 `!` 强制。
+ */
+const CARD_BASE = 'relative isolate flex flex-col rounded-xl'
 
 /**
  * 卡片边框用 SVG 描边画，而不是 CSS `border`。
