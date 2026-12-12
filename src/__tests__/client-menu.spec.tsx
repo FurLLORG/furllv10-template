@@ -250,3 +250,32 @@ describe('navLinkActive 功能区高亮（安全中心）', () => {
     expect(navLinkActive('/securityx.htm', security)).toBe(false)
   })
 })
+
+describe('navLinkActive 功能区高亮（资源中心插件 ID 变化）', () => {
+  const resource = { url: '/plugin/21/source.htm' }
+
+  it('切到其它资源插件（帮助中心/文件下载）仍高亮资源中心', () => {
+    for (const path of [
+      '/plugin/21/source.htm',
+      '/plugin/22/source.htm',
+      '/plugin/23/source.htm',
+    ]) {
+      expect(navLinkActive(path, resource)).toBe(true)
+    }
+  })
+
+  it('裸 /source.htm 入口也让资源中心高亮', () => {
+    expect(navLinkActive('/source.htm', resource)).toBe(true)
+  })
+
+  it('其它插件的页面不会被资源中心误点亮', () => {
+    expect(navLinkActive('/plugin/27/ticket.htm', resource)).toBe(false)
+    expect(navLinkActive('/plugin/28/childAccount.htm', resource)).toBe(false)
+    expect(navLinkActive('/news_detail.htm', resource)).toBe(false)
+  })
+
+  it('资源中心菜单不会点亮安全中心与其它页面', () => {
+    expect(navLinkActive('/security.htm', resource)).toBe(false)
+    expect(navLinkActive('/account.htm', resource)).toBe(false)
+  })
+})

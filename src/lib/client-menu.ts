@@ -145,10 +145,23 @@ const SECTION_ROUTES: Record<string, string[]> = {
   ],
 }
 
+/**
+ * 功能区路径模式：插件 ID 是运行时值（资源中心菜单 url 形如 plugin/21/source.htm），
+ * 切 tab 后路径里的插件 ID 会变，无法写死成路径数组，只能按形状匹配。
+ */
+const SECTION_PATTERNS: Array<{ suffix: string; pattern: RegExp }> = [
+  // 资源中心：帮助中心 / 新闻中心 / 文件下载是三个独立插件，各自 plugin/<id>/source.htm
+  { suffix: '/source.htm', pattern: /^\/(?:plugin\/\d+\/)?source\.htm$/ },
+]
+
 /** pathname 是否属于该菜单项所在的功能区（菜单项自身的 pathname 不算，由调用方先行匹配） */
 export function navSectionMatch(pathname: string, sectionUrl: string): boolean {
   const members = SECTION_ROUTES[sectionUrl]
-  return members ? members.includes(pathname) : false
+  if (members?.includes(pathname)) return true
+  return SECTION_PATTERNS.some(
+    (entry) =>
+      sectionUrl.endsWith(entry.suffix) && entry.pattern.test(pathname)
+  )
 }
 
 /**

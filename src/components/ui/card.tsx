@@ -88,6 +88,11 @@ function SquircleBorder() {
  * - 外层：不裁剪，只挂 `rounded-xl`，同时承接全部布局类
  * - 内层：绝对定位、`-z-10`、`bg-card`，被裁成超椭圆，负责背景
  * 边框由同路径的 SVG 描边负责，角部不会出现粗细不均。
+ *
+ * 因此卡片根元素必须是定位元素，不要把 `className` 里的 position 改成 `static`：
+ * 背景层和描边层是 `absolute inset-0`，根元素一旦是 static，它们就会以更外层的定位祖先
+ * 为容器，铺满整块内容区（连同 `overflow-hidden` 也一起失效，因为包含块在裁剪盒之外），
+ * 于是相邻卡片被一层 `bg-card` 盖死。需要"桌面端回常规流"时用 `sm:relative`，不要用 `sm:static`。
  */
 function Card({
   className,

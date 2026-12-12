@@ -752,7 +752,7 @@ export function TicketCenterPage() {
         {/* ===== 右栏：对话线程（/chats conversation 风格） ===== */}
         <Card
           className={cn(
-            'absolute inset-0 start-full z-50 hidden min-h-0 w-full flex-1 flex-col gap-0! overflow-hidden py-0! sm:static sm:z-auto sm:flex',
+            'absolute inset-0 start-full z-50 hidden min-h-0 w-full flex-1 flex-col gap-0! overflow-hidden py-0! sm:relative sm:z-auto sm:flex',
             leftHidden && 'inset-s-0 flex'
           )}
         >
