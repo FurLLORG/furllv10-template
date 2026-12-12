@@ -117,7 +117,7 @@ function decodeHtml(value: string | undefined): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
-    .replace(/&/g, '&')
+    .replace(/&amp;/g, '&')
 }
 
 function firstNumber(value: CommonFormValue | undefined): number {
