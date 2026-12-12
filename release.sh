@@ -35,30 +35,21 @@ DEFAULT_APP_KEYWORDS="云服务器, VPS, 服务器, 服务器租用, 独立服�
 app_description="${app_description:-$DEFAULT_APP_DESCRIPTION}"
 app_keywords="${app_keywords:-$DEFAULT_APP_KEYWORDS}"
 
-# 3. 弹出提示位置
+# 3. 弹出提示位置（固定中上，不再询问）
 echo ""
 echo "→ [3/7] 弹出提示位置 ..."
-echo "      1) 右下（默认）  2) 右上  3) 顶部居中  4) 页面中间"
-while true; do
-    read -r -p "      请选择 [1-4，默认 1]: " toast_position_choice
-    case "${toast_position_choice:-1}" in
-        1) toast_position="bottom-right"; break ;;
-        2) toast_position="top-right"; break ;;
-        3) toast_position="top-center"; break ;;
-        4) toast_position="center"; break ;;
-        *) echo "      请输入 1、2、3 或 4。" ;;
-    esac
-done
+toast_position="top-center"
+echo "      ✓ 已固定为顶部居中（top-center）"
 
 # 4. 版权与备案信息（写死在 index.html 静态块，留空则整项不显示）
 echo ""
 echo "→ [4/7] 版权与备案信息（全部可留空，留空的项不会出现在页面里） ..."
-read -r -p "      版权信息（如：Copyright © 2021-2026 All Rights Reserved.XX 版权所有）: " filing_copyright
-read -r -p "      IDC/ISP证号（如：IDC/ISP证号 B1-20224014）: " filing_telecom
+read -r -p "      版权信息（可留空）: " filing_copyright
+read -r -p "      IDC/ISP证号（可留空）: " filing_telecom
 read -r -p "      IDC/ISP证号链接（回车使用 https://tsm.miit.gov.cn/）: " filing_telecom_link
-read -r -p "      网站备案号（如：网站备案号 冀ICP备2022014907号-5）: " filing_icp
+read -r -p "      网站备案号（可留空）: " filing_icp
 read -r -p "      网站备案号链接（回车使用 https://beian.miit.gov.cn/）: " filing_icp_link
-read -r -p "      公安备案号（如：冀公网安备13010002000000号）: " filing_police
+read -r -p "      公安备案号（可留空）: " filing_police
 read -r -p "      公安备案号链接（回车使用 https://beian.mps.gov.cn/）: " filing_police_link
 
 filing_telecom_link="${filing_telecom_link:-https://tsm.miit.gov.cn/}"
