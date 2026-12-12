@@ -126,6 +126,15 @@ function hexToRgba(color?: string): string | undefined {
   return `rgba(${r},${g},${b},0.12)`
 }
 
+/**
+ * 状态文字色：接口给的是品牌亮色，12% 透明度做底、原色做字只有 2.0~3.0:1（12px 需 4.5:1）。
+ * 与订单/产品等页面「bg-*-500/10 + text-*-600」的做法一致：底色留原色，文字压暗。
+ * 压暗 35% 后此站常见状态色实测 4.4~9.0:1。
+ */
+function statusTextColor(color?: string): string | undefined {
+  return color ? `color-mix(in oklab, ${color}, #000 35%)` : undefined
+}
+
 function extOf(urlOrName?: string): string {
   return (urlOrName ?? '').split('?')[0].split('.').pop()?.toLowerCase() ?? ''
 }
@@ -509,7 +518,7 @@ export function TicketCenterPage() {
   const leftHidden = mobileSelected && !!selectedId
 
   return (
-    <div className='flex h-full min-h-[480px] flex-col gap-3'>
+    <div className='flex h-full min-h-[480px] flex-col gap-4'>
       {/* 工单通知（官方 ticket_notice_open 提示条） */}
       {notice?.ticket_notice_open && notice.ticket_notice_description ? (
         <div
@@ -553,6 +562,7 @@ export function TicketCenterPage() {
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder={t('ticket_tips1', '请输入工单编号或标题')}
+                aria-label='搜索工单'
                 className='h-9 bg-background pr-7 pl-8'
               />
               {keyword && (
@@ -580,7 +590,7 @@ export function TicketCenterPage() {
                     setPage(1)
                   }}
                 >
-                  <SelectTrigger className='w-40'>
+                  <SelectTrigger className='w-40' aria-label='按工单类型筛选'>
                     <SelectValue
                       placeholder={t('ticket_tips2', '请选择工单部门')}
                     />
@@ -611,7 +621,7 @@ export function TicketCenterPage() {
                   setPage(1)
                 }}
               >
-                <SelectTrigger className='w-40'>
+                <SelectTrigger className='w-40' aria-label='按工单状态筛选'>
                   <SelectValue
                     placeholder={t('ticket_tips2', '请选择工单状态')}
                   />
@@ -663,6 +673,7 @@ export function TicketCenterPage() {
                         className={cn(
                           'flex w-full items-start gap-2 rounded-md px-2 py-2.5 text-start text-sm transition-colors',
                           'hover:bg-accent hover:text-accent-foreground',
+                          'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                           active && 'bg-muted'
                         )}
                       >
@@ -684,7 +695,7 @@ export function TicketCenterPage() {
                         <span
                           className='mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium'
                           style={{
-                            color: ticket.color,
+                            color: statusTextColor(ticket.color),
                             background: hexToRgba(ticket.color),
                           }}
                         >
@@ -702,41 +713,47 @@ export function TicketCenterPage() {
           {/* 分页（官方 pagination：20/50/100） */}
           {!listQuery.isLoading && !listQuery.error && totalCount > 0 && (
             <div className='flex flex-wrap items-center justify-between gap-2 border-t p-2 text-xs text-muted-foreground'>
-              <Select
-                value={String(limit)}
-                onValueChange={(value) => {
-                  setLimit(Number(value))
-                  setPage(1)
-                }}
-              >
-                <SelectTrigger className='h-7 w-16 text-xs'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {[20, 50, 100].map((item) => (
-                    <SelectItem key={item} value={String(item)}>
-                      {item}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className='flex items-center gap-1.5'>
+                <Select
+                  value={String(limit)}
+                  onValueChange={(value) => {
+                    setLimit(Number(value))
+                    setPage(1)
+                  }}
+                >
+                  <SelectTrigger
+                    className='h-8 w-16 text-xs'
+                    aria-label='每页显示条数'
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[20, 50, 100].map((item) => (
+                      <SelectItem key={item} value={String(item)}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span>条/页</span>
+              </div>
               <div className='flex items-center gap-1'>
                 <Button
                   variant='outline'
                   size='sm'
-                  className='h-7 px-2'
+                  className='h-8 px-2'
                   disabled={page <= 1}
                   onClick={() => setPage((prev) => Math.max(1, prev - 1))}
                 >
                   上一页
                 </Button>
-                <span className='px-1'>
+                <span className='px-1 tabular-nums'>
                   {page}/{totalPages}
                 </span>
                 <Button
                   variant='outline'
                   size='sm'
-                  className='h-7 px-2'
+                  className='h-8 px-2'
                   disabled={page >= totalPages}
                   onClick={() =>
                     setPage((prev) => Math.min(totalPages, prev + 1))
@@ -752,7 +769,7 @@ export function TicketCenterPage() {
         {/* ===== 右栏：对话线程（/chats conversation 风格） ===== */}
         <Card
           className={cn(
-            'absolute inset-0 start-full z-50 hidden min-h-0 w-full flex-1 flex-col gap-0! overflow-hidden py-0! sm:relative sm:z-auto sm:flex',
+            'absolute inset-0 start-full z-50 hidden min-h-0 w-full flex-1 flex-col gap-0! overflow-hidden py-0! sm:relative sm:start-auto sm:z-auto sm:flex',
             leftHidden && 'inset-s-0 flex'
           )}
         >
@@ -765,6 +782,7 @@ export function TicketCenterPage() {
                     size='icon'
                     variant='ghost'
                     className='h-8 w-8 shrink-0 sm:hidden'
+                    aria-label='返回工单列表'
                     onClick={() => setMobileSelected(false)}
                   >
                     <ArrowLeft className='h-4 w-4' />
@@ -777,7 +795,7 @@ export function TicketCenterPage() {
                       <Badge
                         className='shrink-0 border-transparent text-xs font-medium'
                         style={{
-                          color: detail.color,
+                          color: statusTextColor(detail.color),
                           background: hexToRgba(detail.color),
                         }}
                       >
@@ -1059,18 +1077,14 @@ export function TicketCenterPage() {
               </Button>
             </div>
           ) : (
-            /* 空状态（/chats "Your messages" 风格） */
-            <div className='flex flex-1 flex-col items-center justify-center gap-4 p-6'>
-              <MessagesSquare className='size-10 text-muted-foreground' />
-              <div className='space-y-1 text-center'>
-                <h2 className='text-base font-semibold'>工单</h2>
-              </div>
-              <Button asChild>
-                <Link to={addTicketUrl}>
-                  <Plus />
-                  {t('ticket_btn1', '新建工单')}
-                </Link>
-              </Button>
+            /* 空状态：与其他页面一致（图标 + 一行说明），不再重复左栏已有的「新建工单」 */
+            <div className='flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground'>
+              <MessagesSquare className='h-9 w-9' />
+              <p>
+                {totalCount === 0
+                  ? '还没有工单，新建后可以在这里查看对话与回复'
+                  : '从左侧选择一个工单，查看对话与回复'}
+              </p>
             </div>
           )}
         </Card>
