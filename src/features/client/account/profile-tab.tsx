@@ -314,7 +314,7 @@ function CustomFieldInput({
 }
 
 const URL_RE =
-  /^(((ht|f)tps?):\/\/)?([^!@#$%^&*?.s-]([^!@#$%^&*?.s]{0,63}[^!@#$%^&*?.s])?.)+[a-z]{2,6}\/?$/
+  /^(?:(?:https?|ftps?):\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\/?$/i
 
 export function ProfileTab({
   account,
