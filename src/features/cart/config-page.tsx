@@ -898,7 +898,14 @@ export function MfFinanceConfigPage({
     }
     const params = buildCartParams()
     if (!params) return
-    sessionStorage.setItem('product_information', JSON.stringify(params))
+    const storedParams = {
+      ...params,
+      config_options: {
+        ...params.config_options,
+        password: undefined,
+      },
+    }
+    sessionStorage.setItem('product_information', JSON.stringify(storedParams))
     window.location.href = `/cart/settlement.htm?id=${id}`
   }
 
