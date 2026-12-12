@@ -20,12 +20,12 @@ export function TeamSwitcher({ teams, logoUrl }: TeamSwitcherProps) {
   const team = teams[0]
 
   return (
-    <SidebarMenu>
+    <SidebarMenu className='group-data-[collapsible=icon]:hidden'>
       <SidebarMenuItem>
         <SidebarMenuButton
           asChild
           size='lg'
-          className='h-auto! p-1 hover:bg-transparent focus-visible:ring-0 focus-visible:outline-none active:bg-transparent'
+          className='h-auto! px-2 py-1 hover:bg-transparent focus-visible:ring-0 focus-visible:outline-none active:bg-transparent'
         >
           <Link to='/home.htm' title='返回客户中心首页'>
             {logoUrl ? (

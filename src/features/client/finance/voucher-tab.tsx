@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
-import { ChevronDown, Loader2, Ticket } from 'lucide-react'
 import { fetchCommon } from '@/api'
+import { ChevronDown, Loader2, Ticket } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   fetchVoucherAvailable,
   fetchVoucherMine,
   getVoucher,
   type VoucherItem,
 } from '@/api/finance'
+import { getErrorMessage } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { useClientLang } from '@/hooks/use-client-lang'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -18,9 +21,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useClientLang } from '@/hooks/use-client-lang'
-import { getErrorMessage } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import { PaginationBar } from './pagination-bar'
 import { formatMoney, formatTimeFull } from './shared'
 
@@ -109,7 +109,7 @@ function VoucherCard({
   const isExpired = item.status === 'expired'
 
   return (
-    <Card className='overflow-hidden p-0!'>
+    <Card className='overflow-hidden p-0'>
       <div className='flex h-full'>
         <div
           className={cn(
@@ -124,8 +124,7 @@ function VoucherCard({
             </span>
           </span>
           <p className='text-xs leading-snug opacity-90'>
-            {t('voucher_min', '最低使用金额')}：
-            {currencyPrefix}
+            {t('voucher_min', '最低使用金额')}：{currencyPrefix}
             {formatMoney(item.min_price)}
           </p>
         </div>

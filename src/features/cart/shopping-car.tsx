@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import {
   fetchCart,
   fetchCommon,
@@ -10,11 +9,19 @@ import {
   type CartItem,
   type ProductPriceData,
 } from '@/api'
-import { Loader2, Minus, Plus, Search, ShoppingCart, Trash2, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { PreviewIcon } from '@/lib/preview-icon'
+import {
+  Loader2,
+  Minus,
+  Plus,
+  Search,
+  ShoppingCart,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { toast } from 'sonner'
 import { stripPreviewPrefix } from '@/lib/preview'
-import { FadeText } from '@/components/fade-text'
+import { PreviewIcon } from '@/lib/preview-icon'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -26,6 +33,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
+import { FadeText } from '@/components/fade-text'
 
 function formatMoney(value: string | number | undefined): string {
   const num = Number(value ?? 0)
@@ -157,7 +165,9 @@ function CartRowCard({
       self_defined_field: item.self_defined_field,
     }
     sessionStorage.setItem('product_information', JSON.stringify(draft))
-    window.open(`/cart/goods.htm?id=${item.product_id}&change=true&name=${item.name}`)
+    window.open(
+      `/cart/goods.htm?id=${item.product_id}&change=true&name=${item.name}`
+    )
   }
 
   // 商品信息列：勾选 + 商品名 + 编辑入口 + 价格明细/加载/失效态
@@ -173,7 +183,9 @@ function CartRowCard({
     if (!price) {
       return (
         <div className='mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm'>
-          <span className='text-muted-foreground'>商品信息已失效，请重新选购</span>
+          <span className='text-muted-foreground'>
+            商品信息已失效，请重新选购
+          </span>
           <Button variant='outline' size='sm' onClick={editGoods}>
             重新选购
           </Button>
@@ -227,7 +239,8 @@ function CartRowCard({
                   </FadeText>
                 </span>
                 <span className='shrink-0'>
-                  {currencyPrefix}{formatMoney(p.price)}
+                  {currencyPrefix}
+                  {formatMoney(p.price)}
                 </span>
               </div>
             ))}
@@ -254,7 +267,7 @@ function CartRowCard({
           />
           <div className='min-w-0 flex-1'>
             <div className='flex items-start justify-between gap-2'>
-              <p className='min-w-0 truncate text-[15px] font-medium leading-snug'>
+              <p className='min-w-0 truncate text-[15px] leading-snug font-medium'>
                 {item.name}
               </p>
               <Button
@@ -294,7 +307,9 @@ function CartRowCard({
 
         {/* 单价 */}
         <div className='flex items-center justify-between gap-2 lg:block'>
-          <span className='shrink-0 text-xs text-muted-foreground lg:hidden'>单价</span>
+          <span className='shrink-0 text-xs text-muted-foreground lg:hidden'>
+            单价
+          </span>
           {price ? (
             <span className='text-sm font-medium tabular-nums'>
               {currencyPrefix}
@@ -310,7 +325,9 @@ function CartRowCard({
 
         {/* 数量 */}
         <div className='flex items-center justify-between gap-2 lg:block'>
-          <span className='shrink-0 text-xs text-muted-foreground lg:hidden'>数量</span>
+          <span className='shrink-0 text-xs text-muted-foreground lg:hidden'>
+            数量
+          </span>
           <div className='flex items-center gap-1'>
             <Button
               variant='outline'
@@ -343,7 +360,9 @@ function CartRowCard({
 
         {/* 小计 */}
         <div className='flex items-center justify-between gap-2 lg:block lg:text-right'>
-          <span className='shrink-0 text-xs text-muted-foreground lg:hidden'>小计</span>
+          <span className='shrink-0 text-xs text-muted-foreground lg:hidden'>
+            小计
+          </span>
           {price ? (
             <div className='text-right lg:text-right'>
               <div className='relative inline-block'>
@@ -353,7 +372,8 @@ function CartRowCard({
                     priceUpdating && 'opacity-40'
                   )}
                 >
-                  {currencyPrefix}{formatMoney(price.price_total)}
+                  {currencyPrefix}
+                  {formatMoney(price.price_total)}
                 </span>
                 {priceUpdating && (
                   <span className='absolute inset-0 z-10 flex items-center justify-center'>
@@ -364,7 +384,8 @@ function CartRowCard({
               {Number(price.price_total) !== Number(price.price) && (
                 <div className='mt-1 flex items-center justify-end gap-2 text-[13px]'>
                   <span className='text-muted-foreground line-through'>
-                    {currencyPrefix}{formatMoney(price.price)}
+                    {currencyPrefix}
+                    {formatMoney(price.price)}
                   </span>
                   <Badge variant='secondary' className='text-xs'>
                     已优惠 {currencyPrefix}
@@ -383,7 +404,7 @@ function CartRowCard({
         </div>
 
         {/* 操作（桌面端） */}
-        <div className='hidden lg:flex lg:pt-0.5 lg:justify-end'>
+        <div className='hidden lg:flex lg:justify-end lg:pt-0.5'>
           <Button
             variant='ghost'
             size='icon'
@@ -404,7 +425,9 @@ export function ShoppingCarPage() {
   const queryClient = useQueryClient()
   const [keyword, setKeyword] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
-  const [checkedPositions, setCheckedPositions] = useState<Set<number>>(new Set())
+  const [checkedPositions, setCheckedPositions] = useState<Set<number>>(
+    new Set()
+  )
   const [settling, setSettling] = useState(false)
 
   const commonQuery = useQuery({
@@ -412,10 +435,14 @@ export function ShoppingCarPage() {
     queryFn: fetchCommon,
     retry: false,
   })
-  const currencyPrefix = (commonQuery.data?.data.currency_prefix as string) || '¥'
+  const currencyPrefix =
+    (commonQuery.data?.data.currency_prefix as string) || '¥'
   const beforeSettle =
-    (commonQuery.data?.data.custom_fields as { before_settle?: number } | undefined)
-      ?.before_settle === 1
+    (
+      commonQuery.data?.data.custom_fields as
+        | { before_settle?: number }
+        | undefined
+    )?.before_settle === 1
 
   const cartQuery = useQuery({
     queryKey: ['cart'],
@@ -428,7 +455,10 @@ export function ShoppingCarPage() {
     () =>
       (cartQuery.data?.data.list ?? [])
         // 域名商品走系统独立流程，不在购物车展示（官方逻辑）
-        .filter((item) => (item.customfield as { is_domain?: number })?.is_domain !== 1)
+        .filter(
+          (item) =>
+            (item.customfield as { is_domain?: number })?.is_domain !== 1
+        )
         .map((item, index) => ({ ...item, position: index })),
     [cartQuery.data]
   )
@@ -441,7 +471,9 @@ export function ShoppingCarPage() {
     [lines, searchQuery]
   )
 
-  const checkedLines = showLines.filter((line) => checkedPositions.has(line.position))
+  const checkedLines = showLines.filter((line) =>
+    checkedPositions.has(line.position)
+  )
 
   // 合计用行内已算出的价格（价格查询 key 与行 position 对齐）
   const totalPriceFromCache = useMemo(() => {
@@ -519,10 +551,10 @@ export function ShoppingCarPage() {
 
   return (
     <div className='space-y-4 pb-24'>
-      <div className='mb-2 flex flex-wrap items-center justify-between gap-3'>
+      <div className='flex flex-wrap items-end justify-between gap-3'>
         <div>
           <h1 className='text-2xl font-bold tracking-tight'>购物车</h1>
-          <p className='text-sm text-muted-foreground'>
+          <p className='mt-1 text-sm text-muted-foreground'>
             已选 {checkedPositions.size} / {lines.length} 件商品
           </p>
         </div>
@@ -559,33 +591,39 @@ export function ShoppingCarPage() {
       {cartQuery.isLoading ? (
         <div className='space-y-3'>
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className='rounded-lg border bg-card p-4'>
+            <Card key={i} className='px-4 pt-4 pb-4'>
               <Skeleton className='h-5 w-2/5' />
               <Skeleton className='mt-3 h-4 w-full' />
               <Skeleton className='mt-1.5 h-4 w-2/3' />
-            </div>
+            </Card>
           ))}
         </div>
       ) : cartQuery.error ? (
-        <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+        <Card className='flex flex-col items-center gap-3 py-16 text-center'>
           <p className='text-muted-foreground'>购物车加载失败</p>
           <Button variant='outline' onClick={() => reloadCart()}>
             重试
           </Button>
-        </div>
+        </Card>
       ) : lines.length === 0 ? (
-        <div className='flex flex-col items-center gap-2 rounded-lg border bg-background py-20 text-center'>
+        <Card className='flex flex-col items-center gap-2 py-16 text-center'>
           <ShoppingCart className='h-10 w-10 text-muted-foreground' />
           <p className='text-muted-foreground'>购物车空空如也</p>
-          <Button variant='outline' className='mt-2' onClick={() => (window.location.href = '/cart/goodsList.htm')}>
+          <Button
+            variant='outline'
+            className='mt-2'
+            onClick={() => (window.location.href = '/cart/goodsList.htm')}
+          >
             去逛逛
           </Button>
-        </div>
+        </Card>
       ) : showLines.length === 0 ? (
-        <div className='flex flex-col items-center gap-2 rounded-lg border bg-background py-20 text-center'>
+        <Card className='flex flex-col items-center gap-2 py-16 text-center'>
           <Search className='h-10 w-10 text-muted-foreground' />
-          <p className='text-muted-foreground'>没有匹配「{searchQuery}」的商品</p>
-        </div>
+          <p className='text-muted-foreground'>
+            没有匹配「{searchQuery}」的商品
+          </p>
+        </Card>
       ) : (
         <>
           {/* 桌面端列头：与商品行同一列模板，保证数字列对齐 */}
@@ -612,11 +650,16 @@ export function ShoppingCarPage() {
             ))}
           </div>
 
-          {/* 底部结算栏：固定视口底部，左边缘对齐侧边栏宽度（含折叠/抽屉态） */}
-          <div className='fixed inset-x-4 bottom-3 z-20 flex flex-wrap items-center gap-3 rounded-lg border bg-card/95 p-3 shadow-sm backdrop-blur md:start-[calc(var(--sidebar-width)+1rem)] peer-data-[collapsible=icon]:md:start-[calc(var(--sidebar-width-icon)+1rem)] peer-data-[collapsible=offcanvas]:md:start-4'>
+          {/* 底部结算栏：固定视口底部，左边缘对齐侧边栏宽度（含折叠/抽屉态）。
+              底部留白叠加 safe-area：iPhone 上 Home Indicator 会压住这条栏，
+              只用 bottom-3 的 12px 不够，按钮会被系统手势条吃掉一截。 */}
+          <Card className='fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 flex flex-row flex-wrap items-center gap-3 px-3 pt-3 pb-3 shadow-lg md:start-[calc(var(--sidebar-width)+1rem)] peer-data-[collapsible=icon]:md:start-[calc(var(--sidebar-width-icon)+1rem)] peer-data-[collapsible=offcanvas]:md:start-4'>
             <label className='flex cursor-pointer items-center gap-2 text-sm'>
               <Checkbox
-                checked={checkedPositions.size === showLines.length && showLines.length > 0}
+                checked={
+                  checkedPositions.size === showLines.length &&
+                  showLines.length > 0
+                }
                 onCheckedChange={toggleAll}
                 aria-label='全选'
               />
@@ -632,7 +675,11 @@ export function ShoppingCarPage() {
               删除选中
             </Button>
             <span className='text-sm text-muted-foreground'>
-              已选 <span className='font-medium text-foreground'>{checkedPositions.size}</span> 件
+              已选{' '}
+              <span className='font-medium text-foreground'>
+                {checkedPositions.size}
+              </span>{' '}
+              件
             </span>
             <div className='ml-auto flex items-center gap-3'>
               <p className='text-sm text-muted-foreground'>
@@ -646,7 +693,7 @@ export function ShoppingCarPage() {
                 {settling ? '跳转中…' : '去结算'}
               </Button>
             </div>
-          </div>
+          </Card>
         </>
       )}
     </div>

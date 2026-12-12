@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from 'react'
 import {
   buildLegacyGoodsConfig,
@@ -11,11 +12,41 @@ import {
   writeLegacyGoodsConfig,
   type LegacyOrderResult,
 } from '@/lib/legacy-goods'
+import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import iframeStyles from './legacy-goods-iframe.css?raw'
 
 /** 提交超时：模块校验不过会在 iframe 内弹窗且不回调，超时后由 React 提示完善配置 */
 const SUBMIT_TIMEOUT = 10000
+
+/** 加载遮罩兜底超时：模块渲染异常时也要撤掉遮罩，避免一直转圈挡住页面 */
+const LOADING_FALLBACK = 15000
+
+/** 官方 iframe 文档根上的样式作用域标记（约定见 legacy-goods-iframe.css 顶部） */
+const SHELL_ROOT_CLASS = 'furll-goods-shell'
+
+/**
+ * 给官方 iframe 的 <html> 打作用域标记，再写入/更新 iframe 专用样式。
+ *
+ * 样式只写进 iframe 的 document（?raw 引入，不进主应用产物），且所有规则都以
+ * `html.furll-goods-shell` 或官方容器 `.goods` 开头，因此不会与 React 外壳的
+ * Tailwind/主题样式互相干扰；即使该文件将来被误引入主应用也不会命中任何元素。
+ * 样式表整体包在 `@media (max-width: 750px)` 里：桌面端一条覆盖都不生效，官方
+ * goods_iframe.css 原样渲染，嵌入效果与官方独立页一致。
+ */
+function applyScopedStyles(doc: Document): void {
+  if (!doc.head) return
+  doc.documentElement.classList.add(SHELL_ROOT_CLASS)
+  let style = doc.getElementById(
+    'furll-legacy-goods-style'
+  ) as HTMLStyleElement | null
+  if (!style) {
+    style = doc.createElement('style')
+    style.id = 'furll-legacy-goods-style'
+    doc.head.append(style)
+  }
+  style.textContent = iframeStyles
+}
 
 export interface LegacyGoodsHandle {
   /**
@@ -36,16 +67,17 @@ interface LegacyGoodsProps {
 }
 
 /**
- * 未适配商品配置页的官方兼容渲染：iframe 真实跳转静态壳页 legacy-goods.html?id=<productId>。
+ * 未适配商品配置页的官方兼容渲染：iframe 跳转官方 /cart/goods_iframe.htm。
  *
- * 壳页复刻官方 goods.php，官方 goods.js 在 iframe 内自行拉取 /product/:id/config_option
- * 并 jQuery 注入模块选配 HTML（模块自带 Vue2 脚本在独立 document 渲染）。官方模块自带的
- * 购买/加购按钮被壳 CSS 隐藏，动作由父页面 React 按钮触发：postMessage {type:"iframeBuy"}
- * → 模块校验并回传 {type:"iframeBuy", params, price}（见 LegacyGoodsHandle.submit）。
+ * FurLLV10 购物车主题下的 goods_iframe.php 壳自行渲染官方 pc/default 的
+ * header + goods_iframe.php + footer，官方 goods.js 在 iframe 内自行拉取
+ * /product/:id/config_option 并 jQuery 注入模块选配 HTML（模块自带 Vue2 脚本在独立 document
+ * 渲染）。官方模块自带的购买/加购按钮由官方壳的 .ifram-hiden 隐藏，动作由父页面 React 按钮
+ * 触发：postMessage {type:"iframeBuy"} → 模块校验配置并回传 {type:"iframeBuy", params, price}
+ * （见 LegacyGoodsHandle.submit）。
  *
  * 顶栏/侧边栏/切换商品由 FurLLV10 React 布局提供，本组件只占主内容区。
- * 运行时配置（addons/system_version/theme_color/__LANG_CONFIG__/commonData）在跳转前写入
- * 同源 sessionStorage，由 legacy-goods.html 读取（common_set_before 由壳页写入 localStorage）。
+ * commonData 在跳转前写入同源 localStorage.common_set_before（goods.js 与模块 js 读取）。
  */
 export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
   function LegacyGoods(
@@ -69,6 +101,10 @@ export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
       [productId, change, editName]
     )
 
+    // 加载遮罩：记录已完成渲染的 URL，URL 变化（切换商品）时自然回到未就绪，无需在 effect 里重置
+    const [readyUrl, setReadyUrl] = useState('')
+    const ready = readyUrl === url
+
     useLayoutEffect(() => {
       // 配置写入完成后再跳转（goods.js/模块 js 依赖 common_set_before），避免首帧加载竞态
       writeLegacyGoodsConfig(
@@ -82,15 +118,7 @@ export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
     useLayoutEffect(() => {
       const doc = iframeRef.current?.contentDocument
       if (!doc?.head) return
-      let style = doc.getElementById(
-        'furll-legacy-goods-style'
-      ) as HTMLStyleElement | null
-      if (!style) {
-        style = doc.createElement('style')
-        style.id = 'furll-legacy-goods-style'
-        doc.head.append(style)
-      }
-      style.textContent = iframeStyles
+      applyScopedStyles(doc)
     }, [iframeStyles])
 
     // 监听模块 iframeBuy 回传：{type:"iframeBuy", params, price}
@@ -140,20 +168,32 @@ export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
       if (!doc) return
 
       // 游客壳移除 aside/top menu 后不会触发 goods.js 的 updated 钩子。
-      // 官方模块把选配内容异步写入 .content；内容出现后再移除遗留遮罩。
+      // 官方模块把选配内容异步写入 .content；内容出现后再隐藏遗留遮罩。
       const content = doc.querySelector('.goods .content')
-      const removeMainLoading = () => {
+      // 兜底：模块渲染异常时也要撤掉 React 加载遮罩，避免一直转圈
+      const fallbackTimer = setTimeout(() => setReadyUrl(url), LOADING_FALLBACK)
+      const markReady = () => {
+        clearTimeout(fallbackTimer)
+        setReadyUrl(url)
+      }
+      // 隐藏遗留遮罩，保留节点供官方 goods.js 的 updated 钩子读取。
+      // 官方钩子会执行 getElementById('mainLoading').style.display = 'none'，
+      // 节点被删除会让它抛 TypeError，并连带跳过 .goods 的 display:block。
+      const hideMainLoading = () => {
         doc.defaultView?.requestAnimationFrame(() => {
-          doc.getElementById('mainLoading')?.remove()
+          const loading = doc.getElementById('mainLoading')
+          if (loading) loading.style.display = 'none'
         })
       }
       if (content?.children.length) {
-        removeMainLoading()
+        hideMainLoading()
+        markReady()
       } else if (content) {
         const observer = new MutationObserver(() => {
           if (!content.children.length) return
           observer.disconnect()
-          removeMainLoading()
+          hideMainLoading()
+          markReady()
         })
         observer.observe(content, { childList: true })
       }
@@ -418,15 +458,13 @@ export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
         observer.observe(doc.body, { childList: true, subtree: true })
       }
 
-      let style = doc.getElementById(
-        'furll-legacy-goods-style'
-      ) as HTMLStyleElement | null
-      if (!style) {
-        style = doc.createElement('style')
-        style.id = 'furll-legacy-goods-style'
-        doc.head.append(style)
-      }
-      style.textContent = iframeStyles
+      applyScopedStyles(doc)
+
+      // 桌面端完全交给官方 CSS 与官方交互（hover 弹层、点击展开镜像版本、官方 marks、
+      // 官方下拉宽度），下面这些适配器只在手机端运行：它们都是为配合
+      // legacy-goods-iframe.css 的手机端覆盖而写的，桌面端跑会与官方样式互相打架。
+      const isMobile =
+        doc.defaultView?.matchMedia('(max-width: 750px)').matches ?? false
 
       const measureDropdowns = () => {
         doc
@@ -488,35 +526,53 @@ export const LegacyGoods = forwardRef<LegacyGoodsHandle, LegacyGoodsProps>(
           })
       }
 
-      measureDropdowns()
-      requestAnimationFrame(measureDropdowns)
+      if (isMobile) {
+        measureDropdowns()
+        requestAnimationFrame(measureDropdowns)
 
-      scheduleSliderLabels()
-      const sliderObserver = new MutationObserver(scheduleSliderLabels)
-      sliderObserver.observe(doc.body, { childList: true, subtree: true })
-      let sliderPolls = 0
-      const sliderPoll = setInterval(() => {
-        sliderPolls += 1
-        if (setupSliderLabels() || sliderPolls >= 100) {
-          clearInterval(sliderPoll)
-        }
-      }, 100)
+        scheduleSliderLabels()
+        const sliderObserver = new MutationObserver(scheduleSliderLabels)
+        sliderObserver.observe(doc.body, { childList: true, subtree: true })
+        let sliderPolls = 0
+        const sliderPoll = setInterval(() => {
+          sliderPolls += 1
+          if (setupSliderLabels() || sliderPolls >= 100) {
+            clearInterval(sliderPoll)
+          }
+        }, 100)
 
-      setupFOrderToggle()
-      setupPopoverClick()
-      setupImageVersionToggle()
+        setupFOrderToggle()
+        setupPopoverClick()
+        setupImageVersionToggle()
+      }
     }
 
     return (
-      <iframe
-        ref={iframeRef}
-        title='官方产品配置'
+      <div
         className={cn(
-          'block min-h-0 w-full flex-1 border-0 bg-background',
+          'relative flex min-h-0 w-full flex-1 flex-col',
           className
         )}
-        onLoad={injectIframeStyles}
-      />
+      >
+        <iframe
+          ref={iframeRef}
+          title='官方产品配置'
+          className='block min-h-0 w-full flex-1 border-0 bg-background'
+          onLoad={injectIframeStyles}
+        />
+        {/* 官方 iframe 首帧是空白（PHP 渲染 + Vue 挂载 + 模块选配 HTML 注入），
+            用 React 遮罩给出加载反馈；模块内容出现后淡出 */}
+        {!ready && (
+          <div
+            className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background transition-opacity duration-200'
+            aria-live='polite'
+            aria-busy='true'
+          >
+            <Loader2 className='size-6 animate-spin text-primary' />
+            <p className='text-sm text-muted-foreground'>正在加载产品配置…</p>
+          </div>
+        )}
+      </div>
     )
   }
 )

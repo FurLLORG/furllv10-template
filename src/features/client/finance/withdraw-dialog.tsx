@@ -15,6 +15,7 @@ import { Alert } from '@/components/ui/alert'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -208,9 +209,12 @@ export function WithdrawDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onOpenChange(false)}>
-      <DialogContent className='sm:max-w-md'>
+      <DialogContent className='sm:max-w-md' preventOutsideClose>
         <DialogHeader>
           <DialogTitle>{t('withdraw_title', '申请提现')}</DialogTitle>
+          <DialogDescription>
+            {t('withdraw_dialog_desc', '填写收款账户与金额，提交后进入平台审核')}
+          </DialogDescription>
         </DialogHeader>
 
         <div className='space-y-4'>
@@ -272,16 +276,28 @@ export function WithdrawDialog({
               )}
 
               <div className='space-y-2'>
-                <Label>{t('withdraw_label5', '提现金额')}</Label>
+                <div className='flex items-baseline justify-between gap-2'>
+                  <Label htmlFor='withdraw-amount'>
+                    {t('withdraw_label5', '提现金额')}
+                  </Label>
+                  <span className='text-xs text-muted-foreground tabular-nums'>
+                    {t('withdraw_placeholder5', '可提现')}
+                    {currencyPrefix}
+                    {withdrawableAmount}
+                  </span>
+                </div>
                 <div className='relative'>
+                  <span className='pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground'>
+                    {currencyPrefix}
+                  </span>
                   <Input
+                    id='withdraw-amount'
+                    inputMode='decimal'
                     disabled={ruler?.source === 'deposit'}
                     value={amount}
-                    onChange={(e) =>
-                      setAmount(sanitizeAmount(e.target.value))
-                    }
-                    placeholder={`${t('withdraw_placeholder5', '可提现')}${currencyPrefix}${withdrawableAmount}`}
-                    className='pr-16'
+                    onChange={(e) => setAmount(sanitizeAmount(e.target.value))}
+                    placeholder='0.00'
+                    className='h-11 pr-16 pl-8 text-lg font-medium tabular-nums'
                   />
                   {ruler?.source !== 'deposit' && (
                     <Button
@@ -289,7 +305,9 @@ export function WithdrawDialog({
                       variant='ghost'
                       size='sm'
                       className='absolute inset-y-0 right-0 h-full px-3 text-xs text-primary'
-                      onClick={() => setAmount(sanitizeAmount(String(withdrawableAmount)))}
+                      onClick={() =>
+                        setAmount(sanitizeAmount(String(withdrawableAmount)))
+                      }
                     >
                       {t('withdraw_btn3', '全部')}
                     </Button>
@@ -297,29 +315,25 @@ export function WithdrawDialog({
                 </div>
               </div>
 
-              {errText && (
-                <Alert className='text-destructive'>
-                  {errText}
-                </Alert>
-              )}
+              {errText && <Alert variant='destructive'>{errText}</Alert>}
             </>
           )}
         </div>
 
         {!loading && ruler?.source !== 'deposit' && (
-          <div className='space-y-1 rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground'>
-            <div className='mb-1 font-medium text-foreground'>
+          <div className='space-y-1.5 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground'>
+            <div className='mb-1 text-sm font-medium text-foreground'>
               {t('withdraw_title2', '提现规则')}
             </div>
             {isWithdrawToCredit && (
-              <p>{t('withdraw_text_no_limit', '•单次提现没有限制')}</p>
-            )}
-            {isWithdrawToCredit && (
-              <p>{t('withdraw_text_credit_fee', '•提现手续费：每次8%')}</p>
+              <>
+                <p>{t('withdraw_text_no_limit', '单次提现没有限制')}</p>
+                <p>{t('withdraw_text_credit_fee', '提现手续费：每次8%')}</p>
+              </>
             )}
             {!isWithdrawToCredit && (ruler?.min || ruler?.max) && (
               <p>
-                {t('withdraw_text1', '•单次提现')}
+                {t('withdraw_text1', '单次提现')}
                 {ruler?.min && (
                   <span>
                     {t('withdraw_text2', '不能低于')}
@@ -327,7 +341,7 @@ export function WithdrawDialog({
                     {ruler.min}
                   </span>
                 )}
-                {ruler?.min && ruler?.max && <span>,</span>}
+                {ruler?.min && ruler?.max && <span>，</span>}
                 {ruler?.max && (
                   <span>
                     {t('withdraw_text3', '不能超过')}
@@ -339,7 +353,7 @@ export function WithdrawDialog({
             )}
             {!isWithdrawToCredit && (handlingFee || ruler?.percent_min) && (
               <p>
-                {t('withdraw_text4', '•提现手续费：每次')}
+                {t('withdraw_text4', '提现手续费：每次')}
                 {handlingFee && <span>{handlingFee}</span>}
                 {ruler?.percent_min && (
                   <span>
@@ -352,19 +366,19 @@ export function WithdrawDialog({
               </p>
             )}
             {!isWithdrawToCredit && (
-              <p>{t('withdraw_text_weekly_settlement', '•每周五财务人员统一打款结算')}</p>
+              <p>{t('withdraw_text_weekly_settlement', '每周五财务人员统一打款结算')}</p>
             )}
-            <p>{t('withdraw_text7', '•需通过平台实名认证')}</p>
+            <p>{t('withdraw_text7', '需通过平台实名认证')}</p>
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className='gap-2'>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>
+            {t('withdraw_btn2', '取消')}
+          </Button>
           <Button onClick={doApplyWithdraw} disabled={submitting || loading}>
             {submitting && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
             {t('withdraw_btn1', '提交')}
-          </Button>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>
-            {t('withdraw_btn2', '取消')}
           </Button>
         </DialogFooter>
       </DialogContent>

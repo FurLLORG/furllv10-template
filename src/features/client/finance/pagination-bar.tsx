@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -7,7 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
 
 const PAGE_SIZES = [20, 50, 100]
 
@@ -42,21 +42,32 @@ export function PaginationBar({
         className
       )}
     >
-      <div className='text-xs text-muted-foreground'>
-        {total > 0 ? `${from}-${to} / 共 ${total} 条` : '共 0 条'}
+      <div className='text-xs text-muted-foreground tabular-nums'>
+        {total > 0 ? (
+          <>
+            第 <strong className='font-medium text-foreground'>{from}</strong>
+            {'–'}
+            <strong className='font-medium text-foreground'>{to}</strong>
+            {' 条，共 '}
+            <strong className='font-medium text-foreground'>{total}</strong>
+            {' 条'}
+          </>
+        ) : (
+          '共 0 条'
+        )}
       </div>
       <div className='flex items-center gap-2'>
         <Select
           value={String(limit)}
           onValueChange={(v) => onLimitChange(Number(v))}
         >
-          <SelectTrigger className='h-8 w-[86px]'>
+          <SelectTrigger className='w-[86px]'>
             <SelectValue placeholder={String(limit)} />
           </SelectTrigger>
           <SelectContent>
             {PAGE_SIZES.map((size) => (
               <SelectItem key={size} value={String(size)}>
-                {size} / 页
+                每页 {size} 条
               </SelectItem>
             ))}
           </SelectContent>
@@ -71,8 +82,12 @@ export function PaginationBar({
         >
           <ChevronLeft className='h-4 w-4' />
         </Button>
-        <span className='min-w-[64px] text-center text-sm tabular-nums'>
-          {safePage} / {pages}
+        {/* 页码用双层级替掉斜杠：当前页大、总页数弱化 */}
+        <span className='flex min-w-16 items-baseline justify-center gap-1 text-xs text-muted-foreground'>
+          <strong className='text-sm font-medium text-foreground tabular-nums'>
+            {safePage}
+          </strong>
+          共<span className='tabular-nums'>{pages}</span>页
         </span>
         <Button
           variant='outline'

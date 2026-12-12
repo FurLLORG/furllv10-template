@@ -32,12 +32,17 @@ export function authTemplateOpen(info?: CertificationInfoData | null): boolean {
   return Number(info?.certification_auth_template_open ?? 0) === 1
 }
 
-/** 单选卡片选中态样式 */
+/**
+ * 单选卡片选中态样式。
+ *
+ * 卡片本体用 Card 组件（超椭圆 + SVG 描边），这里只返回选中/未选中要叠加的
+ * 底色与描边色。刻意不写 border-*：Card 的边框由 SquircleBorder 描边承担，
+ * 叠一层 CSS border 会多出一圈圆弧。用 ring 表达选中态，ring 是外扩的，
+ * 不会与超椭圆描边打架。
+ */
 export function typeCardSelected(active: boolean): string {
   return cn(
-    'cursor-pointer rounded-lg border p-4 transition-colors',
-    active
-      ? 'border-primary bg-primary/5 ring-1 ring-primary'
-      : 'border-border hover:border-primary/50'
+    'cursor-pointer',
+    active ? 'bg-primary/5 ring-1 ring-primary' : 'hover:bg-muted/40'
   )
 }

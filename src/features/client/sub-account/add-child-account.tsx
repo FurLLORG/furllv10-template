@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ChevronsUpDown, Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { useNavigate } from '@tanstack/react-router'
 import {
   createSubAccount,
   updateSubAccount,
@@ -17,31 +15,14 @@ import {
   type ProjectItem,
   type SubAccountDetail,
 } from '@/api'
-import { useSubAccountLang } from '@/hooks/use-sub-account-lang'
-import { useAddons } from '@/hooks/use-addons'
+import { ArrowLeft, ChevronsUpDown, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
-import {
-  AuthTree,
-} from './auth-tree'
-import {
-  collectActiveIds,
-  findForceOutline,
-  hydrateSelection,
-  toggleLeafSelection,
-} from './auth-logic'
+import { useAddons } from '@/hooks/use-addons'
+import { useSubAccountLang } from '@/hooks/use-sub-account-lang'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import {
   Command,
   CommandEmpty,
@@ -50,11 +31,28 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Separator } from '@/components/ui/separator'
+import {
+  collectActiveIds,
+  findForceOutline,
+  hydrateSelection,
+  toggleLeafSelection,
+} from './auth-logic'
+import { AuthTree } from './auth-tree'
 
 /** 通知类型（官方 notice 固定六个） */
 const NOTICE_TYPES = [
@@ -143,12 +141,15 @@ function MultiSelectCombobox({
           <span className='line-clamp-1 flex-1 text-left'>
             {selectedOptions.length > 0
               ? selectedOptions.map((opt) => opt.label).join('、')
-              : placeholder ?? '请选择'}
+              : (placeholder ?? '请选择')}
           </span>
           <ChevronsUpDown className='h-4 w-4 shrink-0 opacity-50' />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className='w-[--radix-popover-trigger-width] p-0' align='start'>
+      <PopoverContent
+        className='w-[--radix-popover-trigger-width] p-0'
+        align='start'
+      >
         <Command shouldFilter={false}>
           <CommandInput
             placeholder='搜索'
@@ -163,7 +164,9 @@ function MultiSelectCombobox({
                 {options
                   .filter((opt) =>
                     keyword
-                      ? opt.label.toLowerCase().includes(keyword.trim().toLowerCase())
+                      ? opt.label
+                          .toLowerCase()
+                          .includes(keyword.trim().toLowerCase())
                       : true
                   )
                   .map((opt) => (
@@ -176,7 +179,9 @@ function MultiSelectCombobox({
                         checked={values.includes(opt.value)}
                         className='mr-2'
                       />
-                      <span className='min-w-0 flex-1 truncate'>{opt.label}</span>
+                      <span className='min-w-0 flex-1 truncate'>
+                        {opt.label}
+                      </span>
                     </CommandItem>
                   ))}
               </CommandGroup>
@@ -206,7 +211,9 @@ export function AddChildAccountPage() {
   // 返回列表走官方插件入口 /plugin/<id>/childAccount.htm（与侧边栏 URL 一致）
   const { addons } = useAddons()
   const subAccountPluginId = useMemo(
-    () => addons.find((a) => a.name.toLowerCase() === 'idcsmartsubaccount')?.id ?? null,
+    () =>
+      addons.find((a) => a.name.toLowerCase() === 'idcsmartsubaccount')?.id ??
+      null,
     [addons]
   )
   const childAccountUrl = useMemo(
@@ -298,7 +305,8 @@ export function AddChildAccountPage() {
 
   // 「概要」强制勾选链（派生自权限树，无需 effect）
   const leftForced = useMemo(
-    () => (authQuery.isLoading ? new Set<number>() : findForceOutline(leftNodes)),
+    () =>
+      authQuery.isLoading ? new Set<number>() : findForceOutline(leftNodes),
     [authQuery.isLoading, leftNodes]
   )
 
@@ -311,7 +319,8 @@ export function AddChildAccountPage() {
       ...prev,
       username: detail.username ?? '',
       email: detail.email ?? '',
-      phone_code: detail.phone_code != null ? String(detail.phone_code) : prev.phone_code,
+      phone_code:
+        detail.phone_code != null ? String(detail.phone_code) : prev.phone_code,
       phone: detail.phone ?? '',
       project_id: detail.project_id ?? [],
       visible_product: detail.visible_product === 'host' ? 'host' : 'module',
@@ -430,8 +439,14 @@ export function AddChildAccountPage() {
   return (
     <div className='space-y-4'>
       <div className='flex items-center gap-3'>
-        <Button variant='ghost' size='icon' className='size-9 shrink-0' onClick={goBack}>
-          <ArrowLeft className='h-5 w-5 text-primary' />
+        <Button
+          variant='ghost'
+          size='icon'
+          className='size-8 shrink-0'
+          onClick={goBack}
+          aria-label='返回'
+        >
+          <ArrowLeft className='h-4 w-4' />
         </Button>
         <h1 className='text-2xl font-bold tracking-tight'>{title}</h1>
       </div>
@@ -445,7 +460,7 @@ export function AddChildAccountPage() {
       ) : (
         <Card className='p-5 sm:p-6'>
           {/* ===== 基本信息 ===== */}
-          <div className='border-l-[3px] border-primary pl-2.5 text-sm font-medium leading-none'>
+          <div className='border-l-[3px] border-primary pl-2.5 text-sm leading-none font-medium'>
             {t('subaccount_text4', '基本信息')}
           </div>
 
@@ -495,7 +510,10 @@ export function AddChildAccountPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {countries.map((c) => (
-                      <SelectItem key={c.name ?? c.id} value={String(c.phone_code)}>
+                      <SelectItem
+                        key={c.name ?? c.id}
+                        value={String(c.phone_code)}
+                      >
                         {c.name_zh}+{c.phone_code}
                       </SelectItem>
                     ))}
@@ -552,7 +570,10 @@ export function AddChildAccountPage() {
               <div className='flex items-start justify-between gap-3'>
                 <Label>{t('subaccount_text18', '可见产品')}</Label>
                 <p className='max-w-md text-xs text-muted-foreground'>
-                  {t('subaccount_text19', '选择产品类型后，新购买的产品默认可见选择具体产品后，')}
+                  {t(
+                    'subaccount_text19',
+                    '选择产品类型后，新购买的产品默认可见选择具体产品后，'
+                  )}
                   {t('subaccount_text20', '新购的产品默认不可见')}
                 </p>
               </div>
@@ -566,7 +587,9 @@ export function AddChildAccountPage() {
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder={t('subaccount_text21', '产品类型')} />
+                      <SelectValue
+                        placeholder={t('subaccount_text21', '产品类型')}
+                      />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value='module'>
@@ -592,7 +615,9 @@ export function AddChildAccountPage() {
                         onChange={(values) => setField('module', values)}
                       />
                       {errors.module && (
-                        <p className='text-xs text-destructive'>{errors.module}</p>
+                        <p className='text-xs text-destructive'>
+                          {errors.module}
+                        </p>
                       )}
                     </>
                   ) : (
@@ -610,7 +635,9 @@ export function AddChildAccountPage() {
                         }
                       />
                       {errors.host_id && (
-                        <p className='text-xs text-destructive'>{errors.host_id}</p>
+                        <p className='text-xs text-destructive'>
+                          {errors.host_id}
+                        </p>
                       )}
                     </>
                   )}
@@ -621,7 +648,7 @@ export function AddChildAccountPage() {
 
           {/* ===== 权限配置 ===== */}
           <Separator className='my-5' />
-          <div className='border-l-[3px] border-primary pl-2.5 text-sm font-medium leading-none'>
+          <div className='border-l-[3px] border-primary pl-2.5 text-sm leading-none font-medium'>
             {t('subaccount_text23', '权限配置')}
           </div>
 
@@ -629,7 +656,10 @@ export function AddChildAccountPage() {
             <Label>{t('subaccount_text24', '通知')}</Label>
             <div className='flex flex-wrap items-center gap-x-5 gap-y-2'>
               {NOTICE_TYPES.map((type) => (
-                <label key={type} className='flex cursor-pointer items-center gap-1.5 text-sm'>
+                <label
+                  key={type}
+                  className='flex cursor-pointer items-center gap-1.5 text-sm'
+                >
                   <Checkbox
                     checked={form.notice.includes(type)}
                     disabled={isView}
@@ -683,7 +713,7 @@ export function AddChildAccountPage() {
                 {t('subaccount_text32', '取消')}
               </Button>
               <Button onClick={handleSave} disabled={submitting}>
-                {submitting && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
+                {submitting && <Loader2 className='h-4 w-4 animate-spin' />}
                 {t('subaccount_text31', '保存')}
               </Button>
             </div>

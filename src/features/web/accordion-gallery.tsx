@@ -174,11 +174,7 @@ const AccordionGallery = ({
               0
             )
           } else {
-            tl.to(
-              caption,
-              { opacity: 0, x: -14, duration: dur * 0.6, ease },
-              0
-            )
+            tl.to(caption, { opacity: 0, x: -14, duration: dur * 0.6, ease }, 0)
           }
         }
       })

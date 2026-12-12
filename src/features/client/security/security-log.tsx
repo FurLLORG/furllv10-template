@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { fetchApiLogList } from '@/api'
 import { Search as SearchIcon } from 'lucide-react'
-import { fetchApiLogList, fetchCommon } from '@/api'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { PaginationBar } from '@/features/client/finance/pagination-bar'
-import { formatTimeFull } from '@/features/client/finance/shared'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -16,22 +14,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { SecurityTabs } from './security-tabs'
+import { PaginationBar } from '@/features/client/finance/pagination-bar'
+import { formatTimeFull } from '@/features/client/finance/shared'
 
 export function SecurityLogPage() {
   const { t } = useClientLang()
-
-  const commonQuery = useQuery({
-    queryKey: ['client-common'],
-    queryFn: fetchCommon,
-    retry: false,
-  })
-  const commonData = commonQuery.data?.data as Record<string, unknown> | undefined
-
-  useEffect(() => {
-    const base = (commonData?.website_name as string) || 'FurLL'
-    document.title = `${base} - ${t('security_tab2', 'API日志')}`
-  }, [commonData, t])
 
   // 回车/清空后才应用搜索词（官方 @keypress.enter.native）
   const [keyword, setKeyword] = useState('')
@@ -62,23 +49,12 @@ export function SecurityLogPage() {
   }
 
   return (
-    <div className='space-y-4'>
-      <div className='mb-2'>
-        <h1 className='text-2xl font-bold tracking-tight'>
-          {t('security_title', '安全')}
-        </h1>
-        <div className='text-sm text-muted-foreground'>
-          {t('security_tab2', 'API日志')}
-        </div>
-      </div>
-
-      <SecurityTabs active='3' />
-
+    <>
       <Card className='p-5 sm:p-6'>
         {/* 搜索 */}
         <div className='flex justify-end'>
           <div className='relative w-full max-w-xs'>
-            <SearchIcon className='absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+            <SearchIcon className='absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
             <Input
               value={keyword}
               placeholder={t('cloud_tip_2', '请输入你需要搜索的内容')}
@@ -95,7 +71,7 @@ export function SecurityLogPage() {
         </div>
 
         {/* 表格 */}
-        <div className='mt-4 overflow-hidden rounded-md border'>
+        <div className='mt-4'>
           <Table>
             <TableHeader>
               <TableRow>
@@ -160,6 +136,6 @@ export function SecurityLogPage() {
           }}
         />
       </Card>
-    </div>
+    </>
   )
 }

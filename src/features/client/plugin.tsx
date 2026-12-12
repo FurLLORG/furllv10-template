@@ -4,20 +4,20 @@ import { useAddons } from '@/hooks/use-addons'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { TicketCenterPage } from '@/features/client/ticket/ticket-center'
-import { AddTicketPage } from '@/features/client/ticket/ticket-add'
-import { ResourceCenterShell } from '@/features/client/news/resource-center-shell'
-import { NewsDetailPage } from '@/features/client/news/news-detail'
+import { CertificationCompanyPage } from '@/features/client/certification/certification-company'
+import { CertificationPersonPage } from '@/features/client/certification/certification-person'
+import { CertificationSelectPage } from '@/features/client/certification/certification-select'
+import { CertificationStatusPage } from '@/features/client/certification/certification-status'
+import { CertificationThirdPage } from '@/features/client/certification/certification-third'
 import { AnnouncementCenterPage } from '@/features/client/news/announcement-center'
 import { AnnouncementDetailPage } from '@/features/client/news/announcement-detail'
 import { HelpTotalPage } from '@/features/client/news/help-total'
-import { ChildAccountPage } from '@/features/client/sub-account/child-account'
+import { NewsDetailPage } from '@/features/client/news/news-detail'
+import { ResourceCenterShell } from '@/features/client/news/resource-center-shell'
 import { AddChildAccountPage } from '@/features/client/sub-account/add-child-account'
-import { CertificationSelectPage } from '@/features/client/certification/certification-select'
-import { CertificationPersonPage } from '@/features/client/certification/certification-person'
-import { CertificationCompanyPage } from '@/features/client/certification/certification-company'
-import { CertificationThirdPage } from '@/features/client/certification/certification-third'
-import { CertificationStatusPage } from '@/features/client/certification/certification-status'
+import { ChildAccountPage } from '@/features/client/sub-account/child-account'
+import { AddTicketPage } from '@/features/client/ticket/ticket-add'
+import { TicketCenterPage } from '@/features/client/ticket/ticket-center'
 
 /** 已适配插件标识（DB name 大小写不敏感匹配） */
 const TICKET_PLUGIN_NAME = 'idcsmartticket'
@@ -157,7 +157,7 @@ export function PluginPage() {
           {ticketPlugin && (
             <Button variant='outline' size='sm' asChild>
               <Link to='/ticket.htm'>
-                <TicketIcon className='mr-1 h-4 w-4' />
+                <TicketIcon />
                 前往工单中心
               </Link>
             </Button>
@@ -165,7 +165,7 @@ export function PluginPage() {
           {newsPlugin && (
             <Button variant='outline' size='sm' asChild>
               <Link to={`/plugin/${newsPlugin.id}/source.htm`}>
-                <Newspaper className='mr-1 h-4 w-4' />
+                <Newspaper />
                 前往资源中心
               </Link>
             </Button>

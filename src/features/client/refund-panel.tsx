@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import {
   cancelHostRefund,
   fetchHostRefundInfo,
@@ -9,8 +8,11 @@ import {
   type HostDetail,
   type RefundInfo,
 } from '@/api'
+import { Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
 import { useClientLang } from '@/hooks/use-client-lang'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -18,8 +20,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -27,8 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Label } from '@/components/ui/label'
-import { Loader2 } from 'lucide-react'
 
 /** 官方 refundStatus 文案映射（unsubscribe 组件） */
 const REFUND_STATUS = [
@@ -80,7 +80,8 @@ export function RefundPanel({
     queryFn: () => fetchHostRefundInfo(hostId),
     retry: false,
   })
-  const refundData: RefundInfo | null | undefined = refundQuery.data?.data?.refund
+  const refundData: RefundInfo | null | undefined =
+    refundQuery.data?.data?.refund
 
   // 停用状态文案（官方 refundStatus）
   const statusText = (status?: string): string => {
@@ -118,9 +119,7 @@ export function RefundPanel({
       const res = await fetchRefundPage(hostId)
       if (res.status === 200) {
         setPageData(res.data ?? { host: {} })
-        setSuspendReason(
-          res.data?.reason_custom === 0 ? [] : ''
-        )
+        setSuspendReason(res.data?.reason_custom === 0 ? [] : '')
         setRefundMethod(res.data?.refund_method_default || 'credit')
         setDialogOpen(true)
       } else {
@@ -141,7 +140,9 @@ export function RefundPanel({
   async function submitRefund() {
     if (
       !suspendReason ||
-      (pageData.reason_custom === 0 && Array.isArray(suspendReason) && suspendReason.length === 0)
+      (pageData.reason_custom === 0 &&
+        Array.isArray(suspendReason) &&
+        suspendReason.length === 0)
     ) {
       toast.error(t('common_unsubscribe_msg_select_reason'))
       return
@@ -196,7 +197,9 @@ export function RefundPanel({
   const refundStatus = refundData?.status
   // 申请按钮显示条件（官方 showApplyBtn）
   const showApplyBtn = useMemo(() => {
-    const { change_billing_cycle_id } = host as { change_billing_cycle_id?: unknown }
+    const { change_billing_cycle_id } = host as {
+      change_billing_cycle_id?: unknown
+    }
     return (
       (!change_billing_cycle_id && !refundData) ||
       refundStatus === 'Reject' ||
@@ -252,7 +255,7 @@ export function RefundPanel({
 
       {/* 状态 + 按钮（官方 unsubscribe-btn） */}
       {showStatus && (
-        <span className='text-xs font-medium text-amber-600'>
+        <span className='text-xs font-medium text-amber-700 dark:text-amber-400'>
           {statusText(refundStatus)}
         </span>
       )}
@@ -328,7 +331,9 @@ export function RefundPanel({
                   onValueChange={(v) => setSuspendReason([Number(v)])}
                 >
                   <SelectTrigger className='mt-2 w-full'>
-                    <SelectValue placeholder={t('common_unsubscribe_label_reason')} />
+                    <SelectValue
+                      placeholder={t('common_unsubscribe_label_reason')}
+                    />
                   </SelectTrigger>
                   <SelectContent>
                     {(pageData.reasons ?? []).map((item) => (
@@ -360,7 +365,10 @@ export function RefundPanel({
                 {showRefundMethod && (
                   <div>
                     <Label>{t('common_unsubscribe_label_refund_method')}</Label>
-                    <Select value={refundMethod} onValueChange={setRefundMethod}>
+                    <Select
+                      value={refundMethod}
+                      onValueChange={setRefundMethod}
+                    >
                       <SelectTrigger className='mt-2 w-full'>
                         <SelectValue />
                       </SelectTrigger>
@@ -426,10 +434,7 @@ export function RefundPanel({
             )}
           </div>
           <DialogFooter>
-            <Button
-              onClick={submitRefund}
-              disabled={submitting}
-            >
+            <Button onClick={submitRefund} disabled={submitting}>
               {submitting && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
               {allowRefund
                 ? t('common_unsubscribe_btn_confirm_refund')

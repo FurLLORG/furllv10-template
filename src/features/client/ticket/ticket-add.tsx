@@ -9,17 +9,22 @@ import {
   uploadTicketFile,
   type HostListItem,
 } from '@/api'
-import { useTicketLang } from '@/hooks/use-ticket-lang'
+import {
+  ArrowLeft,
+  Check,
+  ChevronsUpDown,
+  FileText,
+  Loader2,
+  Paperclip,
+  X,
+} from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { toast } from 'sonner'
-import { ArrowLeft, Check, ChevronsUpDown, FileText, Loader2, Paperclip, X } from 'lucide-react'
+import { useTicketLang } from '@/hooks/use-ticket-lang'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-} from '@/components/ui/dialog'
+import { Card } from '@/components/ui/card'
 import {
   Command,
   CommandEmpty,
@@ -28,6 +33,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -123,10 +129,16 @@ export function AddTicketPage() {
   async function uploadFiles(files: FileList | File[]) {
     for (const file of Array.from(files)) {
       const key = `${file.name}-${file.size}-${Date.now()}`
-      setUploading((prev) => ({ ...prev, [key]: { name: file.name, percent: 0 } }))
+      setUploading((prev) => ({
+        ...prev,
+        [key]: { name: file.name, percent: 0 },
+      }))
       try {
         const res = await uploadTicketFile(file, (percent) =>
-          setUploading((prev) => ({ ...prev, [key]: { name: file.name, percent } }))
+          setUploading((prev) => ({
+            ...prev,
+            [key]: { name: file.name, percent },
+          }))
         )
         if (res.status === 200 && res.data.save_name) {
           setPendingFiles((prev) => [
@@ -160,7 +172,10 @@ export function AddTicketPage() {
       const item = items[i]
       if (item.kind !== 'file') continue
       const file = item.getAsFile()
-      if (file && (item.type.startsWith('image/') || file.type.startsWith('image/'))) {
+      if (
+        file &&
+        (item.type.startsWith('image/') || file.type.startsWith('image/'))
+      ) {
         images.push(file)
       }
     }
@@ -169,7 +184,8 @@ export function AddTicketPage() {
     uploadFiles(images)
   }
 
-  async function handleSubmit() {    if (submitting) return
+  async function handleSubmit() {
+    if (submitting) return
     if (!title.trim()) {
       toast.warning(t('ticket_tips9', '请输入工单标题'))
       return
@@ -206,22 +222,27 @@ export function AddTicketPage() {
   return (
     <div className='mx-auto max-w-3xl space-y-4'>
       {/* 页面标题区 */}
-      <div className='flex items-center gap-2'>
+      <div className='flex items-center gap-3'>
         <Button
           variant='ghost'
-          size='sm'
-          className='text-muted-foreground hover:text-foreground'
+          size='icon'
+          className='size-8 shrink-0'
           onClick={() => navigate({ to: '/ticket.htm' })}
+          aria-label='返回工单'
         >
           <ArrowLeft className='h-4 w-4' />
-          返回工单
         </Button>
-        <h1 className='text-2xl font-bold tracking-tight'>
-          {t('ticket_title2', '新建工单')}
-        </h1>
+        <div>
+          <h1 className='text-2xl font-bold tracking-tight'>
+            {t('ticket_title2', '新建工单')}
+          </h1>
+          <p className='mt-1 text-sm text-muted-foreground'>
+            {t('ticket_tips0', '描述遇到的问题，客服会尽快跟进')}
+          </p>
+        </div>
       </div>
 
-      <div className='space-y-5 rounded-lg border bg-background p-5 sm:p-6'>
+      <Card className='gap-5 px-5 pt-5 pb-5 sm:px-6 sm:pt-6 sm:pb-6'>
         {/* 工单类型 */}
         <div className='grid gap-2'>
           <Label>
@@ -313,10 +334,13 @@ export function AddTicketPage() {
                 <ChevronsUpDown className='h-4 w-4 shrink-0 opacity-50' />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className='w-[--radix-popover-trigger-width] p-0' align='start'>
+            <PopoverContent
+              className='w-[--radix-popover-trigger-width] p-0'
+              align='start'
+            >
               <Command shouldFilter={false}>
                 <CommandInput
-                  placeholder='搜索产品名称 / 标识'
+                  placeholder='搜索产品名称或标识'
                   value={hostKeyword}
                   onValueChange={setHostKeyword}
                 />
@@ -329,7 +353,8 @@ export function AddTicketPage() {
                         .filter((host) => {
                           const kw = hostKeyword.trim().toLowerCase()
                           if (!kw) return true
-                          const text = `${host.product_name ?? ''} ${host.name ?? ''}`.toLowerCase()
+                          const text =
+                            `${host.product_name ?? ''} ${host.name ?? ''}`.toLowerCase()
                           return text.includes(kw)
                         })
                         .map((host) => {
@@ -351,10 +376,14 @@ export function AddTicketPage() {
                                 <Check className='h-4 w-4 text-background' />
                               </div>
                               <span className='min-w-0 flex-1 truncate'>
-                                {host.product_name || '产品'} ({host.name || '--'})
+                                {host.product_name || '产品'} (
+                                {host.name || '--'})
                               </span>
                               {host.isDue && (
-                                <Badge variant='outline' className='shrink-0 border-destructive/40 text-destructive'>
+                                <Badge
+                                  variant='outline'
+                                  className='shrink-0 border-destructive/40 text-destructive'
+                                >
                                   {t('ticket_label21', '已到期')}
                                 </Badge>
                               )}
@@ -419,7 +448,9 @@ export function AddTicketPage() {
               >
                 <FileText className='h-3.5 w-3.5 shrink-0' />
                 <span className='truncate'>{item.name}</span>
-                <span className='tabular-nums text-muted-foreground'>{item.percent}%</span>
+                <span className='text-muted-foreground tabular-nums'>
+                  {item.percent}%
+                </span>
               </span>
             ))}
             {pendingFiles.map((file) =>
@@ -480,17 +511,23 @@ export function AddTicketPage() {
 
         {/* 提交 */}
         <div className='flex justify-end gap-2 border-t pt-4'>
-          <Button variant='outline' onClick={() => navigate({ to: '/ticket.htm' })}>
+          <Button
+            variant='outline'
+            onClick={() => navigate({ to: '/ticket.htm' })}
+          >
             {t('ticket_btn9', '取消')}
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
+            {submitting && <Loader2 className='h-4 w-4 animate-spin' />}
             {t('ticket_btn6', '确认')}
           </Button>
         </div>
-      </div>
-      <Dialog open={!!previewUrl} onOpenChange={(open) => !open && setPreviewUrl('')}>
-        <DialogContent className='w-fit! max-w-[90vw]! border-0 bg-transparent p-0 shadow-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-100 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-100'>
+      </Card>
+      <Dialog
+        open={!!previewUrl}
+        onOpenChange={(open) => !open && setPreviewUrl('')}
+      >
+        <DialogContent className='w-fit! max-w-[90vw]! border-0 bg-transparent p-0 shadow-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-100 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-100'>
           {previewUrl && (
             <img
               src={previewUrl}

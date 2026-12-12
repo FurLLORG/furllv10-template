@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Search as SearchIcon, X } from 'lucide-react'
 import { fetchCommon } from '@/api'
+import { Search as SearchIcon, X } from 'lucide-react'
 import { fetchTransactions } from '@/api/finance'
 import { useClientLang } from '@/hooks/use-client-lang'
 import { Button } from '@/components/ui/button'
@@ -44,7 +44,9 @@ export function TransactionTab() {
     queryFn: fetchCommon,
     retry: false,
   })
-  const commonData = commonQuery.data?.data as Record<string, unknown> | undefined
+  const commonData = commonQuery.data?.data as
+    | Record<string, unknown>
+    | undefined
   const currencyPrefix = (commonData?.currency_prefix as string) || ''
 
   const listQuery = useQuery({
@@ -78,7 +80,7 @@ export function TransactionTab() {
       {/* 搜索栏 */}
       <div className='flex justify-end'>
         <div className='relative w-full max-w-xs'>
-          <SearchIcon className='pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+          <SearchIcon className='pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
             value={keyword}
             placeholder={t('cloud_tip_2', '请输入你需要搜索的内容')}
@@ -121,106 +123,118 @@ export function TransactionTab() {
       </div>
 
       {/* 表格 */}
-      <div className='mt-4 overflow-hidden rounded-md border'>
-        <div className='overflow-x-auto'>
-          <Table>
-            <TableHeader>
+      <div className='mt-4'>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className='w-24'>ID</TableHead>
+              <TableHead className='w-36'>
+                {t('finance_label7', '订单ID')}
+              </TableHead>
+              <TableHead className='w-36'>
+                {t('finance_label22', '订单类型')}
+              </TableHead>
+              <TableHead className='w-36'>
+                {t('finance_label8', '金额')}
+              </TableHead>
+              <TableHead className='w-48'>
+                {t('finance_label3', '时间')}
+              </TableHead>
+              <TableHead>{t('finance_label5', '支付方式')}</TableHead>
+              <TableHead>{t('finance_label9', '交易流水号')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell>
+                    <Skeleton className='h-4 w-10' />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className='h-4 w-14' />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className='h-4 w-16' />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className='h-4 w-16' />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className='h-4 w-28' />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className='h-4 w-20' />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className='h-4 w-32' />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : listQuery.error ? (
               <TableRow>
-                <TableHead className='w-24'>ID</TableHead>
-                <TableHead className='w-36'>{t('finance_label7', '订单ID')}</TableHead>
-                <TableHead className='w-36'>{t('finance_label22', '订单类型')}</TableHead>
-                <TableHead className='w-36'>{t('finance_label8', '金额')}</TableHead>
-                <TableHead className='w-48'>{t('finance_label3', '时间')}</TableHead>
-                <TableHead>{t('finance_label5', '支付方式')}</TableHead>
-                <TableHead>{t('finance_label9', '交易流水号')}</TableHead>
+                <TableCell
+                  colSpan={7}
+                  className='h-40 text-center text-sm text-muted-foreground'
+                >
+                  加载失败
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell>
-                      <Skeleton className='h-4 w-10' />
+            ) : list.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className='h-40 text-center text-sm text-muted-foreground'
+                >
+                  {t('subaccount_text55', '暂无信息')}
+                </TableCell>
+              </TableRow>
+            ) : (
+              list.map((item) => {
+                const orderId = item.order_id
+                const orderIdText =
+                  orderId == null || orderId === '' || Number(orderId) === 0
+                    ? '--'
+                    : String(orderId)
+                const typeKey = ORDER_TYPES[item.type]
+                return (
+                  <TableRow key={item.id}>
+                    <TableCell className='text-sm'>{item.id}</TableCell>
+                    <TableCell className='text-sm'>
+                      {orderIdText === '--' ? (
+                        '--'
+                      ) : (
+                        <button
+                          type='button'
+                          className='cursor-pointer text-primary hover:underline'
+                          onClick={() => goOrderDetail(orderId)}
+                        >
+                          {orderIdText}
+                        </button>
+                      )}
                     </TableCell>
-                    <TableCell>
-                      <Skeleton className='h-4 w-14' />
+                    <TableCell className='text-sm'>
+                      {typeKey ? t(typeKey, item.type) : '--'}
                     </TableCell>
-                    <TableCell>
-                      <Skeleton className='h-4 w-16' />
+                    <TableCell className='text-sm'>
+                      {currencyPrefix}
+                      {formatMoney(item.amount)}
                     </TableCell>
-                    <TableCell>
-                      <Skeleton className='h-4 w-16' />
+                    <TableCell className='text-sm text-muted-foreground'>
+                      {formatTime(item.create_time)}
                     </TableCell>
-                    <TableCell>
-                      <Skeleton className='h-4 w-28' />
+                    <TableCell className='text-sm text-muted-foreground'>
+                      {item.gateway || '--'}
                     </TableCell>
-                    <TableCell>
-                      <Skeleton className='h-4 w-20' />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className='h-4 w-32' />
+                    <TableCell className='text-sm text-muted-foreground'>
+                      {item.transaction_number || '--'}
                     </TableCell>
                   </TableRow>
-                ))
-              ) : listQuery.error ? (
-                <TableRow>
-                  <TableCell colSpan={7} className='h-40 text-center text-sm text-muted-foreground'>
-                    加载失败
-                  </TableCell>
-                </TableRow>
-              ) : list.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className='h-40 text-center text-sm text-muted-foreground'>
-                    {t('subaccount_text55', '暂无信息')}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                list.map((item) => {
-                  const orderId = item.order_id
-                  const orderIdText =
-                    orderId == null || orderId === '' || Number(orderId) === 0
-                      ? '--'
-                      : String(orderId)
-                  const typeKey = ORDER_TYPES[item.type]
-                  return (
-                    <TableRow key={item.id}>
-                      <TableCell className='text-sm'>{item.id}</TableCell>
-                      <TableCell className='text-sm'>
-                        {orderIdText === '--' ? (
-                          '--'
-                        ) : (
-                          <button
-                            type='button'
-                            className='cursor-pointer text-primary hover:underline'
-                            onClick={() => goOrderDetail(orderId)}
-                          >
-                            {orderIdText}
-                          </button>
-                        )}
-                      </TableCell>
-                      <TableCell className='text-sm'>
-                        {typeKey ? t(typeKey, item.type) : '--'}
-                      </TableCell>
-                      <TableCell className='text-sm'>
-                        {currencyPrefix}
-                        {formatMoney(item.amount)}
-                      </TableCell>
-                      <TableCell className='text-sm text-muted-foreground'>
-                        {formatTime(item.create_time)}
-                      </TableCell>
-                      <TableCell className='text-sm text-muted-foreground'>
-                        {item.gateway || '--'}
-                      </TableCell>
-                      <TableCell className='text-sm text-muted-foreground'>
-                        {item.transaction_number || '--'}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                )
+              })
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       {/* 分页 */}

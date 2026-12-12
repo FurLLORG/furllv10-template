@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
-  BadgeCheck,
-  Check,
-  ChevronRight,
-  ChevronsUpDown,
-  Loader2,
-  Pencil,
-} from 'lucide-react'
-import { toast } from 'sonner'
-import {
   cancelOauth,
   changeWxPushStatus,
   fetchCertificationInfo,
@@ -23,10 +14,19 @@ import {
   type CountryItem,
   type WxConectInfo,
 } from '@/api'
-import { useAddons } from '@/hooks/use-addons'
-import { useClientLang } from '@/hooks/use-client-lang'
+import {
+  BadgeCheck,
+  Check,
+  ChevronRight,
+  ChevronsUpDown,
+  Loader2,
+  Pencil,
+} from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { useAddons } from '@/hooks/use-addons'
+import { useClientLang } from '@/hooks/use-client-lang'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,6 +64,9 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import enterpriseImg from './assets/enterprise_certification.png'
+import personalImg from './assets/personal_certification.png'
+import unauthorizedImg from './assets/unauthorized.png'
 import {
   ChangePasswordDialog,
   CodeResetPasswordDialog,
@@ -80,9 +83,6 @@ import {
   type PhoneEditState,
   type SubmitWithSecurity,
 } from './types'
-import unauthorizedImg from './assets/unauthorized.png'
-import enterpriseImg from './assets/enterprise_certification.png'
-import personalImg from './assets/personal_certification.png'
 
 interface ProfileTabProps {
   account?: AccountInfo
@@ -103,7 +103,7 @@ interface AttestationInfo {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div className='border-l-[3px] border-primary pl-2.5 text-sm font-medium leading-none'>
+    <div className='border-l-[3px] border-primary pl-2.5 text-sm leading-none font-medium'>
       {children}
     </div>
   )
@@ -141,7 +141,7 @@ function ReadonlyRow({
         )}
         onClick={() => canEdit && onEdit?.()}
       >
-        <span className='select-none text-sm text-foreground'>
+        <span className='text-sm text-foreground select-none'>
           {isPassword ? '********' : value || '--'}
         </span>
         {canEdit && onEdit ? (
@@ -178,11 +178,16 @@ function CountryCombobox({
           aria-expanded={open}
           className='w-full justify-between font-normal'
         >
-          <span className='truncate'>{selected?.name_zh ?? placeholder ?? '请选择'}</span>
+          <span className='truncate'>
+            {selected?.name_zh ?? placeholder ?? '请选择'}
+          </span>
           <ChevronsUpDown className='h-4 w-4 shrink-0 opacity-50' />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className='w-[--radix-popover-trigger-width] p-0' align='start'>
+      <PopoverContent
+        className='w-[--radix-popover-trigger-width] p-0'
+        align='start'
+      >
         <Command shouldFilter={false}>
           <CommandInput
             placeholder='搜索国家'
@@ -218,7 +223,9 @@ function CountryCombobox({
                           String(c.id) === value ? 'opacity-100' : 'opacity-0'
                         )}
                       />
-                      <span className='min-w-0 flex-1 truncate'>{c.name_zh}</span>
+                      <span className='min-w-0 flex-1 truncate'>
+                        {c.name_zh}
+                      </span>
                     </CommandItem>
                   ))}
               </CommandGroup>
@@ -275,7 +282,9 @@ function CustomFieldInput({
             disabled={disabled}
             onCheckedChange={(c) => onChange(c ? '1' : '0')}
           />
-          <span className='text-sm text-muted-foreground'>{item.description}</span>
+          <span className='text-sm text-muted-foreground'>
+            {item.description}
+          </span>
         </div>
       )
     case 'textarea':
@@ -290,13 +299,22 @@ function CustomFieldInput({
     case 'link':
       return input
     case 'password':
-      return <Input type='password' placeholder={item.description} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} />
+      return (
+        <Input
+          type='password'
+          placeholder={item.description}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )
     default:
       return input
   }
 }
 
-const URL_RE = /^(((ht|f)tps?):\/\/)?([^!@#$%^&*?.s-]([^!@#$%^&*?.s]{0,63}[^!@#$%^&*?.s])?.)+[a-z]{2,6}\/?$/
+const URL_RE =
+  /^(?:(?:https?|ftps?):\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\/?$/i
 
 export function ProfileTab({
   account,
@@ -324,14 +342,22 @@ export function ProfileTab({
   const [saving, setSaving] = useState(false)
 
   // 自定义字段
-  const [customFieldList, setCustomFieldList] = useState<ClientCustomFieldItem[]>([])
-  const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
-  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({})
+  const [customFieldList, setCustomFieldList] = useState<
+    ClientCustomFieldItem[]
+  >([])
+  const [customFieldValues, setCustomFieldValues] = useState<
+    Record<string, string>
+  >({})
+  const [customFieldErrors, setCustomFieldErrors] = useState<
+    Record<string, string>
+  >({})
 
   // 三方登录 / 微信
   const [oauthList, setOauthList] = useState<AccountOauthItem[]>([])
   const [wxInfo, setWxInfo] = useState<WxConectInfo>({})
-  const [unbindTarget, setUnbindTarget] = useState<AccountOauthItem | null>(null)
+  const [unbindTarget, setUnbindTarget] = useState<AccountOauthItem | null>(
+    null
+  )
 
   // 认证状态
   const [attestation, setAttestation] = useState<AttestationInfo | null>(null)
@@ -342,8 +368,12 @@ export function ProfileTab({
   const [showChangePassword, setShowChangePassword] = useState(false)
   const [showCodeReset, setShowCodeReset] = useState(false)
   const [showOperatePassword, setShowOperatePassword] = useState(false)
-  const [phoneEdit, setPhoneEdit] = useState<PhoneEditState>(initialPhoneEditState)
-  const [emailEdit, setEmailEdit] = useState<EmailEditState>(initialEmailEditState)
+  const [phoneEdit, setPhoneEdit] = useState<PhoneEditState>(
+    initialPhoneEditState
+  )
+  const [emailEdit, setEmailEdit] = useState<EmailEditState>(
+    initialEmailEditState
+  )
 
   const prohibitChanges = useMemo(() => {
     const list = commonData?.prohibit_user_information_changes
@@ -368,7 +398,8 @@ export function ProfileTab({
 
   const certificationPluginId = useMemo(
     () =>
-      addons.find((a) => a.name.toLowerCase() === 'idcsmartcertification')?.id ?? null,
+      addons.find((a) => a.name.toLowerCase() === 'idcsmartcertification')
+        ?.id ?? null,
     [addons]
   )
 
@@ -507,7 +538,12 @@ export function ProfileTab({
         errors[String(item.id)] = t('custom_goods_text2', '格式错误')
         continue
       }
-      if (item.type !== 'dropdown' && item.type !== 'tickbox' && item.regexpr && value !== '') {
+      if (
+        item.type !== 'dropdown' &&
+        item.type !== 'tickbox' &&
+        item.regexpr &&
+        value !== ''
+      ) {
         const src = item.regexpr.replace(/^\/|\/$/g, '')
         try {
           if (!new RegExp(src).test(value)) {
@@ -527,12 +563,15 @@ export function ProfileTab({
     if (!validateCustomFields()) return
     setSaving(true)
     try {
-      const addonClientCustomField: Record<string, string> = { ...customFieldValues }
+      const addonClientCustomField: Record<string, string> = {
+        ...customFieldValues,
+      }
       for (const item of customFieldList) {
         if (item.type === 'dropdown_text') {
-          addonClientCustomField[String(item.id)] = `${item.select_select ?? ''}|${
-            customFieldValues[String(item.id)] ?? ''
-          }`
+          addonClientCustomField[String(item.id)] =
+            `${item.select_select ?? ''}|${
+              customFieldValues[String(item.id)] ?? ''
+            }`
         }
       }
       const params = {
@@ -577,7 +616,11 @@ export function ProfileTab({
         toast.error(res.msg)
         return
       }
-      const openWindow = window.open(res.data.url, 'oauth', 'width=800,height=800')
+      const openWindow = window.open(
+        res.data.url,
+        'oauth',
+        'width=800,height=800'
+      )
       if (!openWindow) {
         toast.error(t('jump_tip2', '请允许浏览器弹窗后重试'))
         return
@@ -645,15 +688,21 @@ export function ProfileTab({
   }
 
   const canEditPhone =
-    !prohibitChanges.includes('phone') || account?.phone == null || account.phone === ''
+    !prohibitChanges.includes('phone') ||
+    account?.phone == null ||
+    account.phone === ''
   const canEditEmail =
-    !prohibitChanges.includes('email') || account?.email == null || account.email === ''
+    !prohibitChanges.includes('email') ||
+    account?.email == null ||
+    account.email === ''
   const canEditPassword = !prohibitChanges.includes('password')
   const canEditOperatePassword = !prohibitChanges.includes('operate_password')
 
   const oauthShowList = oauthList.map((item) => ({
     ...item,
-    showStatus: item.link ? t('oauth_text6', '已关联') : t('oauth_text7', '未关联'),
+    showStatus: item.link
+      ? t('oauth_text6', '已关联')
+      : t('oauth_text7', '未关联'),
   }))
 
   return (
@@ -682,9 +731,13 @@ export function ProfileTab({
             className='inline-flex cursor-pointer items-center gap-2 text-sm text-foreground'
           >
             <img src={attestation.iconUrl} alt='' className='h-6 w-6' />
-            {[0, 10, 15, 20, 25, 26, 30, 40, 45].includes(attestation.status) ? (
+            {[0, 10, 15, 20, 25, 26, 30, 40, 45].includes(
+              attestation.status
+            ) ? (
               <span>
-                {attestation.status === 0 || attestation.status === 15 || attestation.status === 45
+                {attestation.status === 0 ||
+                attestation.status === 15 ||
+                attestation.status === 45
                   ? t('account_tips20', '未认证，前往')
                   : attestation.status === 10 || attestation.status === 26
                     ? t('account_tips22', '个人认证已完成，前往')
@@ -695,7 +748,9 @@ export function ProfileTab({
               <span className='inline-flex items-center text-primary'>
                 {attestation.status === 20 || attestation.status === 40
                   ? t('account_tips23', '企业认证')
-                  : attestation.status === 0 || attestation.status === 15 || attestation.status === 45
+                  : attestation.status === 0 ||
+                      attestation.status === 15 ||
+                      attestation.status === 45
                     ? t('account_tips21', '实名认证')
                     : t('account_tips23', '企业认证')}
                 <ChevronRight className='ml-0.5 h-3.5 w-3.5' />
@@ -715,7 +770,10 @@ export function ProfileTab({
         <div className='mt-6 grid gap-5 sm:grid-cols-3'>
           <div>
             <FieldLabel>{t('account_label1', '姓名')}</FieldLabel>
-            <Input value={username} onChange={(e) => setUsername(e.target.value)} />
+            <Input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
           </div>
           <div>
             <FieldLabel>{t('account_label2', '语言')}</FieldLabel>
@@ -728,14 +786,16 @@ export function ProfileTab({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {langList.map((item: Record<string, unknown>, index: number) => (
-                  <SelectItem
-                    key={`${item.display_flag}-${index}`}
-                    value={String(item.display_lang ?? '')}
-                  >
-                    {String(item.display_name ?? item.display_lang)}
-                  </SelectItem>
-                ))}
+                {langList.map(
+                  (item: Record<string, unknown>, index: number) => (
+                    <SelectItem
+                      key={`${item.display_flag}-${index}`}
+                      value={String(item.display_lang ?? '')}
+                    >
+                      {String(item.display_name ?? item.display_lang)}
+                    </SelectItem>
+                  )
+                )}
               </SelectContent>
             </Select>
           </div>
@@ -761,9 +821,15 @@ export function ProfileTab({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>{t('account_tips_text12', '全部')}</SelectItem>
-                <SelectItem value='email'>{t('account_tips_text11', '邮件')}</SelectItem>
-                <SelectItem value='sms'>{t('account_tips_text10', '短信')}</SelectItem>
+                <SelectItem value='all'>
+                  {t('account_tips_text12', '全部')}
+                </SelectItem>
+                <SelectItem value='email'>
+                  {t('account_tips_text11', '邮件')}
+                </SelectItem>
+                <SelectItem value='sms'>
+                  {t('account_tips_text10', '短信')}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -771,7 +837,10 @@ export function ProfileTab({
         <div className='mt-5 grid gap-5 sm:grid-cols-3'>
           <div>
             <FieldLabel>{t('account_label3', '公司')}</FieldLabel>
-            <Input value={company} onChange={(e) => setCompany(e.target.value)} />
+            <Input
+              value={company}
+              onChange={(e) => setCompany(e.target.value)}
+            />
           </div>
           <div>
             <FieldLabel>{t('account_label4', '国家')}</FieldLabel>
@@ -784,7 +853,10 @@ export function ProfileTab({
           </div>
           <div>
             <FieldLabel>{t('account_label5', '地址')}</FieldLabel>
-            <Input value={address} onChange={(e) => setAddress(e.target.value)} />
+            <Input
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
           </div>
         </div>
       </div>
@@ -795,13 +867,27 @@ export function ProfileTab({
         <div className='mt-6 grid gap-5 sm:grid-cols-3'>
           <ReadonlyRow
             label={t('account_label6', '手机')}
-            value={account?.phone ? `+${account.phone_code ?? ''} ${account.phone}` : ''}
+            value={
+              account?.phone
+                ? `+${account.phone_code ?? ''} ${account.phone}`
+                : ''
+            }
             canEdit={canEditPhone}
             onEdit={() => {
               if (account?.phone) {
-                setPhoneEdit((s) => ({ ...s, code: '', errorText: '', verifyOpen: true }))
+                setPhoneEdit((s) => ({
+                  ...s,
+                  code: '',
+                  errorText: '',
+                  verifyOpen: true,
+                }))
               } else {
-                setPhoneEdit((s) => ({ ...s, code: '', errorText: '', changeOpen: true }))
+                setPhoneEdit((s) => ({
+                  ...s,
+                  code: '',
+                  errorText: '',
+                  changeOpen: true,
+                }))
               }
             }}
           />
@@ -811,9 +897,19 @@ export function ProfileTab({
             canEdit={canEditEmail}
             onEdit={() => {
               if (account?.email) {
-                setEmailEdit((s) => ({ ...s, code: '', errorText: '', verifyOpen: true }))
+                setEmailEdit((s) => ({
+                  ...s,
+                  code: '',
+                  errorText: '',
+                  verifyOpen: true,
+                }))
               } else {
-                setEmailEdit((s) => ({ ...s, code: '', errorText: '', changeOpen: true }))
+                setEmailEdit((s) => ({
+                  ...s,
+                  code: '',
+                  errorText: '',
+                  changeOpen: true,
+                }))
               }
             }}
           />
@@ -847,8 +943,10 @@ export function ProfileTab({
                 <div key={item.id}>
                   <FieldLabel>
                     {item.name}
-                    {(item.required === 1 || item.before_settle === 1) ? (
-                      <span className='ml-0.5 text-red-600'>*</span>
+                    {item.required === 1 || item.before_settle === 1 ? (
+                      <span className='ml-0.5 text-red-700 dark:text-red-400'>
+                        *
+                      </span>
                     ) : null}
                   </FieldLabel>
                   <CustomFieldInput
@@ -856,11 +954,14 @@ export function ProfileTab({
                     value={customFieldValues[String(item.id)] ?? ''}
                     disabled={disabled}
                     onChange={(v) =>
-                      setCustomFieldValues((s) => ({ ...s, [String(item.id)]: v }))
+                      setCustomFieldValues((s) => ({
+                        ...s,
+                        [String(item.id)]: v,
+                      }))
                     }
                   />
                   {customFieldErrors[String(item.id)] ? (
-                    <p className='mt-1 text-xs text-red-600'>
+                    <p className='mt-1 text-xs text-red-700 dark:text-red-400'>
                       {customFieldErrors[String(item.id)]}
                     </p>
                   ) : null}
@@ -880,7 +981,9 @@ export function ProfileTab({
               <div key={item.name ?? item.title}>
                 <FieldLabel>{item.title}</FieldLabel>
                 <div className='flex items-center justify-between border-b border-border py-2'>
-                  <span className='text-sm text-muted-foreground'>{item.showStatus}</span>
+                  <span className='text-sm text-muted-foreground'>
+                    {item.showStatus}
+                  </span>
                   {item.link ? (
                     <button
                       type='button'
@@ -957,7 +1060,12 @@ export function ProfileTab({
         setState={setPhoneEdit}
         accountData={account ?? {}}
         onVerified={() =>
-          setPhoneEdit((s) => ({ ...s, code: '', errorText: '', changeOpen: true }))
+          setPhoneEdit((s) => ({
+            ...s,
+            code: '',
+            errorText: '',
+            changeOpen: true,
+          }))
         }
       />
       <RePhoneDialog
@@ -971,17 +1079,33 @@ export function ProfileTab({
         setState={setEmailEdit}
         accountData={account ?? {}}
         onVerified={() =>
-          setEmailEdit((s) => ({ ...s, code: '', errorText: '', changeOpen: true }))
+          setEmailEdit((s) => ({
+            ...s,
+            code: '',
+            errorText: '',
+            changeOpen: true,
+          }))
         }
       />
-      <ReEmailDialog state={emailEdit} setState={setEmailEdit} onSuccess={reloadAccount} />
+      <ReEmailDialog
+        state={emailEdit}
+        setState={setEmailEdit}
+        onSuccess={reloadAccount}
+      />
 
       {/* 取消关联确认 */}
-      <AlertDialog open={unbindTarget !== null} onOpenChange={(v) => !v && setUnbindTarget(null)}>
+      <AlertDialog
+        open={unbindTarget !== null}
+        onOpenChange={(v) => !v && setUnbindTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('oauth_text10', '确定取消关联?')}</AlertDialogTitle>
-            <AlertDialogDescription>{unbindTarget?.title}</AlertDialogDescription>
+            <AlertDialogTitle>
+              {t('oauth_text10', '确定取消关联?')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {unbindTarget?.title}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('account_btn3', '取消')}</AlertDialogCancel>

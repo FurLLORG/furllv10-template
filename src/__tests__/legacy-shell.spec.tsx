@@ -108,7 +108,11 @@ describe('LegacyHost 兼容容器', () => {
       '/console/v1/furll_home/default-product-detail?id=789'
     )
     // 高度使用显式 style，避免兼容壳依赖 Tailwind 任意值的构建产物。
-    expect(iframe!.style.height).toBe('calc(100svh - 4rem)')
+    // 注意：浏览器 CSSOM 会重新序列化 calc（Chrome 输出 calc(-4rem + 100svh)），
+    // 这里用同样表达式让浏览器自己序列化一次再比对，避免锁定具体写法。
+    const probe = document.createElement('div')
+    probe.style.height = 'calc(100svh - 4rem)'
+    expect(iframe!.style.height).toBe(probe.style.height)
     expect(iframe!.className).not.toContain('fixed')
     const stored = JSON.parse(
       sessionStorage.getItem(LEGACY_SHELL_STORAGE_KEY)!

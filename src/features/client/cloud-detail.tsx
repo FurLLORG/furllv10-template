@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import {
   addCloudNatAcl,
   addCloudNatWeb,
@@ -82,20 +82,16 @@ import {
   YAxis,
 } from 'recharts'
 import { toast } from 'sonner'
-import { getErrorMessage } from '@/lib/api'
 import { installedAddons } from '@/lib/addons'
-import { cn } from '@/lib/utils'
+import { getErrorMessage } from '@/lib/api'
 import {
   detectTabsFromContent,
   type ProductDetailTab,
   type ProductModule,
 } from '@/lib/remf-module'
-import { useModuleLang, type ModuleTranslator } from '@/hooks/use-module-lang'
+import { cn } from '@/lib/utils'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { resolveDcimInfo } from '@/features/client/dcim-info'
-import { resolveCloudInfo } from '@/features/client/cloud-info'
-import { AutoDetailFields } from '@/features/client/dynamic-fields'
-import { RefundPanel } from '@/features/client/refund-panel'
+import { useModuleLang, type ModuleTranslator } from '@/hooks/use-module-lang'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -127,6 +123,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { RubberSegment } from '@/components/ui/rubber-segment'
 import {
   Select,
   SelectContent,
@@ -155,38 +152,22 @@ import {
   type ConfigFormValue,
 } from '@/features/cart/config-engine'
 import { SystemIcon } from '@/features/cart/system-selector'
+import { resolveCloudInfo } from '@/features/client/cloud-info'
+import { resolveDcimInfo } from '@/features/client/dcim-info'
+import { AutoDetailFields } from '@/features/client/dynamic-fields'
+import { hostStatusTone } from '@/features/client/host-status-tone'
+import { RefundPanel } from '@/features/client/refund-panel'
 
-/** 主机状态（官方 hostStatus 组件；文案取自官方插件 lang/index.js） */
-function hostStatusMap(
-  t: ModuleTranslator
-): Record<string, { text: string; color: string; bgColor: string }> {
+/** 主机状态文案（官方 hostStatus 组件；文案取自官方插件 lang/index.js）
+ *  配色统一取自 host-status-tone.ts，已把文字色压暗到 ≥4.5:1 */
+function hostStatusMap(t: ModuleTranslator): Record<string, { text: string }> {
   return {
-    Unpaid: { text: t('order_text4'), color: '#F64E60', bgColor: '#FFE2E5' },
-    Pending: {
-      text: t('finance_text88'),
-      color: '#3699FF',
-      bgColor: '#E1F0FF',
-    },
-    Active: {
-      text: t('finance_text142'),
-      color: '#1BC5BD',
-      bgColor: '#C9F7F5',
-    },
-    Suspended: {
-      text: t('finance_text143'),
-      color: '#F99600',
-      bgColor: '#FFE2E5',
-    },
-    Deleted: {
-      text: t('finance_text144'),
-      color: '#9696A3',
-      bgColor: '#F2F2F7',
-    },
-    Failed: {
-      text: t('common_cloud_text93'),
-      color: '#FFA800',
-      bgColor: '#FFF4DE',
-    },
+    Unpaid: { text: t('order_text4') },
+    Pending: { text: t('finance_text88') },
+    Active: { text: t('finance_text142') },
+    Suspended: { text: t('finance_text143') },
+    Deleted: { text: t('finance_text144') },
+    Failed: { text: t('common_cloud_text93') },
   }
 }
 
@@ -201,7 +182,8 @@ function powerStatusMap(
   return {
     on: {
       text: t('common_cloud_text10'),
-      className: 'bg-emerald-100 text-emerald-700',
+      className:
+        'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400',
       icon: 'on.png',
     },
     off: {
@@ -211,27 +193,31 @@ function powerStatusMap(
     },
     operating: {
       text: t('common_cloud_text12'),
-      className: 'bg-blue-100 text-blue-700',
+      className:
+        'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400',
       icon: 'operating.png',
     },
     process: {
       text: t('common_cloud_text12'),
-      className: 'bg-blue-100 text-blue-700',
+      className:
+        'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400',
       icon: 'process.png',
     },
     pending: {
       text: t('common_cloud_text12'),
-      className: 'bg-blue-100 text-blue-700',
+      className:
+        'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400',
       icon: 'operating.png',
     },
     fault: {
       text: t('common_cloud_text86'),
-      className: 'bg-red-100 text-red-700',
+      className: 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-400',
       icon: 'fault.png',
     },
     suspend: {
       text: t('common_cloud_text87'),
-      className: 'bg-amber-100 text-amber-700',
+      className:
+        'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400',
       icon: 'suspend.png',
     },
   }
@@ -353,19 +339,55 @@ interface CloudDetailPageProps {
 /** 实例详情已显式渲染或内部字段（AutoDetailFields 自动渲染器跳过这些） */
 const CLOUD_DETAIL_EXCLUDED = new Set([
   // 已显式渲染（resolveCloudInfo / resolveDcimInfo + 卡片 JSX）
-  'cpu', 'gpu', 'memory', 'ipv6_num', 'panel_pass', 'username', 'password',
-  'port', 'bw', 'flow', 'peak_defence', 'ip_num', 'ssh_key', 'image',
+  'cpu',
+  'gpu',
+  'memory',
+  'ipv6_num',
+  'panel_pass',
+  'username',
+  'password',
+  'port',
+  'bw',
+  'flow',
+  'peak_defence',
+  'ip_num',
+  'ssh_key',
+  'image',
   'security_group',
   // 结构化对象/控制字段（对象值本身会被跳过，这里显式兜底）
-  'host_data', 'config', 'custom_show', 'self_defined_field', 'config_options',
-  'data_center', 'line', 'model_config', 'recommend_config', 'system_button',
-  'cloud_os', 'cloud_os_group', 'dcimcloud', 'system_disk', 'data_disk',
+  'host_data',
+  'config',
+  'custom_show',
+  'self_defined_field',
+  'config_options',
+  'data_center',
+  'line',
+  'model_config',
+  'recommend_config',
+  'system_button',
+  'cloud_os',
+  'cloud_os_group',
+  'dcimcloud',
+  'system_disk',
+  'data_disk',
   // 内部 / 其他 tab 已展示字段
-  'type', 'order_id', 'ip', 'backup_num', 'snap_num', 'power_status',
-  'support_apply_for_suspend', 'nat_acl_limit', 'nat_web_limit',
-  'nat_acl_num', 'nat_web_num', 'duration', 'backup_cart_url', 'backup_mode',
+  'type',
+  'order_id',
+  'ip',
+  'backup_num',
+  'snap_num',
+  'power_status',
+  'support_apply_for_suspend',
+  'nat_acl_limit',
+  'nat_web_limit',
+  'nat_acl_num',
+  'nat_web_num',
+  'duration',
+  'backup_cart_url',
+  'backup_mode',
   // 布尔控制开关（官方 lang 无对应标签，纯内部开关）
-  'module_power_status', 'reinstall_format_data_disk',
+  'module_power_status',
+  'reinstall_format_data_disk',
 ])
 
 /** 默认模块：mf_finance（reserver 财务云产品，remf_finance 命名空间） */
@@ -614,7 +636,8 @@ export function CloudDetailPage({
           item.billing_cycle === host?.billing_cycle_name ||
           item.billing_cycle === host?.billing_cycle
       )
-      if (current && Number(current.price) > price) price = Number(current.price)
+      if (current && Number(current.price) > price)
+        price = Number(current.price)
     }
     return price
   }, [
@@ -685,8 +708,12 @@ export function CloudDetailPage({
 
   function refreshAll() {
     queryClient.invalidateQueries({ queryKey: ['cloud-detail-host', hostId] })
-    queryClient.invalidateQueries({ queryKey: ['cloud-detail-data', ns, hostId] })
-    queryClient.invalidateQueries({ queryKey: ['cloud-detail-remote', ns, hostId] })
+    queryClient.invalidateQueries({
+      queryKey: ['cloud-detail-data', ns, hostId],
+    })
+    queryClient.invalidateQueries({
+      queryKey: ['cloud-detail-remote', ns, hostId],
+    })
     statusQuery.refetch()
   }
 
@@ -766,7 +793,9 @@ export function CloudDetailPage({
   }
 
   // 自动续费弹窗信息（官方 autoRenewChange：打开弹窗时请求 specific_info）
-  const [autoRenewInfo, setAutoRenewInfo] = useState<HostSpecificInfo | null>(null)
+  const [autoRenewInfo, setAutoRenewInfo] = useState<HostSpecificInfo | null>(
+    null
+  )
   const [autoRenewLoading, setAutoRenewLoading] = useState(false)
   const { t: tBase } = useClientLang()
   async function openAutoRenewDialog() {
@@ -851,14 +880,15 @@ export function CloudDetailPage({
                 <span
                   className='mb-0.5 rounded-[3px] px-2 py-0.5 text-[13px] font-medium'
                   style={{
-                    color: hostStatusMap(t)[host.status].color,
-                    backgroundColor: hostStatusMap(t)[host.status].bgColor,
+                    color: hostStatusTone(host.status)?.color,
+                    backgroundColor: hostStatusTone(host.status)?.bgColor,
                   }}
                 >
                   {hostStatusMap(t)[host.status].text}
                 </span>
               )}
-              {module.kind === 'dcim' && cloudData?.data_center?.country_name ? (
+              {module.kind === 'dcim' &&
+              cloudData?.data_center?.country_name ? (
                 <span className='mb-1 flex items-center gap-1 text-[15px] text-[#1E2736] dark:text-foreground'>
                   {cloudData.data_center.iso && (
                     <img
@@ -961,11 +991,11 @@ export function CloudDetailPage({
             </button>
           </div>
 
-          {/* 实例信息 / 付款信息（官方 msg-l / msg-r 细边框卡，紧凑两列排布对齐高度） */}
+          {/* 实例信息 / 付款信息（官方 msg-l / msg-r 双卡，紧凑两列排布对齐高度） */}
           <div className='grid gap-4 lg:grid-cols-2'>
-            <div className='rounded-[3px] border border-[#E6E7EB] px-4 pt-3 pb-4 dark:border-border'>
+            <Card className='gap-0 px-4 pt-3 pb-4'>
               <div className='flex items-center justify-between gap-2'>
-                <h3 className='text-lg text-[#1E2736] dark:text-foreground'>
+                <h3 className='text-lg text-foreground'>
                   {t('appstore_text301')}
                 </h3>
                 <div className='flex flex-wrap items-center gap-3'>
@@ -1393,7 +1423,10 @@ export function CloudDetailPage({
                 ))}
                 {/* 手动资源自定义展示字段（官方 custom_show 动态解析，type=password 打码+眼睛+复制） */}
                 {customShow.map((item, index) => (
-                  <div key={`cus-${index}`} className='flex min-w-0 items-center gap-2'>
+                  <div
+                    key={`cus-${index}`}
+                    className='flex min-w-0 items-center gap-2'
+                  >
                     <span
                       className='w-20 shrink-0 truncate text-left text-[#1E2736] dark:text-foreground'
                       title={item.name}
@@ -1438,11 +1471,11 @@ export function CloudDetailPage({
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
 
-            <div className='rounded-[3px] border border-[#E6E7EB] px-4 pt-3 pb-4 dark:border-border'>
+            <Card className='gap-0 px-4 pt-3 pb-4'>
               <div className='flex items-center justify-between'>
-                <h3 className='text-lg text-[#1E2736] dark:text-foreground'>
+                <h3 className='text-lg text-foreground'>
                   {t('cloud_pay_title')}
                 </h3>
                 {hasRenewAddon &&
@@ -1498,7 +1531,9 @@ export function CloudDetailPage({
                   </span>
                   <span>
                     {currencyPrefix}
-                    {showRenewPrice ? formatMoney(showRenewPrice) : formatMoney(host?.renew_amount)}
+                    {showRenewPrice
+                      ? formatMoney(showRenewPrice)
+                      : formatMoney(host?.renew_amount)}
                   </span>
                   {host?.status === 'Active' &&
                     host.billing_cycle !== 'onetime' &&
@@ -1521,7 +1556,7 @@ export function CloudDetailPage({
                   </span>
                 </div>
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* 选项卡（官方 .tabs margin-top .6rem；tab 集合按 content 动态解析，
@@ -1531,7 +1566,7 @@ export function CloudDetailPage({
             onValueChange={setActiveTab}
             className='mt-14 gap-3'
           >
-            <TabsList className='h-auto flex-wrap'>
+            <TabsList>
               {hasTab('monitor') && (
                 <TabsTrigger value='monitor'>
                   {t('common_cloud_tab1')}
@@ -1757,7 +1792,9 @@ export function CloudDetailPage({
           <DialogFooter>
             <Button
               onClick={toggleSimulatePhysical}
-              disabled={physicalSubmitting || (status === 'off' && !physicalAgree)}
+              disabled={
+                physicalSubmitting || (status === 'off' && !physicalAgree)
+              }
             >
               {physicalSubmitting && (
                 <Loader2 className='mr-1 h-4 w-4 animate-spin' />
@@ -2018,10 +2055,10 @@ function MonitorTab({
         a: { label: t('common_cloud_text76'), color: CPU_COLOR },
         b: { label: t('common_cloud_text77'), color: FLOW_OUT_COLOR },
       }
-    : {
+    : ({
         a: { label: t('common_cloud_text293'), color: CPU_COLOR },
         b: { label: t('common_cloud_text294'), color: FLOW_OUT_COLOR },
-      } satisfies ChartConfig
+      } satisfies ChartConfig)
 
   return (
     <Card className='p-4 sm:p-5'>
@@ -2049,123 +2086,129 @@ function MonitorTab({
               title={t('common_cloud_text73')}
               loading={cpu.isLoading}
               render={() => (
-            <ChartContainer config={cpuConfig} className='h-[220px] w-full'>
-              <LineChart data={lineChartData(cpuData)}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey='time'
-                  tickLine={false}
-                  tickMargin={8}
-                  axisLine={false}
-                  minTickGap={32}
-                  tickFormatter={(value: string) => value.slice(5, 16)}
-                />
-                <YAxis tickLine={false} axisLine={false} width={44} />
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      indicator='line'
-                      labelFormatter={(_, payload) => tooltipTime(payload)}
+                <ChartContainer config={cpuConfig} className='h-[220px] w-full'>
+                  <LineChart data={lineChartData(cpuData)}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey='time'
+                      tickLine={false}
+                      tickMargin={8}
+                      axisLine={false}
+                      minTickGap={32}
+                      tickFormatter={(value: string) => value.slice(5, 16)}
                     />
-                  }
-                />
-                <Line
-                  type='monotone'
-                  dataKey='a'
-                  stroke='var(--color-a)'
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
-            </ChartContainer>
-          )}
-        />
+                    <YAxis tickLine={false} axisLine={false} width={44} />
+                    <ChartTooltip
+                      cursor={false}
+                      content={
+                        <ChartTooltipContent
+                          indicator='line'
+                          labelFormatter={(_, payload) => tooltipTime(payload)}
+                        />
+                      }
+                    />
+                    <Line
+                      type='monotone'
+                      dataKey='a'
+                      stroke='var(--color-a)'
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ChartContainer>
+              )}
+            />
 
-        <ChartCard
-          title={t('common_cloud_text289')}
-          loading={disk.isLoading}
-          render={() => (
-            <ChartContainer config={diskConfig} className='h-[220px] w-full'>
-              <LineChart data={lineChartData(diskData0, diskData1)}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey='time'
-                  tickLine={false}
-                  tickMargin={8}
-                  axisLine={false}
-                  minTickGap={32}
-                  tickFormatter={(value: string) => value.slice(5, 16)}
-                />
-                <YAxis tickLine={false} axisLine={false} width={44} />
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      labelFormatter={(_, payload) => tooltipTime(payload)}
+            <ChartCard
+              title={t('common_cloud_text289')}
+              loading={disk.isLoading}
+              render={() => (
+                <ChartContainer
+                  config={diskConfig}
+                  className='h-[220px] w-full'
+                >
+                  <LineChart data={lineChartData(diskData0, diskData1)}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey='time'
+                      tickLine={false}
+                      tickMargin={8}
+                      axisLine={false}
+                      minTickGap={32}
+                      tickFormatter={(value: string) => value.slice(5, 16)}
                     />
-                  }
-                />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Line
-                  type='monotone'
-                  dataKey='a'
-                  stroke='var(--color-a)'
-                  strokeWidth={2}
-                  dot={false}
-                />
-                <Line
-                  type='monotone'
-                  dataKey='b'
-                  stroke='var(--color-b)'
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
-            </ChartContainer>
-          )}
-        />
+                    <YAxis tickLine={false} axisLine={false} width={44} />
+                    <ChartTooltip
+                      cursor={false}
+                      content={
+                        <ChartTooltipContent
+                          labelFormatter={(_, payload) => tooltipTime(payload)}
+                        />
+                      }
+                    />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Line
+                      type='monotone'
+                      dataKey='a'
+                      stroke='var(--color-a)'
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type='monotone'
+                      dataKey='b'
+                      stroke='var(--color-b)'
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ChartContainer>
+              )}
+            />
 
-        <ChartCard
-          title={t('common_cloud_text83')}
-          loading={memory.isLoading}
-          render={() => (
-            <ChartContainer config={memoryConfig} className='h-[220px] w-full'>
-              <BarChart data={memoryChart}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey='time'
-                  tickLine={false}
-                  tickMargin={8}
-                  axisLine={false}
-                  minTickGap={32}
-                  tickFormatter={(value: string) => value.slice(5, 16)}
-                />
-                <YAxis tickLine={false} axisLine={false} width={44} />
-                <ChartTooltip
-                  cursor={false}
-                  content={
-                    <ChartTooltipContent
-                      labelFormatter={(_, payload) => tooltipTime(payload)}
+            <ChartCard
+              title={t('common_cloud_text83')}
+              loading={memory.isLoading}
+              render={() => (
+                <ChartContainer
+                  config={memoryConfig}
+                  className='h-[220px] w-full'
+                >
+                  <BarChart data={memoryChart}>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey='time'
+                      tickLine={false}
+                      tickMargin={8}
+                      axisLine={false}
+                      minTickGap={32}
+                      tickFormatter={(value: string) => value.slice(5, 16)}
                     />
-                  }
-                />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Bar
-                  stackId='mem'
-                  dataKey='usage'
-                  fill='var(--color-usage)'
-                />
-                <Bar
-                  stackId='mem'
-                  dataKey='left'
-                  fill='var(--color-left)'
-                  radius={[3, 3, 0, 0]}
-                />
-              </BarChart>
-            </ChartContainer>
-          )}
-        />
+                    <YAxis tickLine={false} axisLine={false} width={44} />
+                    <ChartTooltip
+                      cursor={false}
+                      content={
+                        <ChartTooltipContent
+                          labelFormatter={(_, payload) => tooltipTime(payload)}
+                        />
+                      }
+                    />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Bar
+                      stackId='mem'
+                      dataKey='usage'
+                      fill='var(--color-usage)'
+                    />
+                    <Bar
+                      stackId='mem'
+                      dataKey='left'
+                      fill='var(--color-left)'
+                      radius={[3, 3, 0, 0]}
+                    />
+                  </BarChart>
+                </ChartContainer>
+              )}
+            />
           </>
         )}
 
@@ -2371,7 +2414,7 @@ function ManageTab({
     <Card className='p-4 sm:p-5'>
       <div className='grid grid-cols-1 gap-4 md:grid-cols-3'>
         {/* 电源操作（官方第一张卡片：状态下拉 + 确认，powerList 按实例状态动态生成） */}
-        <div className='rounded-lg border p-4'>
+        <div className='rounded-lg bg-muted/40 p-4'>
           <div className='flex items-center gap-2'>
             <Select value={powerStatus} onValueChange={setPowerStatus}>
               <SelectTrigger className='h-9 flex-1'>
@@ -2395,7 +2438,7 @@ function ManageTab({
         </div>
 
         {cards.map((card) => (
-          <div key={card.id} className='rounded-lg border p-4'>
+          <div key={card.id} className='rounded-lg bg-muted/40 p-4'>
             <Button
               size='sm'
               variant={card.variant}
@@ -2586,7 +2629,9 @@ function NetworkTab({
       if (res.status === 200) {
         setSafeDialogOpen(false)
         toast.success(res.msg || '操作成功')
-        queryClient.refetchQueries({ queryKey: ['cloud-detail-data', ns, hostId] })
+        queryClient.refetchQueries({
+          queryKey: ['cloud-detail-data', ns, hostId],
+        })
       } else {
         setSafeError(res.msg)
       }
@@ -2640,8 +2685,12 @@ function NetworkTab({
       if (res.status === 200) {
         toast.success(res.msg || t('common_cloud_text44'))
         setNatDialog(false)
-        queryClient.invalidateQueries({ queryKey: ['cloud-nat-acl', ns, hostId] })
-        queryClient.invalidateQueries({ queryKey: ['cloud-nat-web', ns, hostId] })
+        queryClient.invalidateQueries({
+          queryKey: ['cloud-nat-acl', ns, hostId],
+        })
+        queryClient.invalidateQueries({
+          queryKey: ['cloud-nat-web', ns, hostId],
+        })
       } else {
         toast.error(res.msg)
       }
@@ -2661,8 +2710,12 @@ function NetworkTab({
           : await deleteCloudNatWeb(ns, hostId, deleteNat.id)
       if (res.status === 200) {
         toast.success(res.msg || t('common_cloud_text44'))
-        queryClient.invalidateQueries({ queryKey: ['cloud-nat-acl', ns, hostId] })
-        queryClient.invalidateQueries({ queryKey: ['cloud-nat-web', ns, hostId] })
+        queryClient.invalidateQueries({
+          queryKey: ['cloud-nat-acl', ns, hostId],
+        })
+        queryClient.invalidateQueries({
+          queryKey: ['cloud-nat-web', ns, hostId],
+        })
       } else {
         toast.error(res.msg)
       }
@@ -2951,9 +3004,7 @@ function NetworkTab({
             <Button
               size='sm'
               variant={securityGroupId > 0 ? 'outline' : 'default'}
-              onClick={
-                securityGroupId > 0 ? goSecurityPage : openSafeDialog
-              }
+              onClick={securityGroupId > 0 ? goSecurityPage : openSafeDialog}
             >
               {securityGroupId > 0
                 ? t('common_cloud_title28', '管理')
@@ -3149,7 +3200,7 @@ function NetworkTab({
             </Select>
           </div>
           {safeError ? (
-            <div className='rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/40'>
+            <div className='rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400'>
               {safeError}
             </div>
           ) : null}
@@ -3655,7 +3706,12 @@ function LogTab({
   const logQuery = useQuery({
     queryKey: ['cloud-log', ns, hostId, page, limit],
     queryFn: () =>
-      fetchCloudLogList(ns, hostId, { page, limit, orderby: 'id', sort: 'desc' }),
+      fetchCloudLogList(ns, hostId, {
+        page,
+        limit,
+        orderby: 'id',
+        sort: 'desc',
+      }),
     enabled: hostId > 0,
     retry: false,
   })
@@ -3711,8 +3767,8 @@ function LogTab({
       </div>
       {total > limit && (
         <div className='mt-4 flex items-center justify-between text-sm'>
-          <span className='text-muted-foreground'>
-            共 {total} 条，第 {page}/{totalPages} 页
+          <span className='text-muted-foreground tabular-nums'>
+            共 {total} 条，{totalPages} 页
           </span>
           <div className='flex items-center gap-2'>
             <Button
@@ -3947,7 +4003,7 @@ function RePassDialog({
             placeholder={t('common_cloud_text61')}
           />
           {powerStatus === 'off' && (
-            <div className='rounded-md bg-amber-50 p-3 text-xs text-amber-700'>
+            <div className='rounded-md bg-amber-50 p-3 text-xs text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'>
               <p className='mb-1 font-medium'>{t('common_cloud_tip30')}</p>
               <p>1. {t('common_cloud_tip31')}</p>
               <p>2. {t('common_cloud_tip32')}</p>
@@ -4023,7 +4079,10 @@ function RescueDialog({
     setSubmitting(true)
     setErrText('')
     try {
-      const res = await submitCloudRescue(ns, hostId, { type, temp_pass: tempPass })
+      const res = await submitCloudRescue(ns, hostId, {
+        type,
+        temp_pass: tempPass,
+      })
       if (res.status === 200) {
         toast.success(res.msg || t('common_cloud_text66'))
         setOpen(false)
@@ -4193,7 +4252,9 @@ function ReinstallDialog({
               onValueChange={(value) => {
                 setOsGroupId(value)
                 // 切换系统组后默认选中该组第一个版本（官方 osSelectGroupChange）
-                const first = osList.find((item) => String(item.group) === value)
+                const first = osList.find(
+                  (item) => String(item.group) === value
+                )
                 setOsId(String(first?.id ?? ''))
               }}
             >
@@ -4497,32 +4558,17 @@ function UpgradeDialog({
         </DialogHeader>
 
         {showProUpdate && showOptionUpdate && (
-          <div className='flex gap-1 rounded-lg bg-muted p-1'>
-            <button
-              type='button'
-              onClick={() => setTab('product')}
-              className={cn(
-                'flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                tab === 'product'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {t('common_cloud_text230')}
-            </button>
-            <button
-              type='button'
-              onClick={() => setTab('config')}
-              className={cn(
-                'flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                tab === 'config'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {t('common_cloud_text231')}
-            </button>
-          </div>
+          <RubberSegment
+            items={[
+              { value: 'product', label: t('common_cloud_text230') },
+              { value: 'config', label: t('common_cloud_text231') },
+            ]}
+            value={tab}
+            onChange={(next) => setTab(next as 'product' | 'config')}
+            stretch={0}
+            className='w-full'
+            aria-label='升级方式'
+          />
         )}
 
         {tab === 'product' && (

@@ -1,20 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { MoreHorizontal, Plus } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   createApiKey,
   deleteApiKey,
   fetchApiKeyList,
-  fetchCommon,
   updateApiWhiteList,
   type ApiKeyItem,
   type CreateApiKeyResult,
 } from '@/api'
-import { useClientLang } from '@/hooks/use-client-lang'
+import { MoreHorizontal, Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
-import { formatTimeFull } from '@/features/client/finance/shared'
-import { PaginationBar } from '@/features/client/finance/pagination-bar'
+import { useClientLang } from '@/hooks/use-client-lang'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -32,31 +29,19 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { SecurityTabs } from './security-tabs'
-import { useSecurityAccess } from './security-access'
+import { PaginationBar } from '@/features/client/finance/pagination-bar'
+import { formatTimeFull } from '@/features/client/finance/shared'
 import {
   ConfirmDeleteDialog,
   CreateApiDialog,
   CreateApiSuccessDialog,
   WhiteListDialog,
 } from './dialogs'
+import { useSecurityAccess } from './security-access'
 
 export function SecurityPage() {
   const { t } = useClientLang()
   const { canApi, loading: accessLoading } = useSecurityAccess()
-
-  // 通用配置（页面标题）
-  const commonQuery = useQuery({
-    queryKey: ['client-common'],
-    queryFn: fetchCommon,
-    retry: false,
-  })
-  const commonData = commonQuery.data?.data as Record<string, unknown> | undefined
-
-  useEffect(() => {
-    const base = (commonData?.website_name as string) || 'FurLL'
-    document.title = `${base} - ${t('security_title', '安全')}`
-  }, [commonData, t])
 
   // ---------- API密钥列表 ----------
   const [page, setPage] = useState(1)
@@ -110,7 +95,9 @@ export function SecurityPage() {
 
   // ---------- 创建成功弹窗（token/私钥仅展示一次） ----------
   const [successOpen, setSuccessOpen] = useState(false)
-  const [successData, setSuccessData] = useState<CreateApiKeyResult | null>(null)
+  const [successData, setSuccessData] = useState<CreateApiKeyResult | null>(
+    null
+  )
   const [savedChecked, setSavedChecked] = useState(false)
   const [successError, setSuccessError] = useState('')
 
@@ -190,22 +177,14 @@ export function SecurityPage() {
   }
 
   return (
-    <div className='space-y-4'>
-      <div className='mb-2'>
-        <h1 className='text-2xl font-bold tracking-tight'>
-          {t('security_title', '安全')}
-        </h1>
-      </div>
-
-      <SecurityTabs active='1' />
-
+    <>
       {!accessLoading && canApi ? (
         <Card className='p-5 sm:p-6'>
           {/* 创建API */}
           <div className='flex items-center justify-between'>
             {createApi ? (
               <Button onClick={openCreateApi}>
-                <Plus className='mr-1 h-4 w-4' />
+                <Plus />
                 {t('security_btn1', '创建API')}
               </Button>
             ) : (
@@ -214,7 +193,7 @@ export function SecurityPage() {
           </div>
 
           {/* 表格 */}
-          <div className='mt-4 overflow-hidden rounded-md border'>
+          <div className='mt-4'>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -271,7 +250,7 @@ export function SecurityPage() {
                           <span
                             className={
                               item.status === 1
-                                ? 'rounded bg-blue-100 px-1.5 py-0.5 text-xs text-primary dark:bg-blue-900/50'
+                                ? 'rounded bg-primary/10 px-1.5 py-0.5 text-xs text-primary'
                                 : 'rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground'
                             }
                           >
@@ -296,7 +275,11 @@ export function SecurityPage() {
                       <TableCell className='text-right'>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant='ghost' size='icon' className='size-8'>
+                            <Button
+                              variant='ghost'
+                              size='icon'
+                              className='size-8'
+                            >
                               <MoreHorizontal className='h-4 w-4' />
                               <span className='sr-only'>操作</span>
                             </Button>
@@ -379,6 +362,6 @@ export function SecurityPage() {
         onSubmit={handleWhiteSubmit}
         onClose={() => setWhiteOpen(false)}
       />
-    </div>
+    </>
   )
 }

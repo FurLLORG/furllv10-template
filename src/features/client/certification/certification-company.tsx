@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Loader2, Upload } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   fetchCertificationCustomFields,
   fetchCertificationInfo,
@@ -10,18 +8,17 @@ import {
   type CertificationCustomFieldItem,
   type CertificationInfoData,
 } from '@/api'
-import { useCertificationLang } from '@/hooks/use-certification-lang'
+import { ArrowLeft, Loader2, Upload } from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { useCertificationLang } from '@/hooks/use-certification-lang'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
-import { cn } from '@/lib/utils'
-import {
-  CustomFieldsForm,
-  ImageUploadField,
-} from './certification-shared'
+import { CustomFieldsForm, ImageUploadField } from './certification-shared'
 import { authTemplateOpen, needUploadImages } from './certification-utils'
 import { useCertificationNav } from './nav'
 
@@ -43,7 +40,9 @@ export function CertificationCompanyPage() {
   const pluginName = params.get('name') ?? ''
 
   const [info, setInfo] = useState<CertificationInfoData | null>(null)
-  const [customFields, setCustomFields] = useState<CertificationCustomFieldItem[]>([])
+  const [customFields, setCustomFields] = useState<
+    CertificationCustomFieldItem[]
+  >([])
   const [form, setForm] = useState<CompanyForm>({
     company: '',
     company_organ_code: '',
@@ -84,7 +83,10 @@ export function CertificationCompanyPage() {
     }
   }, [pluginName])
 
-  function setField<K extends keyof CompanyForm>(key: K, value: CompanyForm[K]) {
+  function setField<K extends keyof CompanyForm>(
+    key: K,
+    value: CompanyForm[K]
+  ) {
     setForm((prev) => ({ ...prev, [key]: value }))
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: '' }))
   }
@@ -98,9 +100,13 @@ export function CertificationCompanyPage() {
 
   function validate(): boolean {
     const next: Record<string, string> = {}
-    if (!form.company.trim()) next.company = t('realname_text3', '请输入企业全称')
+    if (!form.company.trim())
+      next.company = t('realname_text3', '请输入企业全称')
     if (!form.company_organ_code.trim())
-      next.company_organ_code = t('realname_text5', '请输入企业统一社会信用代码')
+      next.company_organ_code = t(
+        'realname_text5',
+        '请输入企业统一社会信用代码'
+      )
     if (showAuthLetter && !form.auth_letter) {
       next.auth_letter = t('realname_text94', '请上传授权委托书')
     }
@@ -163,6 +169,7 @@ export function CertificationCompanyPage() {
           variant='ghost'
           size='icon'
           className='size-9 shrink-0'
+          aria-label={t('common_cloud_text43', '返回')}
           onClick={() => navigate({ to: selectUrl })}
         >
           <ArrowLeft className='h-5 w-5 text-primary' />
@@ -206,7 +213,9 @@ export function CertificationCompanyPage() {
                 onChange={(e) => setField('company_organ_code', e.target.value)}
               />
               {errors.company_organ_code && (
-                <p className='text-xs text-destructive'>{errors.company_organ_code}</p>
+                <p className='text-xs text-destructive'>
+                  {errors.company_organ_code}
+                </p>
               )}
             </div>
           </div>
@@ -269,7 +278,9 @@ export function CertificationCompanyPage() {
                     )}
                   </div>
                   {errors.auth_letter && (
-                    <p className='text-xs text-destructive'>{errors.auth_letter}</p>
+                    <p className='text-xs text-destructive'>
+                      {errors.auth_letter}
+                    </p>
                   )}
                 </div>
               )}

@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   fetchCertificationCustomFields,
   fetchCertificationInfo,
@@ -9,8 +7,10 @@ import {
   type CertificationCustomFieldItem,
   type CertificationInfoData,
 } from '@/api'
-import { useCertificationLang } from '@/hooks/use-certification-lang'
+import { ArrowLeft, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
+import { useCertificationLang } from '@/hooks/use-certification-lang'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -22,10 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  CustomFieldsForm,
-  ImageUploadField,
-} from './certification-shared'
+import { CustomFieldsForm, ImageUploadField } from './certification-shared'
 import { ID_CARD_TYPES, needUploadImages } from './certification-utils'
 import { useCertificationNav } from './nav'
 
@@ -39,7 +36,9 @@ export function CertificationPersonPage() {
   const pluginName = params.get('name') ?? ''
 
   const [info, setInfo] = useState<CertificationInfoData | null>(null)
-  const [customFields, setCustomFields] = useState<CertificationCustomFieldItem[]>([])
+  const [customFields, setCustomFields] = useState<
+    CertificationCustomFieldItem[]
+  >([])
   const [form, setForm] = useState<{
     card_name: string
     card_type: string
@@ -83,7 +82,10 @@ export function CertificationPersonPage() {
     }
   }, [pluginName])
 
-  function setField(key: 'card_name' | 'card_type' | 'card_number' | 'phone', value: string) {
+  function setField(
+    key: 'card_name' | 'card_type' | 'card_number' | 'phone',
+    value: string
+  ) {
     setForm((prev) => ({ ...prev, [key]: value }))
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: '' }))
   }
@@ -97,13 +99,19 @@ export function CertificationPersonPage() {
 
   function validate(): boolean {
     const next: Record<string, string> = {}
-    if (!form.card_name.trim()) next.card_name = t('realname_text13', '请输入您的真实姓名')
+    if (!form.card_name.trim())
+      next.card_name = t('realname_text13', '请输入您的真实姓名')
     if (!form.card_type) next.card_type = t('realname_text66', '请选择证件类型')
-    if (!form.card_number.trim()) next.card_number = t('realname_text67', '请输入证件号码')
+    if (!form.card_number.trim())
+      next.card_number = t('realname_text67', '请输入证件号码')
     for (const item of customFields) {
       if (item.required) {
         const value = form.custom_fields[item.field]
-        if (value == null || value === '' || (Array.isArray(value) && value.length === 0)) {
+        if (
+          value == null ||
+          value === '' ||
+          (Array.isArray(value) && value.length === 0)
+        ) {
           next[item.field] = t('realname_text73', '请填写带*的必填项后再提交!')
           break
         }
@@ -157,6 +165,7 @@ export function CertificationPersonPage() {
           variant='ghost'
           size='icon'
           className='size-9 shrink-0'
+          aria-label={t('common_cloud_text43', '返回')}
           onClick={() => navigate({ to: selectUrl })}
         >
           <ArrowLeft className='h-5 w-5 text-primary' />
@@ -208,7 +217,9 @@ export function CertificationPersonPage() {
                 onValueChange={(v) => setField('card_type', v)}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder={t('realname_text66', '请选择证件类型')} />
+                  <SelectValue
+                    placeholder={t('realname_text66', '请选择证件类型')}
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {ID_CARD_TYPES.map((item) => (
@@ -247,7 +258,9 @@ export function CertificationPersonPage() {
                 onChange={setCustomField}
               />
               {errors.custom_fields && (
-                <p className='text-xs text-destructive'>{errors.custom_fields}</p>
+                <p className='text-xs text-destructive'>
+                  {errors.custom_fields}
+                </p>
               )}
             </div>
           )}
@@ -258,7 +271,10 @@ export function CertificationPersonPage() {
                 value={imgOne}
                 onChange={setImgOne}
                 label={`${t('realname_text21', '上传证件照正面')} *`}
-                tip={t('realname_text20', '证件照片(允许的后缀名: .jpg、.gif、.jpeg、png)')}
+                tip={t(
+                  'realname_text20',
+                  '证件照片(允许的后缀名: .jpg、.gif、.jpeg、png)'
+                )}
               />
               <ImageUploadField
                 value={imgTwo}

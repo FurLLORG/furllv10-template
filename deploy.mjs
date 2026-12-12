@@ -52,6 +52,12 @@ const CLIENT_PAGES = [
 const PAGE_PHP = fs.readFileSync(path.join(SHELLS, 'page.php'), 'utf-8')
 const HEADER_PHP = fs.readFileSync(path.join(SHELLS, 'header.php'), 'utf-8')
 const FOOTER_PHP = fs.readFileSync(path.join(SHELLS, 'footer.php'), 'utf-8')
+// 官方 goods_iframe 壳：自行渲染官方 pc/default 的 header + goods_iframe.php + footer，
+// 供 React 壳的未适配模块 iframe 直接走官方 /cart/goods_iframe.htm（此时 header/footer 输出为空）
+const GOODS_IFRAME_PHP = fs.readFileSync(
+  path.join(SHELLS, 'goods_iframe.php'),
+  'utf-8'
+)
 
 // 购物车壳模板：由 ViewCartController 用 clientarea header/footer 包裹后输出，
 // 页面 fragment 只需挂载点和脚本；资源统一指向官网 /web/FurLLV10/assets/ 目录
@@ -179,6 +185,7 @@ function main() {
     for (const page of CART_PAGES) {
       writePhp(dir, page, CART_PAGE_PHP)
     }
+    writePhp(dir, 'goods_iframe', GOODS_IFRAME_PHP)
     const themeJpg = path.join(SYSTEM, 'cart/template/pc/default/theme.jpg')
     if (fs.existsSync(themeJpg)) {
       fs.copyFileSync(themeJpg, path.join(dir, 'theme.jpg'))

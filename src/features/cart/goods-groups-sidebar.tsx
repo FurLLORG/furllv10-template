@@ -28,6 +28,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { SidebarActivePill } from '@/components/ui/sidebar-active-pill'
 import { Skeleton } from '@/components/ui/skeleton'
 
 // 25y.cn 风格的产品分组分类树：一级分组手风琴展开二级分组，点击二级分组切换商品列表。
@@ -172,6 +173,10 @@ function ExpandedGroupItem({
     retry: false,
   })
   const secondGroups = secondQuery.data?.data.list ?? []
+  // 二级菜单里有选中项时，滑块交给二级行；否则一级分组自己显示滑块。
+  // 两者共用同一个 layoutId，选中二级时会从一级行滑进子菜单。
+  const hasActiveSecond =
+    isActiveFirst && secondGroups.some((group) => group.id === activeSecondId)
 
   return (
     <Collapsible
@@ -181,11 +186,17 @@ function ExpandedGroupItem({
       className='group/collapsible'
     >
       <SidebarMenuItem>
+        {isActiveFirst && !hasActiveSecond ? (
+          <SidebarActivePill
+            layoutId='sidebar-group-active-pill'
+            className='inset-x-0 top-0 h-8'
+          />
+        ) : null}
         <CollapsibleTrigger asChild>
           <SidebarMenuButton
             tooltip={name}
             isActive={isActiveFirst}
-            className='data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground'
+            className='z-20 hover:bg-transparent active:bg-transparent'
           >
             {isActiveFirst ? (
               <FolderOpen className='size-4 shrink-0' />
@@ -196,6 +207,10 @@ function ExpandedGroupItem({
             <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180' />
           </SidebarMenuButton>
         </CollapsibleTrigger>
+        <span
+          aria-hidden='true'
+          className='pointer-events-none absolute inset-x-0 top-0 z-0 h-8 rounded-md bg-background/80 opacity-0 transition-opacity duration-150 ease-out peer-hover/menu-button:opacity-100 motion-reduce:transition-none'
+        />
         <CollapsibleContent className='CollapsibleContent'>
           {secondQuery.isLoading ? (
             <SidebarMenuSub>
@@ -215,23 +230,34 @@ function ExpandedGroupItem({
             </SidebarMenuSub>
           ) : (
             <SidebarMenuSub>
-              {secondGroups.map((group) => (
-                <SidebarMenuSubItem key={group.id}>
-                  <SidebarMenuSubButton
-                    asChild
-                    isActive={group.id === activeSecondId && isActiveFirst}
-                  >
-                    <button
-                      onClick={() => {
-                        onSelectSecond(groupId, group.id)
-                        setOpenMobile(false)
-                      }}
+              {secondGroups.map((group) => {
+                const active = group.id === activeSecondId && isActiveFirst
+                return (
+                  <SidebarMenuSubItem key={group.id}>
+                    {active ? (
+                      <SidebarActivePill layoutId='sidebar-group-active-pill' />
+                    ) : null}
+                    <SidebarMenuSubButton
+                      asChild
+                      isActive={active}
+                      className='z-20 hover:bg-transparent active:bg-transparent data-[active=true]:bg-transparent data-[active=true]:hover:bg-transparent'
                     >
-                      <span>{group.name}</span>
-                    </button>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              ))}
+                      <button
+                        onClick={() => {
+                          onSelectSecond(groupId, group.id)
+                          setOpenMobile(false)
+                        }}
+                      >
+                        <span>{group.name}</span>
+                      </button>
+                    </SidebarMenuSubButton>
+                    <span
+                      aria-hidden='true'
+                      className='pointer-events-none absolute inset-0 z-0 rounded-md bg-background/80 opacity-0 transition-opacity duration-150 ease-out group-hover/menu-sub-item:opacity-100 motion-reduce:transition-none'
+                    />
+                  </SidebarMenuSubItem>
+                )
+              })}
             </SidebarMenuSub>
           )}
         </CollapsibleContent>
@@ -265,12 +291,15 @@ function CollapsedGroupDropdown({
 
   return (
     <SidebarMenuItem>
+      {isActiveFirst ? (
+        <SidebarActivePill layoutId='sidebar-group-active-pill' />
+      ) : null}
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton
             tooltip={name}
             isActive={isActiveFirst}
-            className='data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground'
+            className='z-20 hover:bg-transparent active:bg-transparent'
           >
             <Folder className='size-4 shrink-0' />
             <span>{name}</span>
@@ -305,6 +334,10 @@ function CollapsedGroupDropdown({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      <span
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-0 z-0 rounded-md bg-background/80 opacity-0 transition-opacity duration-150 ease-out group-hover/menu-item:opacity-100 motion-reduce:transition-none'
+      />
     </SidebarMenuItem>
   )
 }

@@ -12,9 +12,9 @@ import { useClientLang } from '@/hooks/use-client-lang'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ProfileTab } from './profile-tab'
 import { LogTab } from './log-tab'
 import { MsgTab } from './msg-tab'
+import { ProfileTab } from './profile-tab'
 import {
   SecurityVerifyDialog,
   type SecurityVerifyResult,
@@ -39,7 +39,9 @@ export function AccountPage() {
     queryFn: fetchCommon,
     retry: false,
   })
-  const commonData = commonQuery.data?.data as Record<string, unknown> | undefined
+  const commonData = commonQuery.data?.data as
+    | Record<string, unknown>
+    | undefined
 
   // 账户详情
   const accountQuery = useQuery({
@@ -89,11 +91,17 @@ export function AccountPage() {
 
   const showAccountController = useMemo(() => {
     if (rules === 'all') return true
-    return Array.isArray(rules) && rules.some((r) => r.includes('AccountController::index'))
+    return (
+      Array.isArray(rules) &&
+      rules.some((r) => r.includes('AccountController::index'))
+    )
   }, [rules])
   const showLogController = useMemo(() => {
     if (rules === 'all') return true
-    return Array.isArray(rules) && rules.some((r) => r.includes('LogController::list'))
+    return (
+      Array.isArray(rules) &&
+      rules.some((r) => r.includes('LogController::list'))
+    )
   }, [rules])
 
   // 初始 tab：?type= 参数 > 默认概要；当前 tab 不可见时回退
@@ -121,23 +129,35 @@ export function AccountPage() {
     actionType: string
     availableMethods: AvailableSecurityMethod[]
   } | null>(null)
-  const securityResolveRef = useRef<((r: SecurityVerifyResult) => void) | null>(null)
+  const securityResolveRef = useRef<((r: SecurityVerifyResult) => void) | null>(
+    null
+  )
   const securityRejectRef = useRef<(() => void) | null>(null)
 
-  const submitWithSecurity: SubmitWithSecurity = async (actionType, doSubmit) => {
+  const submitWithSecurity: SubmitWithSecurity = async (
+    actionType,
+    doSubmit
+  ) => {
     const res = await doSubmit()
-    const secData = (res as unknown as {
-      data?: { need_security_verify?: boolean; available_methods?: AvailableSecurityMethod[] }
-    })?.data
+    const secData = (
+      res as unknown as {
+        data?: {
+          need_security_verify?: boolean
+          available_methods?: AvailableSecurityMethod[]
+        }
+      }
+    )?.data
     if (secData?.need_security_verify && secData.available_methods?.length) {
-      const secResult = await new Promise<SecurityVerifyResult>((resolve, reject) => {
-        securityResolveRef.current = resolve
-        securityRejectRef.current = reject
-        setSecurityState({
-          actionType,
-          availableMethods: secData.available_methods!,
-        })
-      })
+      const secResult = await new Promise<SecurityVerifyResult>(
+        (resolve, reject) => {
+          securityResolveRef.current = resolve
+          securityRejectRef.current = reject
+          setSecurityState({
+            actionType,
+            availableMethods: secData.available_methods!,
+          })
+        }
+      )
       if (!secResult) return undefined
       return doSubmit(secResult)
     }
@@ -168,13 +188,13 @@ export function AccountPage() {
 
   return (
     <div className='space-y-4'>
-      <div className='mb-2'>
+      <div>
         <h1 className='text-2xl font-bold tracking-tight'>
           {t('account_title1', '账户')}
         </h1>
-        <div className='text-sm text-muted-foreground'>
+        <p className='mt-1 text-sm text-muted-foreground'>
           {t('account_tips50', '账户信息')}
-        </div>
+        </p>
       </div>
 
       {loading ? (
@@ -186,16 +206,25 @@ export function AccountPage() {
           </div>
         </Card>
       ) : (
-        <Tabs value={resolvedTab} onValueChange={(v) => setActiveTab(v as ActiveTab)}>
+        <Tabs
+          value={resolvedTab}
+          onValueChange={(v) => setActiveTab(v as ActiveTab)}
+        >
           <TabsList>
             {showAccountController ? (
-              <TabsTrigger value='profile'>{t('account_menu1', '概要')}</TabsTrigger>
+              <TabsTrigger value='profile'>
+                {t('account_menu1', '概要')}
+              </TabsTrigger>
             ) : null}
             {showLogController ? (
-              <TabsTrigger value='log'>{t('account_menu2', '操作日志')}</TabsTrigger>
+              <TabsTrigger value='log'>
+                {t('account_menu2', '操作日志')}
+              </TabsTrigger>
             ) : null}
             {hasClientCare ? (
-              <TabsTrigger value='msg'>{t('subaccount_text56', '站内信')}</TabsTrigger>
+              <TabsTrigger value='msg'>
+                {t('subaccount_text56', '站内信')}
+              </TabsTrigger>
             ) : null}
           </TabsList>
           {showAccountController ? (

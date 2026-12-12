@@ -1,18 +1,23 @@
 /**
- * 未适配商品配置页的官方兼容壳配置（FurLLV10 React goods 页 → 官方 cart/pc/default 壳，
- * 10.7.2 对照）。
+ * 未适配商品配置页的官方兼容壳配置（FurLLV10 React goods 页 → 官方 cart/pc/default 壳）。
  *
  * 官方 /console/v1/product/:id/config_option 返回的模块选配 HTML（/plugins/.../template/
  * cart/pc/default/goods.html）依赖官方壳全局环境：Vue2 / Element UI / window.lang /
  * window.Axios / 组件（payDialog/discountCode/eventCode/customGoods/asideMenu/topMenu）。
- * 这些在 FurLLV10 的 React 壳里不存在。
+ * 这些在 FurLLV10 的 React 壳里不存在，且官方 CSS 的 rem 基准与全局 reset 会破坏 React 布局，
+ * 所以模块选配必须跑在独立 document 里。
  *
- * 兼容方案：iframe 真实跳转静态壳页 src/assets-public/legacy-goods.html?id=<productId>。
+ * 兼容方案：iframe 跳转官方 /cart/goods_iframe.htm。FurLLV10 购物车主题下的
+ * goods_iframe.php 壳自行渲染官方 pc/default 的 header + goods_iframe.php + footer
+ * （ViewCartController 的 clientarea header/footer 对该页输出为空），页面与官方完全一致：
  * - URL 带真实 query，官方 goods.js 的 getUrlParams().id 与模块 js（remf_finance.js/
  *   mf_cloud.js/...）的 getUrlParams().id 均能读到商品 ID。
- * - 壳运行时配置（addons/system_version/theme_color/__LANG_CONFIG__/commonData）由本文件
- *   在跳转前写入同源 sessionStorage，壳页首个脚本读取应用。
- * - commonData 由壳页写入 localStorage.common_set_before（goods.js 与模块 js 取币种/开关）。
+ * - 官方 goods_iframe.php 自带导航隐藏（v-show="false"）与购买按钮隐藏（.ifram-hiden），
+ *   动作按钮由 React 侧渲染。
+ * - goods_iframe.htm 在官方 request.js 的 noNeedJwtUrlArr 白名单内，游客访问不会跳登录页；
+ *   登录态由同源 localStorage.jwt 提供，无需 iframe_token。
+ * - commonData 由本文件在跳转前写入同源 localStorage.common_set_before
+ *   （goods.js 与模块 js 取币种/开关）。
  *
  * 动作按钮由 React 侧渲染（官方 iframeBuy postMessage 协议）：React 发 {type:"iframeBuy",
  * action} → 模块校验配置并回传 {type:"iframeBuy", params, price} → React 完成加购/结算。
@@ -23,13 +28,13 @@ import type { AddCartParams } from '@/api'
 /** 壳运行时配置的 sessionStorage 键（父页面写、legacy-goods.html 读，同源） */
 export const LEGACY_GOODS_STORAGE_KEY = 'furll_legacy_goods'
 
-/** 官方 pc/default 商品内容接口：由 FurllHome 真实渲染 goods.php，隐藏重复导航后供 iframe 使用。 */
+/** 官方商品配置 iframe 地址（官方 /cart/goods_iframe.htm，query 与官方一致） */
 export function legacyGoodsUrl(
   productId: number,
   change: boolean,
   name: string
 ): string {
-  const base = '/console/v1/furll_home/default-cart-goods'
+  const base = '/cart/goods_iframe.htm'
   const params = new URLSearchParams({ id: String(productId) })
   if (change) params.set('change', 'true')
   if (name) params.set('name', name)

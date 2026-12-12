@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchFurllHome, type FurllHomeBanner, type FurllHomePartner, type FurllHomeRecommend } from '@/api'
+import {
+  fetchFurllHome,
+  type FurllHomeBanner,
+  type FurllHomeHero,
+  type FurllHomePartner,
+  type FurllHomeRecommend,
+} from '@/api'
 
 /**
  * 官网首页配置（FurllHome 插件 /console/v1/furll_home/home）
@@ -8,17 +14,35 @@ import { fetchFurllHome, type FurllHomeBanner, type FurllHomePartner, type Furll
  * 缓存：首页配置可被后台随时调整，数据即时失效并在窗口聚焦/重新挂载时自动重拉，保证改动及时反映。
  */
 export interface FurllHomeConfig {
+  /** 首页样式：1 经典首屏 2 视频 Hero */
+  homeStyle: string
   banners: FurllHomeBanner[]
+  heroVideos: FurllHomeHero[]
   recommendEnabled: boolean
   recommends: FurllHomeRecommend[]
   partners: FurllHomePartner[]
+  /** 首屏与产品区文案，空串表示使用前端内置默认文案 */
+  navLogo: string
+  heroLogo: string
+  heroTitle: string
+  heroSubtitle: string
+  productsTitle: string
+  productsDesc: string
 }
 
 const EMPTY: FurllHomeConfig = {
+  homeStyle: '2',
   banners: [],
+  heroVideos: [],
   recommendEnabled: true,
   recommends: [],
   partners: [],
+  navLogo: '',
+  heroLogo: '',
+  heroTitle: '',
+  heroSubtitle: '',
+  productsTitle: '',
+  productsDesc: '',
 }
 
 export function useFurllHome(): {
@@ -36,10 +60,18 @@ export function useFurllHome(): {
       }
       const data = res.data
       return {
+        homeStyle: data.home_style || '2',
         banners: data.banners ?? [],
+        heroVideos: data.hero_videos ?? [],
         recommendEnabled: String(data.recommend_enabled ?? '1') === '1',
         recommends: data.recommends ?? [],
         partners: data.partners ?? [],
+        navLogo: data.nav_logo ?? '',
+        heroLogo: data.hero_logo ?? '',
+        heroTitle: data.hero_title ?? '',
+        heroSubtitle: data.hero_subtitle ?? '',
+        productsTitle: data.products_title ?? '',
+        productsDesc: data.products_desc ?? '',
       } satisfies FurllHomeConfig
     },
     retry: false,

@@ -16,6 +16,7 @@ import {
 } from '@/components/countdown-button'
 import { installedAddons } from '@/lib/addons'
 import { PhoneCodeInput } from './phone-code-input'
+import { EmailPhoneSwitch } from './email-phone-switch'
 import { CaptchaDialog } from './captcha-dialog'
 import {
   SecurityVerifyDialog,
@@ -365,32 +366,18 @@ export function UserAuthForm({
       ) : (
         <div className='grid gap-3'>
           {/* 登录方式切换 */}
-          <div className='flex border-b text-sm'>
-            {isShowEmailTab && (
-              <button
-                type='button'
-                className={`border-b-2 px-4 py-2 ${isEmailOrPhone ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground'}`}
-                onClick={() => {
-                  setIsEmailOrPhone(true)
-                  resetCaptcha()
-                }}
-              >
-                {t('login_email', '邮箱')}
-              </button>
-            )}
-            {isShowPhoneType && (
-              <button
-                type='button'
-                className={`border-b-2 px-4 py-2 ${!isEmailOrPhone ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground'}`}
-                onClick={() => {
-                  setIsEmailOrPhone(false)
-                  resetCaptcha()
-                }}
-              >
-                {t('login_phone', '手机号')}
-              </button>
-            )}
-          </div>
+          <EmailPhoneSwitch
+            isEmail={isEmailOrPhone}
+            emailLabel={t('login_email', '邮箱')}
+            phoneLabel={t('login_phone', '手机号')}
+            showEmail={isShowEmailTab}
+            showPhone={isShowPhoneType}
+            onChange={(next) => {
+              setIsEmailOrPhone(next)
+              resetCaptcha()
+            }}
+            label='登录方式'
+          />
 
           {isEmailOrPhone ? (
             <Input

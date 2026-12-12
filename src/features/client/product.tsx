@@ -1,16 +1,13 @@
 import { useEffect, useMemo } from 'react'
-import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import {
-  fetchCommon,
-  fetchMenuHostContent,
-  type CommonConfig,
-} from '@/api'
-import { getErrorMessage } from '@/lib/api'
-import { ModuleHostListPage } from './module-host-list'
+import { useLocation, useNavigate } from '@tanstack/react-router'
+import { fetchCommon, fetchMenuHostContent, type CommonConfig } from '@/api'
 import { Boxes } from 'lucide-react'
+import { getErrorMessage } from '@/lib/api'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ModuleHostListPage } from './module-host-list'
 
 /**
  * 商品/模块菜单页（product.htm?m=，需登录）
@@ -59,9 +56,11 @@ export function ProductPage() {
   return (
     <div className='space-y-4'>
       {!menuId ? (
-        <div className='flex flex-col items-center gap-2 rounded-lg border bg-background py-20 text-center'>
+        <Card className='flex flex-col items-center gap-2 py-16 text-center'>
           <Boxes className='h-10 w-10 text-muted-foreground' />
-          <p className='text-muted-foreground'>缺少菜单参数，请从导航菜单进入</p>
+          <p className='text-muted-foreground'>
+            缺少菜单参数，请从导航菜单进入
+          </p>
           <Button
             variant='outline'
             className='mt-2'
@@ -69,9 +68,9 @@ export function ProductPage() {
           >
             去产品列表
           </Button>
-        </div>
+        </Card>
       ) : contentLoading ? (
-        <div className='rounded-lg border bg-card p-6'>
+        <Card className='px-6 pt-6 pb-6'>
           <Skeleton className='h-6 w-2/5' />
           <div className='mt-4 flex gap-6'>
             <div className='flex-1 space-y-4'>
@@ -81,16 +80,16 @@ export function ProductPage() {
             </div>
             <Skeleton className='hidden w-64 sm:block' />
           </div>
-        </div>
+        </Card>
       ) : contentQuery.error ? (
-        <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+        <Card className='flex flex-col items-center gap-3 py-16 text-center'>
           <p className='text-muted-foreground'>
             产品列表加载失败：{getErrorMessage(contentQuery.error)}
           </p>
           <Button variant='outline' onClick={() => contentQuery.refetch()}>
             重试
           </Button>
-        </div>
+        </Card>
       ) : (
         <ModuleHostListPage content={content ?? ''} menuId={menuId} />
       )}

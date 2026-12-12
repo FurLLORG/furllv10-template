@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import {
-  fetchClientHost,
-  fetchCommon,
-  type ClientHostItem,
-} from '@/api'
-import { getErrorMessage } from '@/lib/api'
+import { useLocation, useNavigate } from '@tanstack/react-router'
+import { fetchClientHost, fetchCommon, type ClientHostItem } from '@/api'
+import { ChevronDown, ChevronUp, Copy, Search, Server, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { ArrowLeft, ChevronDown, ChevronUp, Copy, Search, Server, X } from 'lucide-react'
+import { installedAddons } from '@/lib/addons'
+import { getErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
@@ -20,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { RubberSegment } from '@/components/ui/rubber-segment'
 import {
   Select,
   SelectContent,
@@ -36,8 +35,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { hostStatusTone } from './host-status-tone'
 import { BatchNoteDialog, BatchRenewDialog } from './module-host-list'
-import { installedAddons } from '@/lib/addons'
 
 /**
  * 我已订购的产品（productList.htm，需登录）
@@ -58,17 +57,17 @@ export function ProductListPage() {
   const search = useMemo(() => new URLSearchParams(searchStr), [searchStr])
 
   // 筛选状态（官方 created() 从 URL 读 tab；默认 all）
-  const [tab, setTab] = useState<'using' | 'expiring' | 'overdue' | 'deleted' | 'all'>(
-    () => {
-      const value = search.get('tab')
-      return value === 'using' ||
-        value === 'expiring' ||
-        value === 'overdue' ||
-        value === 'deleted'
-        ? value
-        : 'all'
-    }
-  )
+  const [tab, setTab] = useState<
+    'using' | 'expiring' | 'overdue' | 'deleted' | 'all'
+  >(() => {
+    const value = search.get('tab')
+    return value === 'using' ||
+      value === 'expiring' ||
+      value === 'overdue' ||
+      value === 'deleted'
+      ? value
+      : 'all'
+  })
   const [status, setStatus] = useState('')
   const [keyword, setKeyword] = useState('')
   const [appliedKeyword, setAppliedKeyword] = useState('')
@@ -83,7 +82,10 @@ export function ProductListPage() {
   const [batchNoteOpen, setBatchNoteOpen] = useState(false)
 
   // 优惠码（官方 batchRenewpage created 读 addons）
-  const hasPromoCode = useMemo(() => installedAddons().includes('PromoCode'), [])
+  const hasPromoCode = useMemo(
+    () => installedAddons().includes('PromoCode'),
+    []
+  )
 
   // 官方 getCommon：站点名 + 标题「站点名-我已订购」
   const commonQuery = useQuery({
@@ -118,6 +120,8 @@ export function ProductListPage() {
         orderby,
         sort,
       }),
+    // 切换状态/分页时保留上一页数据，避免 tab 栏与表格闪回骨架
+    placeholderData: (prev) => prev,
     retry: false,
   })
   const data = hostsQuery.data?.data
@@ -181,20 +185,12 @@ export function ProductListPage() {
   return (
     <div className='space-y-4'>
       {/* 页面标题区 + 搜索 + 批量操作（官方 batchRenewpage module-type="all"：续费/备注） */}
-      <div className='mb-2 flex flex-wrap items-center justify-between gap-3'>
-        <div className='flex items-center gap-2'>
-          <Button
-            variant='ghost'
-            size='sm'
-            className='text-muted-foreground hover:text-foreground'
-            onClick={() => navigate({ to: '/home.htm' })}
-          >
-            <ArrowLeft className='h-4 w-4' />
-            返回首页
-          </Button>
-          <div>
-            <h1 className='text-2xl font-bold tracking-tight'>我已订购</h1>
-          </div>
+      <div className='flex flex-wrap items-end justify-between gap-3'>
+        <div className='min-w-0'>
+          <h1 className='text-2xl font-bold tracking-tight'>我已订购</h1>
+          <p className='mt-1 text-sm text-muted-foreground'>
+            查看与管理名下全部产品
+          </p>
         </div>
         <div className='flex flex-wrap items-center gap-2'>
           {/* 批量操作（官方 batchRenewpage：续费/备注，deleted 不可操作） */}
@@ -205,7 +201,7 @@ export function ProductListPage() {
                   {selectedIds.length > 0
                     ? `已选 ${selectedIds.length} 项`
                     : '请选择产品'}
-                  <ChevronDown className='ml-1 h-4 w-4' />
+                  <ChevronDown />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align='end'>
@@ -223,7 +219,7 @@ export function ProductListPage() {
             <Input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder='搜索产品名称 / 标识 / IP'
+              placeholder='搜索产品名称、标识或 IP'
               className='bg-background pr-8 pl-9'
             />
             {keyword && (
@@ -243,44 +239,31 @@ export function ProductListPage() {
         </div>
       </div>
 
-      {/* 状态 Tab（官方 productFilter：using/expiring/overdue/deleted/all + 计数） */}
+      {/* 状态筛选：与商品分类共用同一套分段控件，计数作为标签的次要信息 */}
       {loading ? (
-        <div className='flex gap-2'>
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className='h-9 w-24 rounded-full' />
-          ))}
-        </div>
+        <Skeleton className='h-12 w-full max-w-md rounded-[10px]' />
       ) : (
-        <div className='flex flex-wrap items-center gap-2'>
-          {TAB_OPTIONS.map((option) => {
-            const active = tab === option.key
-            const count = countOf(data, `${option.key}_count`)
-            return (
-              <button
-                key={option.key}
-                onClick={() => {
-                  setTab(option.key)
-                  setPage(1)
-                }}
-                className={cn(
-                  'cursor-pointer rounded-full border px-4 py-1.5 text-sm transition-colors',
-                  active
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
-                )}
-              >
-                {option.label}
-                <span
-                  className={cn(
-                    'ml-1.5 text-xs',
-                    active ? 'text-primary-foreground/80' : 'text-muted-foreground'
-                  )}
-                >
-                  {count}
+        <div className='-mx-1 overflow-x-auto px-1'>
+          <RubberSegment
+            items={TAB_OPTIONS.map((option) => ({
+              value: option.key,
+              label: (
+                <span className='inline-flex items-center gap-1.5'>
+                  {option.label}
+                  <span className='text-xs text-muted-foreground tabular-nums'>
+                    {countOf(data, `${option.key}_count`)}
+                  </span>
                 </span>
-              </button>
-            )
-          })}
+              ),
+            }))}
+            value={tab}
+            onChange={(value) => {
+              setTab(value as typeof tab)
+              setPage(1)
+            }}
+            className='w-max'
+            aria-label='产品状态筛选'
+          />
         </div>
       )}
 
@@ -299,7 +282,7 @@ export function ProductListPage() {
           <SelectContent>
             {STATUS_OPTIONS.map((item) => (
               <SelectItem key={item} value={item}>
-                {HOST_STATUS_STYLE[item]?.text ?? item}
+                {HOST_STATUS_TEXT[item] ?? item}
               </SelectItem>
             ))}
           </SelectContent>
@@ -312,12 +295,21 @@ export function ProductListPage() {
       </div>
 
       {/* 表格（官方 productList：ID/商品名称/IP/开通时间/到期时间/状态/备注） */}
-      <div className='overflow-x-auto rounded-lg border bg-background'>
+      <Card
+        className={cn(
+          'overflow-hidden py-0',
+          // 切 tab 时保留上一页数据，只用轻微降透明度提示正在刷新
+          hostsQuery.isFetching && 'opacity-60 transition-opacity duration-150'
+        )}
+      >
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className='w-12'>
-                <span onClick={(e) => e.stopPropagation()} className='inline-flex'>
+                <span
+                  onClick={(e) => e.stopPropagation()}
+                  className='inline-flex'
+                >
                   <Checkbox
                     checked={allChecked}
                     onCheckedChange={(value) => toggleSelectAll(Boolean(value))}
@@ -393,7 +385,9 @@ export function ProductListPage() {
               </TableRow>
             ) : (
               hosts.map((host) => {
-                const style = HOST_STATUS_STYLE[host.status ?? '']
+                const tone = hostStatusTone(host.status)
+                const statusText =
+                  HOST_STATUS_TEXT[host.status ?? ''] ?? host.status
                 return (
                   <TableRow
                     key={host.id}
@@ -446,12 +440,15 @@ export function ProductListPage() {
                       {formatTime(host.due_time)}
                     </TableCell>
                     <TableCell>
-                      {style ? (
+                      {tone ? (
                         <Badge
                           className='border-transparent'
-                          style={{ color: style.color, background: style.bgColor }}
+                          style={{
+                            color: tone.color,
+                            background: tone.bgColor,
+                          }}
                         >
-                          {style.text}
+                          {statusText}
                         </Badge>
                       ) : (
                         host.status
@@ -466,7 +463,7 @@ export function ProductListPage() {
             )}
           </TableBody>
         </Table>
-      </div>
+      </Card>
 
       {/* 分页（官方 pagination：每页 20/50/100） */}
       {!loading && !hostsQuery.error && data && data.count > 0 && (
@@ -502,7 +499,7 @@ export function ProductListPage() {
               上一页
             </Button>
             <span className='text-sm text-muted-foreground'>
-              {page} / {totalPages}
+              第 {page} 页，共 {totalPages} 页
             </span>
             <Button
               variant='outline'
@@ -523,7 +520,9 @@ export function ProductListPage() {
           setOpen={setBatchRenewOpen}
           ids={selectedIds}
           hasPromoCode={hasPromoCode}
-          currencyPrefix={String(commonQuery.data?.data.currency_prefix || '￥')}
+          currencyPrefix={String(
+            commonQuery.data?.data.currency_prefix || '￥'
+          )}
           onSuccess={() => {
             setSelectedIds([])
             hostsQuery.refetch()
@@ -547,18 +546,18 @@ export function ProductListPage() {
 
 // ---------- 官方 productList.js 常量（状态配色/文案） ----------
 
-const HOST_STATUS_STYLE: Record<
-  string,
-  { text: string; color: string; bgColor: string }
-> = {
-  Unpaid: { text: '未付款', color: '#F64E60', bgColor: '#FFE2E5' },
-  Pending: { text: '开通中', color: '#3699FF', bgColor: '#E1F0FF' },
-  Active: { text: '正常', color: '#1BC5BD', bgColor: '#C9F7F5' },
-  Suspended: { text: '已暂停', color: '#F99600', bgColor: '#FFF4DE' },
-  Deleted: { text: '已删除', color: '#9696A3', bgColor: '#F2F2F7' },
-  Failed: { text: '开通失败', color: '#3699FF', bgColor: '#E1F0FF' },
-  Grace: { text: '宽限', color: '#ffda16', bgColor: '#fff9d9' },
-  Keep: { text: '保留', color: '#ffad16', bgColor: '#fff2d9' },
+/**
+ * 官方 product_list.js 状态文案；配色统一取 host-status-tone.ts（已压暗到 ≥4.5:1）。
+ */
+const HOST_STATUS_TEXT: Record<string, string> = {
+  Unpaid: '未付款',
+  Pending: '开通中',
+  Active: '正常',
+  Suspended: '已暂停',
+  Deleted: '已删除',
+  Failed: '开通失败',
+  Grace: '宽限',
+  Keep: '保留',
 }
 
 const STATUS_OPTIONS = [

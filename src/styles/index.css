@@ -37,7 +37,9 @@
 
 /* 显式 CSS 类确保动态类名 font-puhui 一定被编译产出（Tailwind v4 按需生成） */
 .font-puhui {
-  font-family: 'AlibabaPuHuiTi-3', 'PingFang SC', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'sans-serif';
+  font-family:
+    'AlibabaPuHuiTi-3', 'PingFang SC', 'Microsoft YaHei', 'SimHei', 'Heiti SC',
+    'sans-serif';
 }
 
 @layer base {
@@ -79,10 +81,100 @@
   }
 }
 
-/* Sonner only supports viewport edges. This class provides the build-time page-center option. */
+/* 卡片基类布局（见 components/ui/card.tsx 里的说明）。
+   放在 components 层：Tailwind v4 的 utilities 层声明在 components 之后，
+   于是 `<Card className='p-5 sm:p-6'>`、`gap-3`、`py-4` 这些调用方覆盖能正常生效，
+   不会再被基类的 `gap-6` / `py-6` 反压。
+   用 padding-top/bottom 而不是 padding-block：`p-*` 展开的是物理长属性，
+   二者落在同一组长属性上，才真正参与先后比较。 */
+@layer components {
+  [data-slot='card'] {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 6);
+    padding-top: calc(var(--spacing) * 6);
+    padding-bottom: calc(var(--spacing) * 6);
+    color: var(--color-card-foreground);
+  }
+}
+
+/* 触摸设备的最小可点尺寸。
+   桌面鼠标下按钮 32–36px 没问题，手指不行：iOS 默认 44×44、最小 28×28。
+   只在 pointer: coarse 生效，鼠标环境的高度不变，桌面密度不受影响。
+   用 min-height / min-width 而不是 height：`size-8`、`h-8` 这类写法仍然决定
+   视觉盒子，min-* 只会在更短的场合把它托到 44，不会把已经更高的控件压矮。 */
+@media (pointer: coarse) {
+  [data-slot='button'],
+  [data-slot='input'],
+  [data-slot='select-trigger'],
+  [data-slot='password-toggle'] {
+    min-height: 44px;
+  }
+
+  [data-slot='button'][data-size='icon'],
+  [data-slot='password-toggle'],
+  [data-slot='checkbox'] {
+    min-width: 44px;
+  }
+
+  /* 表格行内的操作按钮：44px 宽度会让操作列吃掉正文宽度，
+     这里只保证 44px 高度，宽度留 36px，靠行间距避免误触。 */
+  [data-slot='table'] [data-slot='button'][data-size='icon'] {
+    min-width: 36px;
+  }
+}
+
+/* 减少动效：全站统一兜底。
+   这段不放在 @layer 里——无层级的规则优先于 utilities 层，
+   所以 Dialog / Popover / Dropdown 的 animate-in、以及各处的 transition
+   都会被压成瞬时完成，不需要逐个组件补 motion-reduce: 变体。
+   `animate-spin` 单独放行：它是持续性的进度指示，不是装饰性动效，
+   冻住会让「正在加载」看起来像卡死。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* ── Toast 落点 ──────────────────────────────────────────────────────
+   Sonner 只认视口四边。原来的 bottom-right 在外围视野里：2560px 宽时表格行
+   操作点 x≈1300、y≈700，toast 落在 x≈2300 贴底，做完操作视线根本不经过那里。
+   这里只改落点：顶栏下方、内容列轴线居中并向下堆叠。
+
+   轴线由 ClientLayout 量出来写到根元素：--furll-toast-anchor-x 是内容列中点，
+   --furll-toast-top 是顶栏下沿加 16px。侧边栏折叠/展开时中轴跟着走；登录页、
+   官网这类没有侧边栏的页面拿不到变量，回落到视口居中、84px。
+   外观（尺寸、圆角、投影、配色）保持原样，不做改动。 */
+[data-sonner-toaster][data-y-position='top'] {
+  top: var(--furll-toast-top, 84px) !important;
+  bottom: auto !important;
+}
+
+@media screen and (min-width: 768px) {
+  [data-sonner-toaster][data-x-position='center'] {
+    left: var(--furll-toast-anchor-x, 50%) !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+}
+
+/* 旧的「页面正中」选项：垂直中点，水平同样走内容列轴线 */
 [data-sonner-toaster].toaster-center {
   top: 50% !important;
   bottom: auto !important;
+}
+
+[data-sonner-toaster].toaster-center[data-x-position='center'] {
   transform: translate(-50%, -50%) !important;
 }
 
@@ -91,7 +183,9 @@
   padding: 14px 16px !important;
   border-width: 1px !important;
   border-radius: 10px !important;
-  box-shadow: 0 10px 30px rgb(15 23 42 / 18%), 0 2px 8px rgb(15 23 42 / 10%) !important;
+  box-shadow:
+    0 10px 30px rgb(15 23 42 / 18%),
+    0 2px 8px rgb(15 23 42 / 10%) !important;
   font-size: 14px !important;
   font-weight: 500 !important;
 }
@@ -129,6 +223,24 @@
   scrollbar-width: none; /* Firefox */
 }
 
+/* 侧边栏滚动条：细条 + 透明轨道，240px 栏宽里不抢视觉 */
+@utility sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 16%, transparent)
+    transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--foreground) 16%, transparent);
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
 @utility faded-bottom {
   @apply after:pointer-events-none after:absolute after:inset-s-0 after:bottom-0 after:hidden after:h-32 after:w-full after:rounded-b-2xl after:bg-[linear-gradient(180deg,transparent_10%,var(--background)_70%)] md:after:block;
 }
@@ -138,27 +250,41 @@
   overflow: hidden;
 }
 .CollapsibleContent[data-state='open'] {
-  animation: slideDown 300ms ease-out;
+  animation: slideDown 260ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 .CollapsibleContent[data-state='closed'] {
-  animation: slideUp 300ms ease-out;
+  animation: slideUp 200ms cubic-bezier(0.4, 0, 1, 1);
 }
 
 @keyframes slideDown {
   from {
     height: 0;
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
   }
   to {
     height: var(--radix-collapsible-content-height);
+    opacity: 1;
   }
 }
 
 @keyframes slideUp {
   from {
     height: var(--radix-collapsible-content-height);
+    opacity: 1;
   }
   to {
     height: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .CollapsibleContent[data-state='open'],
+  .CollapsibleContent[data-state='closed'] {
+    animation: none;
   }
 }
 

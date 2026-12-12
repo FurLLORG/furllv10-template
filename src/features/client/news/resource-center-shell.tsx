@@ -1,15 +1,12 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { useNewsLang } from '@/hooks/use-news-lang'
 import { useAddons } from '@/hooks/use-addons'
-import {
-  ResourceLayout,
-  type ResourceTabKey,
-} from './resource-layout'
-import { useHidePageScrollbar } from './use-hide-page-scrollbar'
-import { ResourceCenterBody } from './resource-center'
-import { HelpCenterBody } from './help-center'
+import { useNewsLang } from '@/hooks/use-news-lang'
 import { FileDownloadBody } from './file-download'
+import { HelpCenterBody } from './help-center'
+import { ResourceCenterBody } from './resource-center'
+import { ResourceLayout, type ResourceTabKey } from './resource-layout'
+import { useHidePageScrollbar } from './use-hide-page-scrollbar'
 
 const RESOURCE_PLUGIN_NAMES = {
   help: 'idcsmarthelp',
@@ -50,14 +47,18 @@ export function ResourceCenterShell({
     installed.push('download')
 
   // 激活 tab 优先级：当前 URL 插件 ID → 入口 initialActive → 第一个已安装资源 tab
-  const activeFromUrl = (Object.keys(RESOURCE_PLUGIN_NAMES) as ResourceTabKey[]).find(
-    (key) => String(pluginId(RESOURCE_PLUGIN_NAMES[key])) === String(currentPluginId)
+  const activeFromUrl = (
+    Object.keys(RESOURCE_PLUGIN_NAMES) as ResourceTabKey[]
+  ).find(
+    (key) =>
+      String(pluginId(RESOURCE_PLUGIN_NAMES[key])) === String(currentPluginId)
   )
-  const active: ResourceTabKey = activeFromUrl && installed.includes(activeFromUrl)
-    ? activeFromUrl
-    : installed.includes(initialActive)
-      ? initialActive
-      : (installed[0] ?? 'news')
+  const active: ResourceTabKey =
+    activeFromUrl && installed.includes(activeFromUrl)
+      ? activeFromUrl
+      : installed.includes(initialActive)
+        ? initialActive
+        : (installed[0] ?? 'news')
   const [keywords, setKeywords] = useState('')
   const [appliedKeywords, setAppliedKeywords] = useState('')
 
@@ -94,8 +95,12 @@ export function ResourceCenterShell({
       labels={labels}
       onTabChange={handleTabChange}
     >
-      {active === 'help' && <HelpCenterBody appliedKeywords={appliedKeywords} />}
-      {active === 'news' && <ResourceCenterBody appliedKeywords={appliedKeywords} />}
+      {active === 'help' && (
+        <HelpCenterBody appliedKeywords={appliedKeywords} />
+      )}
+      {active === 'news' && (
+        <ResourceCenterBody appliedKeywords={appliedKeywords} />
+      )}
       {active === 'download' && (
         <FileDownloadBody appliedKeywords={appliedKeywords} />
       )}

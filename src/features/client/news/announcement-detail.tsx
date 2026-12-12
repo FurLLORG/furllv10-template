@@ -1,13 +1,18 @@
 import { useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation, useNavigate, useParams } from '@tanstack/react-router'
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+} from '@tanstack/react-router'
 import { fetchAnnouncementDetail, fetchCommon } from '@/api'
-import { useAddons } from '@/hooks/use-addons'
-import { useAnnouncementLang } from '@/hooks/use-announcement-lang'
+import { ArrowLeft, ArrowRight, ChevronLeft, Megaphone } from 'lucide-react'
 import { getErrorMessage } from '@/lib/api'
 import { decodeNewsContent } from '@/lib/news-content'
 import { sanitizeHtml } from '@/lib/sanitize-html'
-import { ArrowLeft, ArrowRight, ChevronLeft, Megaphone } from 'lucide-react'
+import { useAddons } from '@/hooks/use-addons'
+import { useAnnouncementLang } from '@/hooks/use-announcement-lang'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -84,18 +89,16 @@ export function AnnouncementDetailPage() {
     })
   }
 
-  const hasPrev =
-    announcement?.prev && typeof announcement.prev.id === 'number'
-  const hasNext =
-    announcement?.next && typeof announcement.next.id === 'number'
+  const hasPrev = announcement?.prev && typeof announcement.prev.id === 'number'
+  const hasNext = announcement?.next && typeof announcement.next.id === 'number'
 
   return (
-    <Card className='overflow-hidden'>
+    <Card className='overflow-hidden py-0'>
       {/* 官方 main-card-title：返回图标 + 公告中心 */}
       <div className='border-b p-4 sm:p-6'>
         <Link
           to={sourceUrl}
-          className='inline-flex cursor-pointer items-center gap-2 text-[28px] text-[#171725]'
+          className='inline-flex cursor-pointer items-center gap-2 text-2xl font-bold tracking-tight'
         >
           <ChevronLeft className='h-6 w-6 text-primary' />
           公告中心
@@ -131,14 +134,14 @@ export function AnnouncementDetailPage() {
             {t('news_text7', '暂无数据')}
           </div>
         ) : (
-          /* 官方 new-box：居中带边框内容卡（宽 1033px） */
-          <div className='mx-auto w-full max-w-[1033px] border border-[#e6e7eb] px-[30px] py-[40px] sm:px-[50px]'>
+          /* 内容区：外层 Card 已提供边界，正文不再叠一层边框 */
+          <div className='mx-auto w-full max-w-[1033px]'>
             {/* 标题 */}
-            <h1 className='mb-[14px] text-[28px] leading-[1.2] text-[#1e2736]'>
+            <h1 className='mb-3 text-2xl leading-snug font-bold'>
               {announcement.title}
             </h1>
-            {/* 时间 + 关键字（官方 .time） */}
-            <p className='mb-[40px] text-[14px] text-[#8692b0]'>
+            {/* 时间 + 关键字 */}
+            <p className='mb-10 text-sm text-muted-foreground'>
               {t('news_text16', '发布时间')}：
               {formatDate(
                 (announcement.create_time as number) || announcement.update_time
@@ -153,7 +156,7 @@ export function AnnouncementDetailPage() {
 
             {/* 内容（官方 shadowContent 渲染 HTML，img max-width:100%；content 为实体编码需先解码再清洗） */}
             <div
-              className='text-sm leading-7 break-all [&_p]:m-0 [&_a]:text-primary [&_img]:mx-auto [&_img]:h-auto [&_img]:w-auto [&_img]:max-w-full [&_table]:w-full [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5'
+              className='text-sm leading-7 break-all [&_a]:text-primary [&_img]:mx-auto [&_img]:h-auto [&_img]:w-auto [&_img]:max-w-full [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:m-0 [&_table]:w-full [&_ul]:list-disc [&_ul]:pl-5'
               dangerouslySetInnerHTML={{
                 __html: sanitizeHtml(decodeNewsContent(announcement.content)),
               }}
@@ -162,7 +165,7 @@ export function AnnouncementDetailPage() {
             {/* 附件（官方 news_annex） */}
             {Array.isArray(announcement.attachment) &&
               announcement.attachment.length > 0 && (
-                <div className='mt-[30px] text-[14px] leading-[24px]'>
+                <div className='mt-8 text-sm leading-6'>
                   <p className='font-medium'>{t('news_text8', '附件')}：</p>
                   {announcement.attachment.map((item, index) => (
                     <p key={`${item.url}-${index}`}>
@@ -170,7 +173,7 @@ export function AnnouncementDetailPage() {
                         href={item.url}
                         target='_blank'
                         rel='noopener noreferrer'
-                        className='text-[#333] underline-offset-4 hover:text-primary hover:underline'
+                        className='text-foreground underline-offset-4 hover:text-primary hover:underline'
                       >
                         {item.name}
                       </a>
@@ -180,17 +183,17 @@ export function AnnouncementDetailPage() {
               )}
 
             {/* 上/下一篇（官方 .page .link，左右各 50%） */}
-            <div className='mt-[30px] overflow-hidden border-t pt-[30px]'>
+            <div className='mt-8 overflow-hidden border-t pt-8'>
               <div className='float-left w-1/2 pr-2'>
                 {hasPrev && (
                   <button
                     type='button'
                     onClick={() => goDetail(announcement.prev!.id)}
-                    className='flex w-full min-w-0 items-center gap-1.5 text-start text-[14px] text-[#4e5259]'
+                    className='flex w-full min-w-0 items-center gap-1.5 text-start text-sm text-muted-foreground'
                   >
-                    <ArrowLeft className='h-4 w-4 shrink-0 text-[#8692b0]' />
+                    <ArrowLeft className='h-4 w-4 shrink-0 text-muted-foreground' />
                     <span className='min-w-0 truncate'>
-                      <span className='text-[#8692b0]'>
+                      <span className='text-muted-foreground'>
                         {t('news_text9', '上一篇')}：
                       </span>
                       {announcement.prev!.title}
@@ -203,15 +206,15 @@ export function AnnouncementDetailPage() {
                   <button
                     type='button'
                     onClick={() => goDetail(announcement.next!.id)}
-                    className='flex w-full min-w-0 items-center justify-end gap-1.5 text-start text-[14px] text-[#4e5259]'
+                    className='flex w-full min-w-0 items-center justify-end gap-1.5 text-start text-sm text-muted-foreground'
                   >
                     <span className='min-w-0 truncate'>
-                      <span className='text-[#8692b0]'>
+                      <span className='text-muted-foreground'>
                         {t('news_text10', '下一篇')}：
                       </span>
                       {announcement.next!.title}
                     </span>
-                    <ArrowRight className='h-4 w-4 shrink-0 text-[#8692b0]' />
+                    <ArrowRight className='h-4 w-4 shrink-0 text-muted-foreground' />
                   </button>
                 )}
               </div>

@@ -8,12 +8,13 @@ import {
   type HelpDetail,
   type HelpGroupItem,
 } from '@/api'
-import { useAddons } from '@/hooks/use-addons'
-import { useHelpLang } from '@/hooks/use-plugin-lang'
+import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react'
 import { getErrorMessage } from '@/lib/api'
 import { sanitizeHtml } from '@/lib/sanitize-html'
 import { cn } from '@/lib/utils'
-import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react'
+import { useAddons } from '@/hooks/use-addons'
+import { useHelpLang } from '@/hooks/use-plugin-lang'
+import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ResourceLayout, RetryButton } from './resource-layout'
 
@@ -48,7 +49,9 @@ export function HelpTotalPage() {
   const helpPluginId = useMemo(
     () =>
       currentPluginId ||
-      String(addons.find((a) => a.name.toLowerCase() === 'idcsmarthelp')?.id ?? ''),
+      String(
+        addons.find((a) => a.name.toLowerCase() === 'idcsmarthelp')?.id ?? ''
+      ),
     [currentPluginId, addons]
   )
 
@@ -145,37 +148,42 @@ export function HelpTotalPage() {
       }}
     >
       <div className='p-4 sm:p-6'>
-        {/* 子导航：首页 / 所有文档（官方 top-menu） */}
-        <div className='mb-[20px]'>
-          <ul className='space-y-[20px]'>
-            <li
-              className='cursor-pointer border-l-[3px] border-[#e6e7eb] pl-[11px] text-[16px] leading-none text-[#1e2736]'
-              onClick={toSource}
-            >
-              {t('source_title1', '首页')}
+        {/* 子导航：首页 / 所有文档 */}
+        <nav aria-label='文档导航' className='mb-4'>
+          <ul className='flex flex-wrap items-center gap-4 text-sm'>
+            <li>
+              <button
+                type='button'
+                className='cursor-pointer text-muted-foreground transition-colors hover:text-foreground'
+                onClick={toSource}
+              >
+                {t('source_title1', '首页')}
+              </button>
             </li>
-            <li className='cursor-pointer border-l-[3px] border-primary pl-[11px] text-[16px] leading-none text-primary'>
-              {t('source_title2', '所有文档')}
+            <li>
+              <span aria-current='page' className='font-medium text-primary'>
+                {t('source_title2', '所有文档')}
+              </span>
             </li>
           </ul>
-        </div>
+        </nav>
 
         {searchEmpty && (
-          <p className='mb-4 text-center text-sm text-warning'>
+          <p className='mb-4 text-center text-sm text-amber-700 dark:text-amber-400'>
             {t('help_search_empty', '查询结果为空！')}
           </p>
         )}
 
-        {/* 主体：左目录 + 右详情（官方 main-card-content flex） */}
-        <div className='flex flex-col gap-6 lg:flex-row lg:items-start'>
+        {/* 主体：左目录 + 右详情 */}
+        <div className='flex flex-col gap-4 lg:flex-row lg:items-start'>
           {/* 左：文档目录 */}
-          <aside className='w-full shrink-0 rounded-[3px] border border-[#e6e7eb] lg:w-[337px]'>
-            <div className='h-[57px] rounded-t-[3px] bg-[#f7f7f7] pt-[25px] pl-[20px] text-[24px] leading-[30px] text-[#1e2736]'>
+          <Card className='w-full shrink-0 gap-3 p-4 lg:w-80'>
+            <p className='text-sm font-medium text-muted-foreground'>
               {t('source_title3', '文档目录')}
-            </div>
-            <div className='p-2'>
+            </p>
+            <div>
               {listQuery.isLoading ? (
-                <div className='space-y-2 p-2'>
+                <div className='space-y-2'>
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Skeleton key={i} className='h-8 w-full' />
                   ))}
@@ -202,12 +210,12 @@ export function HelpTotalPage() {
                 ))
               )}
             </div>
-          </aside>
+          </Card>
 
           {/* 右：详情 */}
           <section className='min-w-0 flex-1 overflow-x-auto'>
             {detailQuery.isLoading ? (
-              <div className='space-y-3 border border-[#e6e7eb] p-[30px]'>
+              <Card className='gap-3 p-4 sm:p-6'>
                 <Skeleton className='h-7 w-2/3' />
                 <Skeleton className='h-4 w-48' />
                 <div className='space-y-2 pt-4'>
@@ -215,16 +223,16 @@ export function HelpTotalPage() {
                   <Skeleton className='h-4 w-full' />
                   <Skeleton className='h-4 w-5/6' />
                 </div>
-              </div>
+              </Card>
             ) : detailQuery.error ? (
-              <div className='flex flex-col items-center gap-3 border border-[#e6e7eb] py-16 text-center text-sm text-muted-foreground'>
+              <Card className='items-center gap-3 py-16 text-center text-sm text-muted-foreground'>
                 <p>文档详情加载失败：{getErrorMessage(detailQuery.error)}</p>
                 <RetryButton onClick={() => detailQuery.refetch()} />
-              </div>
+              </Card>
             ) : !detail ? (
-              <div className='flex h-64 items-center justify-center border border-[#e6e7eb] text-sm text-muted-foreground'>
+              <Card className='h-64 items-center justify-center text-sm text-muted-foreground'>
                 请选择左侧文档查看详情
-              </div>
+              </Card>
             ) : (
               <HelpDetailView detail={detail} onSelect={selectDoc} />
             )}
@@ -254,11 +262,14 @@ function HelpGroup({
       <button
         type='button'
         onClick={onToggle}
-        className='flex w-full cursor-pointer items-center justify-between truncate rounded-md px-3 py-2 text-start text-sm text-[#1e2736] transition-colors hover:bg-accent'
+        className='flex w-full cursor-pointer items-center justify-between truncate rounded-md px-3 py-2 text-start text-sm text-foreground transition-colors hover:bg-accent'
       >
         <span className='truncate font-medium'>{group.name}</span>
         <ChevronDown
-          className={cn('h-4 w-4 shrink-0 transition-transform', expanded && 'rotate-180')}
+          className={cn(
+            'h-4 w-4 shrink-0 transition-transform',
+            expanded && 'rotate-180'
+          )}
         />
       </button>
       {expanded && (
@@ -271,7 +282,9 @@ function HelpGroup({
               onClick={() => onSelect(help.id)}
               className={cn(
                 'w-full cursor-pointer truncate rounded px-2 py-1.5 text-start text-sm transition-colors hover:bg-accent',
-                activeId === help.id ? 'font-medium text-primary' : 'text-[#1e2736]'
+                activeId === help.id
+                  ? 'font-medium text-primary'
+                  : 'text-foreground'
               )}
             >
               {help.title}
@@ -297,13 +310,11 @@ function HelpDetailView({
 
   return (
     <div>
-      <div className='rounded-[3px] border border-[#e6e7eb] px-[30px] py-[24px]'>
+      <Card className='gap-0 p-4 sm:p-6'>
         {/* 标题 */}
-        <h1 className='text-[28px] leading-[28px] font-bold text-[#1e2736]'>
-          {detail.title}
-        </h1>
+        <h1 className='text-2xl leading-tight font-bold'>{detail.title}</h1>
         {/* 更新时间 + 关键字 */}
-        <div className='mt-[14px] flex flex-wrap items-center gap-x-[20px] text-[14px] text-[#8692b0]'>
+        <div className='mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground'>
           <span>
             {t('source_text1', '更新时间')}：
             {formatDate((detail.update_time as number) || detail.create_time)}
@@ -316,15 +327,13 @@ function HelpDetailView({
         </div>
         {/* 内容 */}
         <div
-          className='mt-[42px] text-sm leading-7 break-words [&_p]:m-0 [&_a]:text-primary [&_img]:mx-auto [&_img]:h-auto [&_img]:w-auto [&_img]:max-w-full [&_table]:w-full [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5'
+          className='mt-8 text-sm leading-7 break-words [&_a]:text-primary [&_img]:mx-auto [&_img]:h-auto [&_img]:w-auto [&_img]:max-w-full [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:m-0 [&_table]:w-full [&_ul]:list-disc [&_ul]:pl-5'
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(detail.content) }}
         />
         {/* 附件 */}
         {Array.isArray(detail.attachment) && detail.attachment.length > 0 && (
-          <div className='mt-[42px] flex flex-wrap items-center gap-[20px] text-sm'>
-            <span className='font-medium'>
-              {t('source_text3', '附件')}：
-            </span>
+          <div className='mt-8 flex flex-wrap items-center gap-5 text-sm'>
+            <span className='font-medium'>{t('source_text3', '附件')}：</span>
             {detail.attachment.map((item, index) => (
               <a
                 key={`${item.url}-${index}`}
@@ -337,15 +346,15 @@ function HelpDetailView({
             ))}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* 上/下一篇 */}
-      <div className='mt-[20px] flex justify-between text-[14px]'>
+      <div className='mt-4 flex justify-between gap-4 text-sm'>
         {hasPrev ? (
           <button
             type='button'
             onClick={() => hasPrev && onSelect(detail.prev!.id as number)}
-            className='flex min-w-0 cursor-pointer items-center gap-1 text-[#4e5259] transition-colors hover:text-primary'
+            className='flex min-w-0 cursor-pointer items-center gap-1 text-muted-foreground transition-colors hover:text-primary'
           >
             <ArrowLeft className='h-4 w-4 shrink-0' />
             <span className='truncate'>
@@ -360,7 +369,7 @@ function HelpDetailView({
           <button
             type='button'
             onClick={() => hasNext && onSelect(detail.next!.id as number)}
-            className='flex min-w-0 cursor-pointer items-center gap-1 text-[#4e5259] transition-colors hover:text-primary'
+            className='flex min-w-0 cursor-pointer items-center gap-1 text-muted-foreground transition-colors hover:text-primary'
           >
             <span className='truncate'>
               {t('source_text5', '下一篇：')}

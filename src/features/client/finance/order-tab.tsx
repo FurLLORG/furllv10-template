@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { fetchCommon } from '@/api'
 import {
   ChevronDown,
   ChevronRight,
@@ -9,6 +9,7 @@ import {
   Search as SearchIcon,
   X,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   batchDeleteOrders,
   combineOrders,
@@ -18,7 +19,6 @@ import {
   fetchOrders,
   type OrderItem,
 } from '@/api/finance'
-import { fetchCommon } from '@/api'
 import { getErrorMessage, type ApiResponse } from '@/lib/api'
 import { useClientLang } from '@/hooks/use-client-lang'
 import {
@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
@@ -79,7 +80,11 @@ const ORDER_TYPES = [
   { value: 'upgrade', key: 'finance_text14', fallback: '升降级订单' },
   { value: 'artificial', key: 'finance_text15', fallback: '人工订单' },
   { value: 'recharge', key: 'finance_text16', fallback: '充值订单' },
-  { value: 'change_billing_cycle', key: 'coin_text136', fallback: '按需转包年包月' },
+  {
+    value: 'change_billing_cycle',
+    key: 'coin_text136',
+    fallback: '按需转包年包月',
+  },
 ]
 
 const TIPS_LIST: Array<{
@@ -89,8 +94,18 @@ const TIPS_LIST: Array<{
   sub?: string
 }> = [
   { color: '#0058FF', label: 'finance_text12', fallback: '新订单' },
-  { color: '#3DD598', label: 'finance_text13', fallback: '续费订单', sub: 'demand_text5' },
-  { color: '#F0142F', label: 'finance_text14', fallback: '升降级订单', sub: 'demand_text6' },
+  {
+    color: '#3DD598',
+    label: 'finance_text13',
+    fallback: '续费订单',
+    sub: 'demand_text5',
+  },
+  {
+    color: '#F0142F',
+    label: 'finance_text14',
+    fallback: '升降级订单',
+    sub: 'demand_text6',
+  },
   { color: '#F99600', label: 'finance_text15', fallback: '人工订单' },
   { color: '#9C27B0', label: 'finance_text16', fallback: '充值订单' },
 ]
@@ -135,7 +150,9 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
     queryFn: fetchCommon,
     retry: false,
   })
-  const commonData = commonQuery.data?.data as Record<string, unknown> | undefined
+  const commonData = commonQuery.data?.data as
+    | Record<string, unknown>
+    | undefined
   const currencyPrefix = (commonData?.currency_prefix as string) || ''
   const currencySuffix = (commonData?.currency_suffix as string) || ''
 
@@ -194,7 +211,8 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
     row.status !== 'Paid' && row.status !== 'Refunded'
   const pageSelectable = list.filter(selectable)
   const allSelected =
-    pageSelectable.length > 0 && pageSelectable.every((r) => selectedIds.has(r.id))
+    pageSelectable.length > 0 &&
+    pageSelectable.every((r) => selectedIds.has(r.id))
   const someSelected = pageSelectable.some((r) => selectedIds.has(r.id))
 
   function toggleSelect(id: number, checked: boolean) {
@@ -231,7 +249,10 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
     try {
       const res = await fetchOrderDetail(row.id)
       if (res.status === 200) {
-        setExpanded((prev) => ({ ...prev, [row.id]: res.data.order.items ?? [] }))
+        setExpanded((prev) => ({
+          ...prev,
+          [row.id]: res.data.order.items ?? [],
+        }))
       }
     } catch (error) {
       toast.error(getErrorMessage(error))
@@ -296,6 +317,11 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
   }
 
   // 删除确认（官方 suerDelOrder / handelDeleteOrder / handelBatchDel）
+  //
+  // 魔方 API 的「拒绝」是 HTTP 200 + body.status=400（例如 OrderModel::cancelOrder
+  // 里订单下产品不是未支付状态时返回 order_host_not_unpaid）。这里必须判
+  // body.status，否则放弃取消的失败提示会被渲染成绿色成功提示，
+  // 既误导人又让提示失去被注意的价值。
   async function confirmDelete() {
     if (!deleteState) return
     setDeleting(true)
@@ -303,6 +329,10 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
       if (deleteState.mode === 'single') {
         const { id } = deleteState
         const res = await deleteOrder(id)
+        if (res.status !== 200) {
+          toast.error(res.msg || t('finance_text133', '删除失败'))
+          return
+        }
         setSelectedIds((prev) => {
           const next = new Set(prev)
           next.delete(id)
@@ -313,7 +343,9 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
           delete next[id]
           return next
         })
-        queryClient.setQueryData<ApiResponse<{ list: OrderItem[]; count: number }>>(
+        queryClient.setQueryData<
+          ApiResponse<{ list: OrderItem[]; count: number }>
+        >(
           ['finance-orders', page, limit, appliedKeyword, status, type],
           (old) => {
             if (!old) return old
@@ -330,6 +362,10 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
         toast.success(res.msg || t('finance_text133', '删除成功'))
       } else {
         const res = await batchDeleteOrders([...selectedIds])
+        if (res.status !== 200) {
+          toast.error(res.msg || t('finance_text133', '删除失败'))
+          return
+        }
         setSelectedIds(new Set())
         setExpanded({})
         listQuery.refetch()
@@ -362,11 +398,13 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
           </Badge>
         )
       case 'Refunded':
-        return <Badge variant='secondary'>{t('finance_text17', '已退款')}</Badge>
+        return (
+          <Badge variant='secondary'>{t('finance_text17', '已退款')}</Badge>
+        )
       case 'WaitUpload':
       case 'WaitReview':
         return (
-          <Badge className='border-transparent bg-amber-500/10 text-amber-600'>
+          <Badge className='border-transparent bg-amber-500/10 text-amber-700 dark:text-amber-400'>
             {t(ORDER_STATUS_TEXT[row.status], '')}
           </Badge>
         )
@@ -379,7 +417,9 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
       default: {
         if (row.host_status) {
           const key = HOST_STATUS[row.host_status]
-          return <Badge variant='secondary'>{key ? t(key) : row.host_status}</Badge>
+          return (
+            <Badge variant='secondary'>{key ? t(key) : row.host_status}</Badge>
+          )
         }
         return <span className='text-muted-foreground'>--</span>
       }
@@ -392,12 +432,18 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
     if (row.gateway) {
       if ((row.credit ?? 0) > 0) {
         if (row.gateway_sign === 'credit') {
-          return <span className='text-amber-600'>{t('finance_text5', '余额')}</span>
+          return (
+            <span className='text-amber-700 dark:text-amber-400'>
+              {t('finance_text5', '余额')}
+            </span>
+          )
         }
         return (
           <span>
-            <span className='text-amber-600'>{t('finance_text5', '余额')}</span>+
-            {row.gateway}
+            <span className='text-amber-700 dark:text-amber-400'>
+              {t('finance_text5', '余额')}
+            </span>
+            +{row.gateway}
           </span>
         )
       }
@@ -414,7 +460,12 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant='ghost' size='icon' className='h-8 w-8'>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='h-8 w-8'
+            aria-label={t('finance_btn_more', '更多操作')}
+          >
             <MoreHorizontal className='h-4 w-4' />
           </Button>
         </DropdownMenuTrigger>
@@ -458,138 +509,173 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
       const key = HOST_STATUS[child.host_status]
       return <span>{key ? t(key) : child.host_status}</span>
     }
-    if (child.status) return <span>{t(ORDER_STATUS_TEXT[child.status] ?? '', child.status)}</span>
+    if (child.status)
+      return (
+        <span>{t(ORDER_STATUS_TEXT[child.status] ?? '', child.status)}</span>
+      )
     return <span>--</span>
   }
 
   return (
-    <div className='space-y-3'>
-      {/* 工具栏：合并/删除/导出 + 图例 + 筛选 */}
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <div className='flex flex-wrap items-center gap-2'>
-          {hasCombine && (
-            <Button size='sm' onClick={handleCombine} disabled={combining}>
-              {combining && <Loader2 className='mr-1 h-3.5 w-3.5 animate-spin' />}
-              {t('finance_btn10', '合并支付')}
+    <Card className='p-5 sm:p-6'>
+      <div className='space-y-3'>
+        {/* 工具栏：合并/删除/导出 + 图例 + 筛选 */}
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <div className='flex flex-wrap items-center gap-2'>
+            {hasCombine && (
+              <Button size='sm' onClick={handleCombine} disabled={combining}>
+                {combining && (
+                  <Loader2 className='mr-1 h-3.5 w-3.5 animate-spin' />
+                )}
+                {t('finance_btn10', '合并支付')}
+              </Button>
+            )}
+            <Button
+              size='sm'
+              variant='destructive'
+              onClick={handleBatchDeleteClick}
+            >
+              {t('batch_delete', '批量删除')}
             </Button>
-          )}
-          <Button size='sm' variant='destructive' onClick={handleBatchDeleteClick}>
-            {t('batch_delete', '批量删除')}
-          </Button>
-          <Button
-            size='sm'
-            variant='outline'
-            onClick={handleExport}
-            disabled={exporting}
-          >
-            {exporting && <Loader2 className='mr-1 h-3.5 w-3.5 animate-spin' />}
-            {t('batch_export', '导出订单列表')}
-          </Button>
-          <div className='ml-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground'>
-            {TIPS_LIST.map((item) => (
-              <span key={item.color} className='inline-flex items-center gap-1.5'>
-                <span className='size-2 rounded-full' style={{ background: item.color }} />
-                {t(item.label, item.fallback)}
-                {item.sub ? `/${t(item.sub)}` : ''}
-              </span>
-            ))}
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={handleExport}
+              disabled={exporting}
+            >
+              {exporting && (
+                <Loader2 className='mr-1 h-3.5 w-3.5 animate-spin' />
+              )}
+              {t('batch_export', '导出订单列表')}
+            </Button>
+            <div className='ml-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground'>
+              {TIPS_LIST.map((item) => (
+                <span
+                  key={item.color}
+                  className='inline-flex items-center gap-1.5'
+                >
+                  <span
+                    className='size-2 rounded-full'
+                    style={{ background: item.color }}
+                  />
+                  {t(item.label, item.fallback)}
+                  {item.sub ? `/${t(item.sub)}` : ''}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className='flex flex-wrap items-center gap-2'>
+            <Select
+              value={type || 'all'}
+              onValueChange={(v) => {
+                setType(v === 'all' ? '' : v)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className='w-36'>
+                <SelectValue placeholder={t('finance_label22', '订单类型')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>{t('finance_btn5', '全部')}</SelectItem>
+                {ORDER_TYPES.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {t(item.key, item.fallback)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={status || 'all'}
+              onValueChange={(v) => {
+                setStatus(v === 'all' ? '' : v)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className='w-32'>
+                <SelectValue placeholder={t('finance_label4', '状态')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>{t('finance_btn5', '全部')}</SelectItem>
+                <SelectItem value='Unpaid'>
+                  {t('finance_text3', '未付款')}
+                </SelectItem>
+                <SelectItem value='Paid'>
+                  {t('finance_text4', '已付款')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <form
+              className='relative'
+              onSubmit={(e) => {
+                e.preventDefault()
+                setAppliedKeyword(keyword.trim())
+                setPage(1)
+              }}
+            >
+              <button
+                type='submit'
+                aria-label='搜索'
+                className='absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+              >
+                <SearchIcon className='h-4 w-4' />
+              </button>
+              <Input
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder={t('cloud_tip_2', '请输入你需要搜索的内容')}
+                className='h-9 w-56 bg-background pr-7 pl-9'
+              />
+              {keyword && (
+                <button
+                  type='button'
+                  aria-label='清除搜索'
+                  onClick={() => {
+                    setKeyword('')
+                    setAppliedKeyword('')
+                    setPage(1)
+                  }}
+                  className='absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                >
+                  <X className='h-4 w-4' />
+                </button>
+              )}
+            </form>
           </div>
         </div>
 
-        <div className='flex flex-wrap items-center gap-2'>
-          <Select
-            value={type || 'all'}
-            onValueChange={(v) => {
-              setType(v === 'all' ? '' : v)
-              setPage(1)
-            }}
-          >
-            <SelectTrigger className='w-36'>
-              <SelectValue placeholder={t('finance_label22', '订单类型')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='all'>{t('finance_btn5', '全部')}</SelectItem>
-              {ORDER_TYPES.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {t(item.key, item.fallback)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={status || 'all'}
-            onValueChange={(v) => {
-              setStatus(v === 'all' ? '' : v)
-              setPage(1)
-            }}
-          >
-            <SelectTrigger className='w-32'>
-              <SelectValue placeholder={t('finance_label4', '状态')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='all'>{t('finance_btn5', '全部')}</SelectItem>
-              <SelectItem value='Unpaid'>{t('finance_text3', '未付款')}</SelectItem>
-              <SelectItem value='Paid'>{t('finance_text4', '已付款')}</SelectItem>
-            </SelectContent>
-          </Select>
-          <form
-            className='relative'
-            onSubmit={(e) => {
-              e.preventDefault()
-              setAppliedKeyword(keyword.trim())
-              setPage(1)
-            }}
-          >
-            <button
-              type='submit'
-              aria-label='搜索'
-              className='absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
-            >
-              <SearchIcon className='h-4 w-4' />
-            </button>
-            <Input
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder={t('cloud_tip_2', '请输入你需要搜索的内容')}
-              className='h-9 w-56 bg-background pr-7 pl-9'
-            />
-            {keyword && (
-              <button
-                type='button'
-                aria-label='清除搜索'
-                onClick={() => {
-                  setKeyword('')
-                  setAppliedKeyword('')
-                  setPage(1)
-                }}
-                className='absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
-              >
-                <X className='h-4 w-4' />
-              </button>
-            )}
-          </form>
-        </div>
-      </div>
-
-      {/* 订单表格 */}
-      <div className='rounded-lg border bg-background'>
+        {/* 订单表格 */}
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className='w-10'>
                 <Checkbox
-                  checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                  checked={
+                    allSelected ? true : someSelected ? 'indeterminate' : false
+                  }
                   onCheckedChange={toggleSelectAll}
                   disabled={pageSelectable.length === 0}
                 />
               </TableHead>
               <TableHead className='w-24'>ID</TableHead>
-              <TableHead className='min-w-[260px]'>{t('finance_label1', '商品名称')}</TableHead>
-              <TableHead className='w-40'>{t('finance_label2', '金额')}</TableHead>
-              <TableHead className='w-44'>{t('finance_label3', '时间')}</TableHead>
-              <TableHead className='w-28'>{t('finance_label4', '状态')}</TableHead>
-              <TableHead className='w-40'>{t('finance_label5', '支付方式')}</TableHead>
-              <TableHead className='w-24 text-end'>{t('finance_label6', '操作')}</TableHead>
+              <TableHead className='min-w-[260px]'>
+                {t('finance_label1', '商品名称')}
+              </TableHead>
+              <TableHead className='w-40'>
+                {t('finance_label2', '金额')}
+              </TableHead>
+              <TableHead className='w-44'>
+                {t('finance_label3', '时间')}
+              </TableHead>
+              <TableHead className='w-28'>
+                {t('finance_label4', '状态')}
+              </TableHead>
+              <TableHead className='w-40'>
+                {t('finance_label5', '支付方式')}
+              </TableHead>
+              <TableHead className='w-24 text-end'>
+                {t('finance_label6', '操作')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -625,7 +711,8 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
                           checked={isChecked}
                           disabled={!isSelectable}
                           onCheckedChange={(checked) =>
-                            isSelectable && toggleSelect(row.id, checked === true)
+                            isSelectable &&
+                            toggleSelect(row.id, checked === true)
                           }
                         />
                       </TableCell>
@@ -660,7 +747,9 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
                           )}
                           <span
                             className='size-2 shrink-0 rounded-full'
-                            style={{ background: DOT_COLORS[row.type] ?? '#0058FF' }}
+                            style={{
+                              background: DOT_COLORS[row.type] ?? '#0058FF',
+                            }}
                           />
                           {hasProductName ? (
                             <button
@@ -672,7 +761,9 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
                               {row.product_name}
                             </button>
                           ) : (
-                            <span className='text-muted-foreground'>{row.product_name || '--'}</span>
+                            <span className='text-muted-foreground'>
+                              {row.product_name || '--'}
+                            </span>
                           )}
                         </div>
                       </TableCell>
@@ -698,7 +789,9 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
                       <TableCell>{formatTime(row.create_time)}</TableCell>
                       <TableCell>{renderStatus(row)}</TableCell>
                       <TableCell>{renderGateway(row)}</TableCell>
-                      <TableCell className='text-end'>{renderOperation(row)}</TableCell>
+                      <TableCell className='text-end'>
+                        {renderOperation(row)}
+                      </TableCell>
                     </TableRow>
                     {children.length > 0 &&
                       children.map((child) => (
@@ -709,7 +802,7 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
                           <TableCell colSpan={8} className='py-2 pl-14'>
                             <div className='flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground'>
                               <span
-                                className='min-w-[200px] max-w-[40%] truncate'
+                                className='max-w-[40%] min-w-[200px] truncate'
                                 title={child.product_name}
                               >
                                 {child.product_name || '--'}
@@ -730,7 +823,7 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
             )}
           </TableBody>
         </Table>
-        <div className='border-t px-2 py-1'>
+        <div className='pt-2'>
           <PaginationBar
             page={page}
             limit={limit}
@@ -742,37 +835,41 @@ export function OrderTab({ hasCombine, onPay, onUploadProof }: OrderTabProps) {
             }}
           />
         </div>
-      </div>
 
-      {/* 删除确认（官方 delete-order-dialog） */}
-      <AlertDialog
-        open={deleteState !== null}
-        onOpenChange={(open) => !open && setDeleteState(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {deleteState?.mode === 'batch'
-                ? t('batch_delete', '批量删除')
-                : t('finance_btn4', '删除订单')}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteState?.mode === 'batch'
-                ? t('finance_text148', '确认批量删除这些订单？')
-                : t('finance_text7', '确认删除该订单？')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>
-              {t('finance_btn7', '取消')}
-            </AlertDialogCancel>
-            <Button variant='destructive' onClick={confirmDelete} disabled={deleting}>
-              {deleting && <Loader2 className='mr-1 h-3.5 w-3.5 animate-spin' />}
-              {t('finance_btn8', '确认')}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+        {/* 删除确认（官方 delete-order-dialog） */}
+        <AlertDialog
+          open={deleteState !== null}
+          onOpenChange={(open) => !open && setDeleteState(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {deleteState?.mode === 'batch'
+                  ? t('batch_delete', '批量删除')
+                  : t('finance_btn4', '删除订单')}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {deleteState?.mode === 'batch'
+                  ? t('finance_text148', '确认批量删除这些订单？')
+                  : t('finance_text7', '确认删除该订单？')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleting}>
+                {t('finance_btn7', '取消')}
+              </AlertDialogCancel>
+              <Button
+                variant='destructive'
+                onClick={confirmDelete}
+                disabled={deleting}
+              >
+                {deleting && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
+                {t('finance_btn8', '确认')}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </Card>
   )
 }

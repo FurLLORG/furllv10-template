@@ -4,7 +4,6 @@ import { Outlet, useLocation } from '@tanstack/react-router'
 import { fetchCommon, fetchIndex, fetchMenu } from '@/api'
 import { useAuthStore } from '@/stores/auth-store'
 import { useCartSidebarStore } from '@/stores/cart-sidebar-store'
-import { ProductGroupsPrefetch } from '@/features/cart/product-groups-prefetch'
 import { menuToNavGroups } from '@/lib/client-menu'
 import { gravatarUrl } from '@/lib/gravatar'
 import { loadIconfont } from '@/lib/iconfont'
@@ -13,11 +12,12 @@ import { cn } from '@/lib/utils'
 import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
-import { clientSidebarData } from '@/components/layout/data/sidebar-data-client'
 import { ClientHeader } from '@/components/layout/client-header'
 import { ClientSidebar } from '@/components/layout/client-sidebar'
+import { clientSidebarData } from '@/components/layout/data/sidebar-data-client'
 import { Main } from '@/components/layout/main'
 import { SkipToMain } from '@/components/skip-to-main'
+import { ProductGroupsPrefetch } from '@/features/cart/product-groups-prefetch'
 
 type ClientLayoutProps = {
   children?: React.ReactNode
@@ -65,6 +65,10 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     pathname.endsWith('/ticketDetails.htm') ||
     /\/(plugin\/[^/]+\/)(ticket|ticketDetails)(\.htm)?$/.test(pathname)
 
+  // 产品详情页同样用 fixed 布局：官方兼容 iframe（LegacyHost）撑满主内容区并只在
+  // iframe 内部滚动，外层页面不再出现第二条滚动条；React 原生详情页在自身容器内滚动。
+  const isFixedPage = isTicketPage || isProductDetailPage
+
   useEffect(() => {
     useCartSidebarStore.setState({ mode: null })
   }, [pathname])
@@ -100,6 +104,61 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     loadIconfont()
   }, [])
 
+  // 备案条是 index.html 的静态块（#root 的兄弟节点）。用户中心要让它在内容列底部常驻，
+  // 而侧边栏宽度与底栏高度都是运行时状态（折叠、变体切换、文案换行），这里量出来交给 CSS：
+  // --furll-filing-inset 决定底栏左边界，--furll-filing-h 决定内容区底部留白
+  //
+  // 顺带量出 toast 的落点：--furll-toast-anchor-x 是内容列中点（不是视口中点，
+  // 侧边栏折叠/展开时中轴会跟着走），--furll-toast-top 是顶栏下沿加 16px。
+  // 见 src/styles/index.css 的「Toast 落点」段与 src/components/ui/sonner.tsx。
+  // 两者互不依赖：备案条缺失（其它布局）不影响 toast 锚点。
+  useEffect(() => {
+    const inset = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-inset"]'
+    )
+    if (!inset) return undefined
+    const filing = document.getElementById('furll-filing')
+    const root = document.documentElement
+    const sync = () => {
+      const insetRect = inset.getBoundingClientRect()
+      root.style.setProperty(
+        '--furll-toast-anchor-x',
+        `${Math.round(insetRect.left + insetRect.width / 2)}px`
+      )
+      // 顶栏是 inset 的首个子元素；取不到就按 h-16 兜底
+      const header = inset.querySelector('header')
+      const headerBottom = header
+        ? header.getBoundingClientRect().bottom
+        : insetRect.top + 64
+      root.style.setProperty(
+        '--furll-toast-top',
+        `${Math.round(headerBottom + 16)}px`
+      )
+      if (!filing) return
+      root.style.setProperty(
+        '--furll-filing-inset',
+        `${Math.round(insetRect.left)}px`
+      )
+      root.style.setProperty(
+        '--furll-filing-h',
+        `${Math.round(filing.getBoundingClientRect().height)}px`
+      )
+    }
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(inset)
+    if (filing) observer.observe(filing)
+    window.addEventListener('resize', sync)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', sync)
+      root.style.removeProperty('--furll-toast-anchor-x')
+      root.style.removeProperty('--furll-toast-top')
+      root.style.removeProperty('--furll-filing-inset')
+      root.style.removeProperty('--furll-filing-h')
+    }
+  }, [])
+
   return (
     <SearchProvider>
       <LayoutProvider>
@@ -126,7 +185,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
             <ClientHeader isGuest={isGuest} />
             <Main
               fluid
-              fixed={isTicketPage}
+              fixed={isFixedPage}
               className={
                 isGoodsPage || isProductDetailPage ? 'py-0 md:py-6' : undefined
               }

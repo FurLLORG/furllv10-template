@@ -18,7 +18,6 @@ import {
   type TrafficWarningData,
 } from '@/api'
 import {
-  ArrowLeft,
   Bell,
   ChevronDown,
   ChevronUp,
@@ -48,6 +47,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
@@ -65,6 +65,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { RubberSegment } from '@/components/ui/rubber-segment'
 import {
   Select,
   SelectContent,
@@ -82,6 +83,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { hostStatusTone } from './host-status-tone'
 
 /**
  * 模块菜单产品列表（product.htm?m=，需登录）
@@ -96,30 +98,22 @@ import {
 // ---------- 官方 dcimList.js / cloudList.js / common_product_list.js 常量（文案/配色/图标） ----------
 
 /**
- * 官方状态映射（注意模块间文案差异：dcim 模块 Active 为「正常」，cloud/common 为「已开通」；
- * Failed 配色 dcim 蓝 / common 橙，见各模块 product_list 页面 js）
+ * 官方状态文案（注意模块间差异：dcim 模块 Active 为「正常」，cloud/common 为「已开通」）。
+ * 配色统一取自 host-status-tone.ts，已把文字色压暗到 ≥4.5:1。
  */
-const HOST_STATUS_STYLE: Record<
-  string,
-  { text: string; color: string; bgColor: string }
-> = {
-  Unpaid: { text: '未付款', color: '#F64E60', bgColor: '#FFE2E5' },
-  Pending: { text: '开通中', color: '#3699FF', bgColor: '#E1F0FF' },
-  Active: { text: '正常', color: '#1BC5BD', bgColor: '#C9F7F5' },
-  Suspended: { text: '已暂停', color: '#F99600', bgColor: '#FFF4DE' },
-  Deleted: { text: '已删除', color: '#9696A3', bgColor: '#F2F2F7' },
-  Failed: { text: '开通失败', color: '#3699FF', bgColor: '#E1F0FF' },
+const HOST_STATUS_TEXT: Record<string, string> = {
+  Unpaid: '未付款',
+  Pending: '开通中',
+  Active: '正常',
+  Suspended: '已暂停',
+  Deleted: '已删除',
+  Failed: '开通失败',
 }
 
-/** 官方 cloudList.js / common_product_list.js（mf_cloud、idcsmart_common 及 remf 系列）状态映射 */
-const HOST_STATUS_STYLE_CLOUD: Record<
-  string,
-  { text: string; color: string; bgColor: string }
-> = {
-  ...HOST_STATUS_STYLE,
-  Active: { text: '已开通', color: '#1BC5BD', bgColor: '#C9F7F5' },
-  Suspended: { text: '已暂停', color: '#F0142F', bgColor: '#FFE2E5' },
-  Failed: { text: '开通失败', color: '#FFA800', bgColor: '#FFF4DE' },
+/** 官方 cloudList.js / common_product_list.js（mf_cloud、idcsmart_common 及 remf 系列）状态文案 */
+const HOST_STATUS_TEXT_CLOUD: Record<string, string> = {
+  ...HOST_STATUS_TEXT,
+  Active: '已开通',
 }
 
 const STATUS_OPTIONS = ['Unpaid', 'Pending', 'Active', 'Suspended', 'Deleted']
@@ -176,23 +170,23 @@ export function ModuleHostListPage({
 
   if (!moduleRef) {
     return (
-      <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+      <Card className='flex flex-col items-center gap-3 py-16 text-center'>
         <p className='text-muted-foreground'>
           无法识别菜单模块，请检查菜单配置
         </p>
-      </div>
+      </Card>
     )
   }
   // 官方可渲染产品列表的模块（server：mf_cloud/mf_dcim/idcsmart_common；reserver：
   // idcsmart_common/mf_finance 系列）；第三方/未装模块无 API 命名空间 → 不支持提示
   if (!MODULE_LIST_NAMESPACE[moduleRef.kind]?.[moduleRef.module]) {
     return (
-      <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+      <Card className='flex flex-col items-center gap-3 py-16 text-center'>
         <Server className='h-10 w-10 text-muted-foreground' />
         <p className='text-muted-foreground'>
           模块 {moduleRef.module} 的产品列表暂不支持原生渲染
         </p>
-      </div>
+      </Card>
     )
   }
   return <ModuleHostList moduleRef={moduleRef} menuId={menuId} />
@@ -218,8 +212,8 @@ function ModuleHostList({
   // idcsmart_common 通用独立服务器表格（common_product_list.js 布局）
   const isCommonStyle = moduleRef.module === 'idcsmart_common'
   // dcim 模块 Active 状态文案为「正常」，其余模块为「已开通」（官方 js status 映射）
-  const statusStyle =
-    moduleRef.module === 'mf_dcim' ? HOST_STATUS_STYLE : HOST_STATUS_STYLE_CLOUD
+  const statusText =
+    moduleRef.module === 'mf_dcim' ? HOST_STATUS_TEXT : HOST_STATUS_TEXT_CLOUD
 
   // 官方 product-filter Tab（all → 请求 tab=''）
   const [tab, setTab] = useState<TabKey>('using')
@@ -304,6 +298,8 @@ function ModuleHostList({
         ...centerFilter,
       }),
     enabled: menuId > 0,
+    // 切换状态/分页时保留上一页数据，避免 tab 栏与表格闪回骨架
+    placeholderData: (prev) => prev,
     retry: false,
   })
   const data = hostsQuery.data?.data
@@ -384,21 +380,13 @@ function ModuleHostList({
 
   return (
     <div className='space-y-4'>
-      {/* 页面标题（与 crossModule.htm 统一：返回首页 + 标题 + 右上搜索/功能按钮） */}
-      <div className='mb-2 flex flex-wrap items-center justify-between gap-3'>
-        <div className='flex items-center gap-2'>
-          <Button
-            variant='ghost'
-            size='sm'
-            className='text-muted-foreground hover:text-foreground'
-            onClick={() => navigate({ to: '/home.htm' })}
-          >
-            <ArrowLeft className='h-4 w-4' />
-            返回首页
-          </Button>
-          <div>
-            <h1 className='text-2xl font-bold tracking-tight'>我的产品</h1>
-          </div>
+      {/* 页面标题（与 crossModule.htm 统一：标题 + 说明 + 右上搜索/功能按钮） */}
+      <div className='flex flex-wrap items-end justify-between gap-3'>
+        <div className='min-w-0'>
+          <h1 className='text-2xl font-bold tracking-tight'>我的产品</h1>
+          <p className='mt-1 text-sm text-muted-foreground'>
+            查看与管理该模块下的产品
+          </p>
         </div>
         <div className='flex flex-wrap items-center gap-2'>
           <form onSubmit={submitSearch} className='relative w-full max-w-xs'>
@@ -406,7 +394,7 @@ function ModuleHostList({
             <Input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder='搜索产品名称 / 标识 / IP'
+              placeholder='搜索产品名称、标识或 IP'
               className='bg-background pr-8 pl-9'
             />
             {keyword && (
@@ -439,7 +427,7 @@ function ModuleHostList({
                   {selectedIds.length > 0
                     ? `已选 ${selectedIds.length} 项`
                     : '请选择产品'}
-                  <ChevronDown className='ml-1 h-4 w-4' />
+                  <ChevronDown />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align='end'>
@@ -483,46 +471,31 @@ function ModuleHostList({
         </div>
       </div>
 
-      {/* 状态 Tab（与 crossModule 一致：using/expiring/overdue/deleted + 计数） */}
+      {/* 状态筛选（与 crossModule 一致：计数作为标签的次要信息） */}
       {loading ? (
-        <div className='flex gap-2'>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className='h-9 w-24 rounded-full' />
-          ))}
-        </div>
+        <Skeleton className='h-12 w-full max-w-md rounded-[10px]' />
       ) : (
-        <div className='flex flex-wrap items-center gap-2'>
-          {TAB_OPTIONS.map((option) => {
-            const active = tab === option.key
-            const count = countOf(data, `${option.key}_count`)
-            return (
-              <button
-                key={option.key}
-                onClick={() => {
-                  setTab(option.key)
-                  setPage(1)
-                }}
-                className={cn(
-                  'cursor-pointer rounded-full border px-4 py-1.5 text-sm transition-colors',
-                  active
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
-                )}
-              >
-                {option.label}
-                <span
-                  className={cn(
-                    'ml-1.5 text-xs',
-                    active
-                      ? 'text-primary-foreground/80'
-                      : 'text-muted-foreground'
-                  )}
-                >
-                  {count}
+        <div className='-mx-1 overflow-x-auto px-1'>
+          <RubberSegment
+            items={TAB_OPTIONS.map((option) => ({
+              value: option.key,
+              label: (
+                <span className='inline-flex items-center gap-1.5'>
+                  {option.label}
+                  <span className='text-xs text-muted-foreground tabular-nums'>
+                    {countOf(data, `${option.key}_count`)}
+                  </span>
                 </span>
-              </button>
-            )
-          })}
+              ),
+            }))}
+            value={tab}
+            onChange={(value) => {
+              setTab(value as typeof tab)
+              setPage(1)
+            }}
+            className='w-max'
+            aria-label='产品状态筛选'
+          />
         </div>
       )}
 
@@ -564,7 +537,7 @@ function ModuleHostList({
           <SelectContent>
             {STATUS_OPTIONS.map((item) => (
               <SelectItem key={item} value={item}>
-                {statusStyle[item]?.text ?? item}
+                {statusText[item] ?? item}
               </SelectItem>
             ))}
           </SelectContent>
@@ -577,7 +550,13 @@ function ModuleHostList({
       </div>
 
       {/* 表格（cloud 风格官方 dcimList/cloudList 模板列；common 风格官方 common_product_list 列） */}
-      <div className='overflow-x-auto rounded-lg border bg-background'>
+      <Card
+        className={cn(
+          'overflow-hidden py-0',
+          // 切 tab 时保留上一页数据，只用轻微降透明度提示正在刷新
+          hostsQuery.isFetching && 'opacity-60 transition-opacity duration-150'
+        )}
+      >
         <Table>
           <TableHeader>
             <TableRow>
@@ -677,7 +656,9 @@ function ModuleHostList({
               </TableRow>
             ) : (
               hosts.map((host) => {
-                const style = statusStyle[host.status ?? '']
+                const tone = hostStatusTone(host.status)
+                const label =
+                  statusText[host.status ?? ''] ?? host.status ?? '--'
                 const power = POWER_STATUS[String(host.power_status ?? '')]
                 const allIp = (host.dedicate_ip ?? '')
                   .split(',')
@@ -851,18 +832,18 @@ function ModuleHostList({
                       {formatTime(host.due_time)}
                     </TableCell>
                     <TableCell>
-                      {style ? (
+                      {tone ? (
                         <Badge
                           className='border-transparent'
                           style={{
-                            color: style.color,
-                            background: style.bgColor,
+                            color: tone.color,
+                            background: tone.bgColor,
                           }}
                         >
-                          {style.text}
+                          {label}
                         </Badge>
                       ) : (
-                        (host.status ?? '--')
+                        label
                       )}
                     </TableCell>
                     <TableCell className='max-w-32 truncate text-xs text-muted-foreground'>
@@ -874,7 +855,7 @@ function ModuleHostList({
             )}
           </TableBody>
         </Table>
-      </div>
+      </Card>
 
       {/* 分页（官方 pagination：20/50/100） */}
       {!loading && !hostsQuery.error && data && data.count > 0 && (
@@ -910,7 +891,7 @@ function ModuleHostList({
               上一页
             </Button>
             <span className='text-sm text-muted-foreground'>
-              {page} / {totalPages}
+              第 {page} 页，共 {totalPages} 页
             </span>
             <Button
               variant='outline'
@@ -1107,9 +1088,7 @@ export function AutoRenewSwitch({
             )}
             <DialogFooter>
               <Button onClick={submit} disabled={submitting || loading}>
-                {submitting && (
-                  <Loader2 className='mr-1 h-4 w-4 animate-spin' />
-                )}
+                {submitting && <Loader2 className='h-4 w-4 animate-spin' />}
                 确定
               </Button>
               <Button variant='outline' onClick={() => setOpen(false)}>
@@ -1332,7 +1311,7 @@ export function BatchRenewDialog({
         )}
         <DialogFooter>
           <Button onClick={submit} disabled={submitting || items.length === 0}>
-            {submitting && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
+            {submitting && <Loader2 className='h-4 w-4 animate-spin' />}
             确认
           </Button>
           <Button variant='outline' onClick={() => setOpen(false)}>
@@ -1445,7 +1424,7 @@ function BatchOperateConfirm({
             取消
           </AlertDialogCancel>
           <AlertDialogAction onClick={submit} disabled={submitting}>
-            {submitting && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
+            {submitting && <Loader2 className='h-4 w-4 animate-spin' />}
             确定
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -1529,7 +1508,7 @@ function BatchRePassDialog({
         </div>
         <DialogFooter>
           <Button onClick={submit} disabled={submitting || !password.trim()}>
-            {submitting && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
+            {submitting && <Loader2 className='h-4 w-4 animate-spin' />}
             确定
           </Button>
           <Button variant='outline' onClick={() => setOpen(false)}>
@@ -1591,7 +1570,7 @@ export function BatchNoteDialog({
         </div>
         <DialogFooter>
           <Button onClick={submit} disabled={submitting}>
-            {submitting && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
+            {submitting && <Loader2 className='h-4 w-4 animate-spin' />}
             确定
           </Button>
           <Button variant='outline' onClick={() => setOpen(false)}>
@@ -1655,7 +1634,7 @@ function TrafficWarningButton({
   return (
     <>
       <Button variant='outline' onClick={handleOpen}>
-        <Bell className='mr-1 h-4 w-4' />
+        <Bell />
         流量预警配置
       </Button>
       {tempValue > 0 && (
@@ -1701,7 +1680,7 @@ function TrafficWarningButton({
               onClick={submit}
               disabled={submitting || (warningSwitch === 1 && !leavePercent)}
             >
-              {submitting && <Loader2 className='mr-1 h-4 w-4 animate-spin' />}
+              {submitting && <Loader2 className='h-4 w-4 animate-spin' />}
               确认
             </Button>
             <Button variant='outline' onClick={() => setOpen(false)}>

@@ -22,13 +22,15 @@ import {
   Search,
   X,
 } from 'lucide-react'
-import { getErrorMessage } from '@/lib/api'
-import { detectRemfModule } from '@/lib/remf-module'
-import { useAuthStore } from '@/stores/auth-store'
-import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
+import { getErrorMessage } from '@/lib/api'
+import { detectCommonModule } from '@/lib/common-module'
+import { detectRemfModule } from '@/lib/remf-module'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -42,6 +44,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
+import { CommonConfigPage } from '@/features/cart/common-config-page'
 import { MfFinanceConfigPage } from '@/features/cart/config-page'
 import {
   LegacyGoods,
@@ -52,11 +55,13 @@ import {
 type ChangeGroup = ProductGroupSecondItem & { goodsList: ProductListItem[] }
 
 /**
- * 测试开关（.env 配置 VITE_FORCE_OFFICIAL_GOODS=1）：强制所有商品配置页走官方
- * pc/default 壳（legacy iframe），临时关闭已适配模块（remf 系列）的 React 自定义
- * 选配页，用于验证未适配模块能否按官方方法渲染配置表单。
+ * 商品配置页统一渲染策略：默认所有模块类型（remf 系列 / idcsmart_common / mf_cloud /
+ * mf_dcim）一律嵌入官方 /cart/goods_iframe.htm，与 dcim 类型的渲染方式一致。
+ *
+ * 已适配模块的原生 React 选配页（MfFinanceConfigPage / CommonConfigPage）代码保留未删，
+ * 后续可能重新启用：.env 显式配置 VITE_FORCE_OFFICIAL_GOODS=0 即恢复模块探测渲染。
  */
-const FORCE_OFFICIAL_GOODS = ['1', 'true'].includes(
+const FORCE_OFFICIAL_GOODS = !['0', 'false'].includes(
   import.meta.env.VITE_FORCE_OFFICIAL_GOODS ?? ''
 )
 
@@ -95,9 +100,13 @@ export function GoodsPage() {
   const productName = contentQuery.data?.data.product_name
 
   // 模块检测：后端返回的配置页 HTML 引用 remf 系列模块模板（mf_finance / mf_finance_common /
-  // mf_finance_dcim）→ 原生 React 渲染；其余模块（mf_cloud/mf_dcim/idcsmart_common/第三方）
-  // 走官方 pc/default 壳 iframe 渲染选配表单，动作按钮由本页 React 提供
+  // mf_finance_dcim）→ 原生 React 渲染；idcsmart_common（独立资源）→ 原生 React 渲染；
+  // 其余模块（mf_cloud/mf_dcim/第三方）走官方 pc/default 壳 iframe 渲染选配表单，
+  // 动作按钮由本页 React 提供
   const remfModule = content ? detectRemfModule(content) : null
+  const commonModule = content
+    ? detectCommonModule(content, contentQuery.data?.data.module)
+    : null
 
   // 切换商品数据（官方 goods.js getGoodDetail → getProductGroup_second → getProductGoodList）
   const detailQuery = useQuery({
@@ -249,12 +258,26 @@ export function GoodsPage() {
     try {
       const result = await legacyRef.current?.submit('buy')
       if (!result) return
-      if (result.params.position == null) {
+      // 部分模块（idcsmart_common / mf_dcim）的 iframeBuy 回传参数不带 position，
+      // 编辑位置回落到购物车页写入的同源草稿（与原生选配页取 position 的方式一致）
+      let position = result.params.position
+      if (position == null) {
+        try {
+          position = (
+            JSON.parse(
+              sessionStorage.getItem('product_information') ?? '{}'
+            ) as { position?: number }
+          ).position
+        } catch {
+          position = undefined
+        }
+      }
+      if (position == null) {
         toast.error('配置信息缺失，请从购物车重新进入')
         return
       }
       const res = await updateCartItem({
-        position: result.params.position,
+        position,
         product_id: result.params.product_id,
         config_options: result.params.config_options,
         qty: result.params.qty,
@@ -277,7 +300,7 @@ export function GoodsPage() {
   // 内部滚动、页面右侧不出现上下滚动条
   const legacyMode =
     (FORCE_OFFICIAL_GOODS && id > 0) ||
-    (remfModule === null && id > 0 && content != null)
+    (remfModule === null && commonModule === null && id > 0 && content != null)
 
   // 未适配模块（或强制官方模式）的官方选配表单块：iframe 壳渲染官方配置，
   // React 提供动作栏（经 iframeBuy 协议收集最终配置）与加购成功弹窗。
@@ -355,18 +378,21 @@ export function GoodsPage() {
     // 官方壳模式整页固定视口高度（100svh - 顶栏4rem - Main 上下 padding 3rem -
     // SidebarInset inset 边距 1rem，见 client-layout 的 m-2 与 ticket 页 var(--spacing)*4 同款补偿；
     // m-2 仅 md+ 生效，手机端无需减 1rem，故高度分档），iframe flex-1 内部滚动、
-    // 页面不出现整页滚动条；非官方壳（原生选配页/加载/错误）保持普通流式滚动
+    // 页面不出现整页滚动条；非官方壳（原生选配页/加载/错误）保持普通流式滚动。
+    // 会员中心的备案条固定悬浮在视口底部（高 --furll-filing-h），高度必须把它扣掉，
+    // 否则页面底部的加购动作栏正好压在备案条下面
     <div
+      data-fixed-viewport={legacyMode ? 'true' : undefined}
       className={cn(
         legacyMode
-          ? 'flex h-[calc(100svh-7rem)] min-h-0 flex-col gap-0 md:h-[calc(100svh-8rem)] md:gap-4'
+          ? 'flex h-[calc(100svh-7rem-var(--furll-filing-h,0px))] min-h-0 flex-col gap-0 md:h-[calc(100svh-8rem-var(--furll-filing-h,0px))] md:gap-4'
           : 'space-y-4'
       )}
     >
       {/* 页面标题区（与产品列表/购物车页同款头）：返回 + 产品标题 + 切换商品 + 编辑模式提示 */}
       <div
         className={cn(
-          'flex flex-wrap items-center justify-between gap-2 -mt-1 md:mt-0 md:gap-3',
+          '-mt-1 flex flex-wrap items-center justify-between gap-2 md:mt-0 md:gap-3',
           legacyMode ? 'shrink-0' : 'mb-2'
         )}
       >
@@ -381,7 +407,7 @@ export function GoodsPage() {
             <ArrowLeft className='size-4' />
           </Button>
           <div className='min-w-0'>
-            <h1 className='truncate text-lg font-bold tracking-tight sm:text-xl'>
+            <h1 className='truncate text-xl font-bold tracking-tight sm:text-2xl'>
               {productName || '产品购买'}
             </h1>
             <p className='truncate text-sm text-muted-foreground'>
@@ -471,8 +497,9 @@ export function GoodsPage() {
         </div>
       </div>
 
-      {/* 测试开关开启：全部商品直接走官方 pc/default 壳（legacy iframe），
-          跳过模块探测与 React 自定义选配页（用于验证未适配模块的官方渲染） */}
+      {/* 统一嵌入官方 pc/default 壳（legacy iframe）：所有商品类型都走这一条路径，
+          模块探测得到的 remfModule / commonModule 仅在 VITE_FORCE_OFFICIAL_GOODS=0
+          时恢复使用（原生 React 选配页代码保留，见文件顶部策略说明） */}
       {FORCE_OFFICIAL_GOODS && id > 0 ? (
         legacyGoodsBlock
       ) : remfModule && id > 0 ? (
@@ -483,11 +510,19 @@ export function GoodsPage() {
           change={change}
           module={remfModule}
         />
+      ) : commonModule && id > 0 ? (
+        <CommonConfigPage
+          key={id}
+          id={id}
+          commonData={commonData}
+          change={change}
+          module={commonModule}
+        />
       ) : (
         <>
           {/* 内容区 */}
           {!id ? (
-            <div className='flex flex-col items-center gap-2 rounded-lg border bg-background py-20 text-center'>
+            <Card className='flex flex-col items-center gap-2 py-16 text-center'>
               <Boxes className='h-10 w-10 text-muted-foreground' />
               <p className='text-muted-foreground'>
                 缺少商品 ID，请从产品列表进入
@@ -499,10 +534,10 @@ export function GoodsPage() {
               >
                 去产品列表
               </Button>
-            </div>
+            </Card>
           ) : contentLoading ? (
             <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
-              <div className='rounded-lg border bg-card p-6'>
+              <Card className='px-6 pt-6 pb-6'>
                 <Skeleton className='h-6 w-2/5' />
                 <div className='mt-5 space-y-5'>
                   {Array.from({ length: 4 }).map((_, i) => (
@@ -512,29 +547,29 @@ export function GoodsPage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </Card>
               <Skeleton className='hidden h-72 lg:block' />
             </div>
           ) : contentQuery.error ? (
-            <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+            <Card className='flex flex-col items-center gap-3 py-16 text-center'>
               <p className='text-muted-foreground'>
                 配置页加载失败：{getErrorMessage(contentQuery.error)}
               </p>
               <Button variant='outline' onClick={() => contentQuery.refetch()}>
                 重试
               </Button>
-            </div>
+            </Card>
           ) : content ? (
             // 未适配模块：官方选配表单（iframe 壳渲染，官方购买/加购按钮已由壳 CSS 隐藏）+
             // React 动作栏（加入购物车/立即购买，经 iframeBuy 协议收集最终配置）
             legacyGoodsBlock
           ) : (
-            <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+            <Card className='flex flex-col items-center gap-3 py-16 text-center'>
               <LifeBuoy className='h-10 w-10 text-muted-foreground' />
               <p className='max-w-md text-sm font-medium text-foreground'>
                 当前产品信息模板未适配，请联系客服处理模板相关问题
               </p>
-            </div>
+            </Card>
           )}
         </>
       )}

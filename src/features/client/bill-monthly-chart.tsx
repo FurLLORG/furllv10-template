@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchBillMonthly } from '@/api'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 import {
   ChartContainer,
   ChartTooltip,
@@ -41,7 +42,7 @@ type SeriesKey = (typeof SERIES)[number]
 /**
  * 账单月度统计（最近 12 个月已支付/未支付金额柱状图）
  * - 数据源 /console/v1/furll_home/bill_monthly，认证与其他 console API 一致（Bearer JWT）
- * - 骨架/空态/图表三态高度固定 260px，避免加载前后高度跳动
+ * - 骨架/空态/图表三态高度固定 220px，避免加载前后高度跳动
  * - 图例可点击：显示/隐藏 已支付/未支付
  */
 export function BillMonthlyChart() {
@@ -73,18 +74,26 @@ export function BillMonthlyChart() {
   const hasData = months.some((m) => m.paid > 0 || m.unpaid > 0)
 
   return (
-    <div className='h-full min-h-[260px] w-full'>
+    // 外层撑满父级：卡片被 flex-1 拉高时，图表跟着长，不在卡底留白
+    <div className='flex h-full min-h-[220px] w-full flex-col'>
       {query.isLoading ? (
-        <Skeleton className='h-[260px] w-full' />
+        <Skeleton className='min-h-[220px] w-full flex-1' />
+      ) : query.isError ? (
+        <div className='flex min-h-[220px] flex-1 flex-col items-center justify-center gap-3'>
+          <p className='text-sm text-muted-foreground'>加载失败，请稍后重试</p>
+          <Button variant='outline' size='sm' onClick={() => query.refetch()}>
+            重试
+          </Button>
+        </div>
       ) : !hasData ? (
-        <p className='flex h-[260px] items-center justify-center text-sm text-muted-foreground'>
+        <p className='flex min-h-[220px] flex-1 items-center justify-center text-sm text-muted-foreground'>
           暂无账单记录
         </p>
       ) : (
-        <div className='flex h-[260px] flex-col'>
+        <div className='flex min-h-0 flex-1 flex-col'>
           <ChartContainer
             config={chartConfig}
-            className='min-h-0 w-full flex-1'
+            className='aspect-auto min-h-0 w-full flex-1'
           >
             <BarChart data={months} barCategoryGap='28%' barGap={4}>
               <CartesianGrid vertical={false} />
@@ -108,10 +117,12 @@ export function BillMonthlyChart() {
                     formatter={(value, name, item) => {
                       const key = String(item?.dataKey ?? '')
                       const label =
-                        (chartConfig as Record<
-                          string,
-                          { label?: string } | undefined
-                        >)[key]?.label ?? name
+                        (
+                          chartConfig as Record<
+                            string,
+                            { label?: string } | undefined
+                          >
+                        )[key]?.label ?? name
                       return (
                         <div className='flex w-full items-center justify-between gap-4'>
                           <span className='text-muted-foreground'>{label}</span>
@@ -150,14 +161,15 @@ export function BillMonthlyChart() {
                   key={key}
                   type='button'
                   onClick={() => toggleSeries(key)}
+                  aria-pressed={!isHidden}
                   title={isHidden ? '点击恢复显示' : '点击隐藏'}
                   className={cn(
-                    'flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/50',
+                    'flex min-h-7 items-center gap-1.5 rounded px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60',
                     isHidden && 'opacity-40'
                   )}
                 >
                   <span
-                    className='h-2 w-2 shrink-0 rounded-[2px]'
+                    className='h-2.5 w-2.5 shrink-0 rounded-[2px]'
                     style={{ backgroundColor: chartConfig[key].color }}
                   />
                   {chartConfig[key].label}

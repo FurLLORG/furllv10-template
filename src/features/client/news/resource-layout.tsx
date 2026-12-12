@@ -1,16 +1,13 @@
-import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
+import { type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { BookOpen, FileText, Newspaper, Search, X } from 'lucide-react'
 import { useAddons } from '@/hooks/use-addons'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { RubberSegment } from '@/components/ui/rubber-segment'
 
 export type ResourceTabKey = 'help' | 'news' | 'download'
-
-/** 上一次激活 tab 的下标（模块级，跨 tab 路由重挂载保持，用于滑条过渡起始位） */
-let lastResourceTabIndex: number | null = null
 
 /**
  * 三个资源页共用的装饰背景图（同一文件名 source_back.png，不同插件目录）。
@@ -55,8 +52,9 @@ const RESOURCE_PLUGIN_NAMES = {
 } as const
 
 /**
- * 资源中心顶部 tab 栏（官方 el-tabs 下划线风格）。
- * 点击 tab 在三个插件各自的 source.htm 间跳转（官方 handleClick：location.href 到对应插件 source.htm）。
+ * 资源中心顶部切换栏：三个资源子站（帮助中心/新闻中心/文件下载）。
+ * 点击后在三个插件各自的 source.htm 间跳转（官方 handleClick 同款），
+ * 传了 onTabChange 则在同页内切换，不整页跳转。
  */
 export function ResourceTabs({
   active,
@@ -70,16 +68,6 @@ export function ResourceTabs({
 }) {
   const navigate = useNavigate()
   const { addons } = useAddons()
-
-  // 上一次激活 tab 的下标（模块级：三个 tab 是独立路由，切 tab 会整页重挂载，
-  // 用模块变量记住旧位置，让新挂载的 tab 栏从旧 tab 平滑滑到新 tab）
-  const containerRef = useRef<HTMLDivElement>(null)
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
-  const indicatorRef = useRef<HTMLSpanElement>(null)
-  // 记录上一次渲染的 activeIndex，用于检测真实的 tab 切换并在同一次挂载内补滑动动画。
-  // （壳组件在切 tab 时不会重挂载，只改 active 属性；旧版用 didPositionRef 只在挂载时
-  // 定位一次，导致第二次及以后切 tab 指示条永远停在初始位置 → 动画不显示。）
-  const prevActiveIndexRef = useRef<number | null>(null)
 
   const pluginId = (name: string) =>
     addons.find((a) => a.name.toLowerCase() === name)?.id
@@ -115,91 +103,32 @@ export function ResourceTabs({
     })
   }
 
-  const activeIndex = tabs.findIndex((tab) => tab.key === active)
-
-  useLayoutEffect(() => {
-    const activeBtn = tabRefs.current[activeIndex]
-    const el = indicatorRef.current
-    if (!activeBtn || !el) return
-
-    // StrictMode（DEV 下 setup→cleanup→setup 均在 paint 前）时，第二次 setup 的
-    // prevActiveIndexRef.current 已等于 activeIndex → fromIndex 与 activeIndex 相同，
-    // prevBtn 为 null，直接定位不触发动画，安全。真正的 tab 切换（activeIndex 变化）
-    // 才会从旧 tab 滑到新 tab。
-    const prevActive = prevActiveIndexRef.current
-    prevActiveIndexRef.current = activeIndex
-
-    // 首次挂载 prevActive 为 null：若模块级记住了上一个资源 tab（跨页面再次进入资源中心），
-    // 仍可从旧 tab 滑过来；否则直接定位到当前 tab。
-    const fromIndex = prevActive ?? lastResourceTabIndex
-    const prevBtn =
-      fromIndex != null && fromIndex !== activeIndex
-        ? tabRefs.current[fromIndex]
-        : null
-    lastResourceTabIndex = activeIndex
-
-    const target = {
-      left: activeBtn.offsetLeft,
-      width: activeBtn.offsetWidth,
+  const switchTab = (key: string) => {
+    const next = key as ResourceTabKey
+    if (next === active) return
+    if (onTabChange) {
+      onTabChange(next)
+      return
     }
-    if (prevBtn) {
-      // 从旧 tab 平滑滑到新 tab：先无过渡定位到旧位置，强制 reflow，
-      // 让浏览器记录起始态，再开过渡移动到新位置 → 才会真的触发线性动画
-      el.style.transition = 'none'
-      el.style.left = `${prevBtn.offsetLeft}px`
-      el.style.width = `${prevBtn.offsetWidth}px`
-      void el.offsetWidth // force reflow
-      el.style.transition =
-        'left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-      el.style.left = `${target.left}px`
-      el.style.width = `${target.width}px`
-    } else {
-      el.style.transition = 'none'
-      el.style.left = `${target.left}px`
-      el.style.width = `${target.width}px`
+    const target = tabs.find((tab) => tab.key === next)
+    if (target?.id != null) {
+      navigate({ href: `/plugin/${target.id}/source.htm` })
     }
-  }, [activeIndex, tabs.length])
+  }
 
   return (
-    <div className='border-b border-[#dcdfe6] px-4'>
-      <div
-        ref={containerRef}
-        className='no-scrollbar relative flex items-center gap-8 overflow-x-auto'
-      >
-        {tabs.map((tab, index) => (
-          <button
-            key={tab.key}
-            ref={(el) => {
-              tabRefs.current[index] = el
-            }}
-            type='button'
-            onClick={() => {
-              if (tab.key === active) return
-              if (onTabChange) {
-                onTabChange(tab.key)
-              } else if (tab.id != null) {
-                navigate({ href: `/plugin/${tab.id}/source.htm` })
-              }
-            }}
-            className={cn(
-              'inline-flex shrink-0 items-center gap-1.5 pt-2 pb-3 text-sm font-medium whitespace-nowrap transition-colors',
-              active === tab.key
-                ? 'text-primary'
-                : 'text-[#303133] hover:text-primary'
-            )}
-          >
-            {tab.icon}
-            {tab.label}
-          </button>
-        ))}
-        {/* 滑动的下划线指示条（从旧 tab 平滑过渡到新 tab） */}
-        <span
-          ref={indicatorRef}
-          aria-hidden
-          className='pointer-events-none absolute bottom-0 h-[2px] bg-primary'
-          style={{ left: 0, width: 0 }}
-        />
-      </div>
+    <div className='border-b border-border px-4 py-2.5'>
+      <RubberSegment
+        items={tabs.map((tab) => ({
+          value: tab.key,
+          label: tab.label,
+          icon: tab.icon,
+        }))}
+        value={active}
+        onChange={switchTab}
+        size='sm'
+        aria-label='资源分类'
+      />
     </div>
   )
 }
@@ -239,18 +168,16 @@ export function ResourceLayout({
 
   return (
     <Card className='overflow-hidden'>
-      {/* 官方 main-card：标题 + 搜索 + 装饰背景图（官方无分割线） */}
+      {/* 标题 + 搜索 + 装饰背景图（官方无分割线） */}
       <div className='relative isolate overflow-hidden p-4 sm:p-6'>
-        <h1 className='mb-6 text-[28px] font-semibold text-[#171725]'>
-          {title}
-        </h1>
-        <form onSubmit={onSearchSubmit} className='relative w-full sm:w-[320px]'>
+        <h1 className='mb-6 text-2xl font-bold tracking-tight'>{title}</h1>
+        <form onSubmit={onSearchSubmit} className='relative w-full sm:w-80'>
           <Search className='pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
           <Input
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={searchPlaceholder}
-            className='h-[46px] bg-background pr-10'
+            className='pr-10'
           />
           {searchValue && (
             <button
@@ -270,7 +197,7 @@ export function ResourceLayout({
           aria-hidden
           decoding='sync'
           loading='eager'
-          className='pointer-events-none absolute top-1/2 right-8 -z-10 hidden w-[370px] -translate-y-1/2 select-none sm:block'
+          className='pointer-events-none absolute top-1/2 right-8 -z-10 hidden w-72 -translate-y-1/2 select-none sm:block'
         />
       </div>
 

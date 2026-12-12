@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
 import { fetchCommon } from '@/api'
-import { useClientLang } from '@/hooks/use-client-lang'
+import { ArrowLeft } from 'lucide-react'
 import { fetchWithdrawals, type WithdrawalItem } from '@/api/finance'
+import { useClientLang } from '@/hooks/use-client-lang'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import {
   Table,
   TableBody,
@@ -19,14 +19,25 @@ import { PaginationBar } from './pagination-bar'
 import { formatMoney, formatTime } from './shared'
 
 /** 状态样式映射（官方 js/withdraw.js：0待审核 1待打款 2已驳回 3已打款） */
-const STATUS_META: Record<
-  number,
-  { text: string; className: string }
-> = {
-  0: { text: 'finance_text97', className: 'bg-amber-500/10 text-amber-600 border-amber-500/30' },
-  1: { text: 'finance_text98', className: 'bg-secondary text-secondary-foreground' },
-  2: { text: 'finance_text109', className: 'bg-destructive/10 text-destructive border-destructive/30' },
-  3: { text: 'finance_text100', className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30' },
+const STATUS_META: Record<number, { text: string; className: string }> = {
+  0: {
+    text: 'finance_text97',
+    className:
+      'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30',
+  },
+  1: {
+    text: 'finance_text98',
+    className: 'bg-secondary text-secondary-foreground',
+  },
+  2: {
+    text: 'finance_text109',
+    className: 'bg-destructive/10 text-destructive border-destructive/30',
+  },
+  3: {
+    text: 'finance_text100',
+    className:
+      'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
+  },
 }
 
 /** 提现记录（官方 /withdrawal.htm，GET /console/v1/withdraw 列表） */
@@ -62,23 +73,29 @@ export function WithdrawalPage() {
   }, [commonData, t])
 
   return (
-    <Card>
-      <CardContent className='p-5 sm:p-6'>
-        <div className='mb-4 flex items-center gap-3'>
-          <Button
-            variant='ghost'
-            size='icon'
-            onClick={() => window.history.back()}
-            aria-label='返回'
-          >
-            <ArrowLeft className='h-5 w-5' />
-          </Button>
-          <h1 className='text-xl font-bold tracking-tight'>
+    <div className='space-y-4'>
+      <div className='flex items-center gap-3'>
+        <Button
+          variant='ghost'
+          size='icon'
+          className='size-8 shrink-0'
+          onClick={() => window.history.back()}
+          aria-label='返回'
+        >
+          <ArrowLeft className='h-4 w-4' />
+        </Button>
+        <div>
+          <h1 className='text-2xl font-bold tracking-tight'>
             {t('finance_btn9', '提现记录')}
           </h1>
+          <p className='mt-1 text-sm text-muted-foreground'>
+            {t('finance_tips2', '提现申请与到账状态')}
+          </p>
         </div>
+      </div>
 
-        <div className='overflow-x-auto'>
+      <Card className='py-0'>
+        <CardContent className='p-5 sm:p-6'>
           <Table>
             <TableHeader>
               <TableRow>
@@ -89,7 +106,9 @@ export function WithdrawalPage() {
                 <TableHead className='w-[150px]'>
                   {t('finance_label4', '状态')}
                 </TableHead>
-                <TableHead>{t('finance_withdraw_reason', '驳回原因')}</TableHead>
+                <TableHead>
+                  {t('finance_withdraw_reason', '驳回原因')}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -155,19 +174,19 @@ export function WithdrawalPage() {
               )}
             </TableBody>
           </Table>
-        </div>
 
-        <PaginationBar
-          page={page}
-          limit={limit}
-          total={total}
-          onPageChange={setPage}
-          onLimitChange={(v) => {
-            setLimit(v)
-            setPage(1)
-          }}
-        />
-      </CardContent>
-    </Card>
+          <PaginationBar
+            page={page}
+            limit={limit}
+            total={total}
+            onPageChange={setPage}
+            onLimitChange={(v) => {
+              setLimit(v)
+              setPage(1)
+            }}
+          />
+        </CardContent>
+      </Card>
+    </div>
   )
 }

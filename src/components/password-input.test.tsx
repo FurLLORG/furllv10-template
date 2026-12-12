@@ -18,7 +18,9 @@ describe('PasswordInput', () => {
     )
 
     const passwordInput = getByPlaceholder('password')
-    const showPasswordButton = getByRole('button', { name: /show password/i })
+    const showPasswordButton = getByRole('button', {
+      name: /show password|显示密码/i,
+    })
 
     await expect.element(passwordInput).toBeInTheDocument()
     await expect.element(passwordInput).toHaveAttribute('type', 'password')
@@ -31,7 +33,9 @@ describe('PasswordInput', () => {
     )
 
     const passwordInput = getByPlaceholder('password')
-    const showPasswordButton = getByRole('button', { name: /show password/i })
+    const showPasswordButton = getByRole('button', {
+      name: /show password|显示密码/i,
+    })
 
     await expect.element(passwordInput).toHaveAttribute('type', 'password')
     await expect.element(showPasswordButton).toBeInTheDocument()
@@ -39,14 +43,16 @@ describe('PasswordInput', () => {
     await userEvent.click(showPasswordButton)
 
     await expect.element(passwordInput).toHaveAttribute('type', 'text')
-    const hidePasswordButton = getByRole('button', { name: /hide password/i })
+    const hidePasswordButton = getByRole('button', {
+      name: /hide password|隐藏密码/i,
+    })
     await expect.element(hidePasswordButton).toBeInTheDocument()
 
     await userEvent.click(hidePasswordButton)
 
     await expect.element(passwordInput).toHaveAttribute('type', 'password')
     await expect
-      .element(getByRole('button', { name: /show password/i }))
+      .element(getByRole('button', { name: /show password|显示密码/i }))
       .toBeInTheDocument()
   })
 
@@ -56,7 +62,9 @@ describe('PasswordInput', () => {
     )
 
     const passwordInput = getByPlaceholder('password')
-    const showPasswordButton = getByRole('button', { name: /show password/i })
+    const showPasswordButton = getByRole('button', {
+      name: /show password|显示密码/i,
+    })
     await expect.element(showPasswordButton).toBeDisabled()
     await expect.element(passwordInput).toBeDisabled()
   })

@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
-import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import {
   fetchCommon,
   fetchHostDetail,
@@ -8,15 +8,16 @@ import {
   type CommonConfig,
   type HostDetail,
 } from '@/api'
+import { ArrowLeft, Server } from 'lucide-react'
 import { getErrorMessage } from '@/lib/api'
-import { useModuleLang } from '@/hooks/use-module-lang'
 import { detectProductModule } from '@/lib/remf-module'
+import { useModuleLang } from '@/hooks/use-module-lang'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { CloudDetailPage } from '@/features/client/cloud-detail'
 import { CommonDetailPage } from '@/features/client/common-detail'
 import { LegacyHost } from '@/features/client/legacy-host'
-import { ArrowLeft, Server } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 
 /**
  * 测试开关（.env 配置 VITE_FORCE_OFFICIAL_CONSOLE=1）：强制所有产品详情走官方
@@ -129,8 +130,11 @@ export function ProductDetailPage() {
   }
 
   return (
-    <div className='space-y-4'>
-      <div className='mb-2 flex flex-wrap items-center justify-between gap-3'>
+    // 外层页面由 ClientLayout 的 fixed 布局锁在视口高度内：这里作为 flex 列容器，
+    // 官方兼容 iframe（LegacyHost）用 flex-1 撑满剩余高度并在 iframe 内部滚动，
+    // React 原生详情页则在本容器内滚动，都不会再出现外层滚动条。
+    <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto'>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
         <Button
           variant='ghost'
           size='sm'
@@ -141,15 +145,17 @@ export function ProductDetailPage() {
           返回{t('common_cloud_text94', '产品列表')}
         </Button>
         {host?.product_name && (
-          <p className='min-w-0 truncate text-sm font-medium text-muted-foreground'>
-            {host.product_name}
-            {host.name ? ` · ${host.name}` : ''}
+          <p className='flex min-w-0 items-center gap-2 truncate text-sm font-medium text-muted-foreground'>
+            <span className='truncate'>{host.product_name}</span>
+            {host.name ? (
+              <span className='shrink-0 text-xs'>{host.name}</span>
+            ) : null}
           </p>
         )}
       </div>
 
       {!hostId ? (
-        <div className='flex flex-col items-center gap-2 rounded-lg border bg-background py-20 text-center'>
+        <Card className='flex flex-col items-center gap-2 py-16 text-center'>
           <Server className='h-10 w-10 text-muted-foreground' />
           <p className='text-muted-foreground'>缺少产品 ID，请从产品列表进入</p>
           <Button
@@ -159,9 +165,9 @@ export function ProductDetailPage() {
           >
             {t('common_cloud_text94', '产品列表')}
           </Button>
-        </div>
+        </Card>
       ) : contentLoading ? (
-        <div className='rounded-lg border bg-card p-6'>
+        <Card className='px-6 pt-6 pb-6'>
           <Skeleton className='h-6 w-2/5' />
           <div className='mt-4 flex gap-6'>
             <div className='flex-1 space-y-4'>
@@ -171,21 +177,21 @@ export function ProductDetailPage() {
             </div>
             <Skeleton className='hidden w-64 sm:block' />
           </div>
-        </div>
+        </Card>
       ) : viewQuery.error ? (
-        <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+        <Card className='flex flex-col items-center gap-3 py-16 text-center'>
           <p className='text-muted-foreground'>
             产品详情加载失败：{getErrorMessage(viewQuery.error)}
           </p>
           <Button variant='outline' onClick={() => viewQuery.refetch()}>
             重试
           </Button>
-        </div>
+        </Card>
       ) : !content ? (
-        <div className='flex flex-col items-center gap-3 rounded-lg border bg-background py-20 text-center'>
+        <Card className='flex flex-col items-center gap-3 py-16 text-center'>
           <Server className='h-10 w-10 text-muted-foreground' />
           <p className='text-muted-foreground'>该产品暂无详情内容</p>
-        </div>
+        </Card>
       ) : (
         // 未适配模块：注入官方 pc/default 壳，由官方 productdetail.js 在 iframe 内渲染
         // （不再提示"模板暂不支持"，体验与官方 default 一致）

@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react'
-import { Link, useLocation } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { Link, useLocation } from '@tanstack/react-router'
 import { fetchCommon } from '@/api'
+import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { useClientLang } from '@/hooks/use-client-lang'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -24,7 +24,9 @@ export function TransferPage() {
     queryFn: fetchCommon,
     retry: false,
   })
-  const commonData = commonQuery.data?.data as Record<string, unknown> | undefined
+  const commonData = commonQuery.data?.data as
+    | Record<string, unknown>
+    | undefined
   const websiteName = (commonData?.website_name as string) || 'FurLL'
   const logoUrl = (commonData?.system_logo as string) || ''
 
@@ -41,17 +43,23 @@ export function TransferPage() {
   return (
     <div className='flex min-h-[70svh] items-center justify-center p-4'>
       <Card className='w-full max-w-lg'>
-        <div className='flex h-12 items-center bg-background px-6'>
-          {logoUrl ? (
-            <img src={logoUrl} alt={websiteName} className='h-6 w-auto object-contain' />
-          ) : (
-            <span className='text-base font-semibold text-foreground'>
-              {websiteName}
-            </span>
-          )}
-        </div>
         <CardContent className='space-y-4 p-6'>
-          <h1 className='text-xl font-semibold'>
+          {/* logo 条不再单独铺 bg-background：卡片根节点没有 overflow-hidden，
+              直角背景会在超椭圆上两角露出来。这里只用间距分隔。 */}
+          <div className='flex h-8 items-center'>
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={websiteName}
+                className='h-6 w-auto object-contain'
+              />
+            ) : (
+              <span className='text-base font-semibold text-foreground'>
+                {websiteName}
+              </span>
+            )}
+          </div>
+          <h1 className='text-xl font-semibold tracking-tight'>
             {t('jump_tip1', '即将离开')}
             {websiteName}
           </h1>

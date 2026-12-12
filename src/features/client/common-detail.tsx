@@ -15,10 +15,16 @@ import {
   type CountryItem,
   type HostDetail,
 } from '@/api'
+import {
+  ArrowLeft,
+  Copy,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Loader2,
+} from 'lucide-react'
+import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/api'
-import type { ProductModule } from '@/lib/remf-module'
-import { useModuleLang } from '@/hooks/use-module-lang'
-import { AutoDetailFields } from '@/features/client/dynamic-fields'
 import {
   buildPanelIframeDoc,
   extractBodyHtml,
@@ -29,7 +35,8 @@ import {
   shouldUseIframe,
   type CustomPanelContent,
 } from '@/lib/panel-html'
-import { ArrowLeft, Copy, ExternalLink, Eye, EyeOff, Loader2 } from 'lucide-react'
+import type { ProductModule } from '@/lib/remf-module'
+import { useModuleLang } from '@/hooks/use-module-lang'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -50,7 +57,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Table,
   TableBody,
@@ -59,7 +65,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { toast } from 'sonner'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { AutoDetailFields } from '@/features/client/dynamic-fields'
 
 /**
  * 独立资源（idcsmart_common）产品详情页原生实现（官方 common_product_detail.js 等价）。
@@ -84,8 +91,13 @@ interface CommonDetailPageProps {
 /** host_data 已显式渲染或内部字段（AutoDetailFields 自动渲染器跳过这些） */
 const COMMON_HOST_EXCLUDED = new Set([
   // 头部/付款信息卡已展示
-  'dedicatedip', 'create_time', 'due_time', 'billing_cycle',
-  'billing_cycle_name', 'renew_amount', 'first_payment_amount',
+  'dedicatedip',
+  'create_time',
+  'due_time',
+  'billing_cycle',
+  'billing_cycle_name',
+  'renew_amount',
+  'first_payment_amount',
   // 密码不自动明文展示（配置项 password 字段另有打码+复制处理）
   'password',
 ])
@@ -252,29 +264,26 @@ export function CommonDetailPage({
   const [areaLoadingKey, setAreaLoadingKey] = useState('')
 
   const osGroup = osGroups.find((item) => String(item.id) === osGroupId)
-  const osVersions = osGroup?.subs?.flatMap((sub) =>
-    (sub.version ?? []).map((v) => ({
-      ...v,
-      option_param: sub.os,
-      option_name: v.option_name,
-    }))
-  ) ?? []
+  const osVersions =
+    osGroup?.subs?.flatMap((sub) =>
+      (sub.version ?? []).map((v) => ({
+        ...v,
+        option_param: sub.os,
+        option_name: v.option_name,
+      }))
+    ) ?? []
   const osVersion = osVersions.find((item) => String(item.id) === osVersionId)
 
   // 电源操作（官方 powerList = client_button.control，默认第一个；
   // 在渲染期派生，避免 effect 内 setState）
   const effectivePowerStatus =
-    controlList.length > 0 &&
-    !controlList.some((c) => c.func === powerStatus)
+    controlList.length > 0 && !controlList.some((c) => c.func === powerStatus)
       ? (controlList[0].func ?? '')
       : powerStatus
 
   // 管理操作（官方 provision → POST /:ns/host/:id/provision/:func；
   // mf_finance_common 族 → POST /:ns/:id/:func）
-  async function runProvision(
-    func: string,
-    extra?: Record<string, unknown>
-  ) {
+  async function runProvision(func: string, extra?: Record<string, unknown>) {
     const res = await submitCommonProvision(
       ns,
       hostId,
@@ -317,8 +326,7 @@ export function CommonDetailPage({
     } else if (func === 'reinstall') {
       const firstGroup = osGroups[0]
       setOsGroupId(String(firstGroup?.id ?? ''))
-      const firstVersion =
-        firstGroup?.subs?.[0]?.version?.[0]
+      const firstVersion = firstGroup?.subs?.[0]?.version?.[0]
       setOsVersionId(String(firstVersion?.id ?? ''))
       setReinstallDialog(true)
     } else if (func === 'vnc') {
@@ -501,8 +509,8 @@ export function CommonDetailPage({
 
           {/* 实例信息 / 付款信息（官方 msg-l / msg-r 双卡） */}
           <div className='grid gap-4 lg:grid-cols-2'>
-            <div className='rounded-[3px] border border-[#E6E7EB] px-4 pt-3 pb-4 dark:border-border'>
-              <h3 className='text-lg text-[#1E2736] dark:text-foreground'>
+            <Card className='gap-0 px-4 pt-3 pb-4'>
+              <h3 className='text-lg text-foreground'>
                 {t('appstore_text301', '实例信息')}
               </h3>
               <div className='mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm'>
@@ -594,17 +602,17 @@ export function CommonDetailPage({
                         case 'username':
                           return t('common_cloud_label14')
                         case 'os':
-                        return t('cloud_os')
-                      case 'assignedips':
-                        return t('common_cloud_label21')
-                      case 'bwlimit':
-                        return t('common_cloud_label24')
-                      case 'bwusage':
-                        return t('common_cloud_label25')
-                    default:
-                      return undefined
-                    }
-                  }}
+                          return t('cloud_os')
+                        case 'assignedips':
+                          return t('common_cloud_label21')
+                        case 'bwlimit':
+                          return t('common_cloud_label24')
+                        case 'bwusage':
+                          return t('common_cloud_label25')
+                        default:
+                          return undefined
+                      }
+                    }}
                   />
                 )}
                 {configoptions.length === 0 &&
@@ -612,10 +620,10 @@ export function CommonDetailPage({
                     <span className='text-muted-foreground'>--</span>
                   )}
               </div>
-            </div>
+            </Card>
 
-            <div className='rounded-[3px] border border-[#E6E7EB] px-4 pt-3 pb-4 dark:border-border'>
-              <h3 className='text-lg text-[#1E2736] dark:text-foreground'>
+            <Card className='gap-0 px-4 pt-3 pb-4'>
+              <h3 className='text-lg text-foreground'>
                 {t('cloud_pay_title', '付款信息')}
               </h3>
               <div className='mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm'>
@@ -660,7 +668,7 @@ export function CommonDetailPage({
                   </span>
                 </div>
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* 选项卡（官方 .tabs） */}
@@ -669,7 +677,7 @@ export function CommonDetailPage({
             onValueChange={setActiveTab}
             className='mt-14 gap-3'
           >
-            <TabsList className='h-auto flex-wrap'>
+            <TabsList>
               <TabsTrigger value='info'>
                 {t('common_cloud_text227', '基础信息')}
               </TabsTrigger>
@@ -688,7 +696,9 @@ export function CommonDetailPage({
                   {area.name}
                 </TabsTrigger>
               ))}
-              <TabsTrigger value='log'>{t('common_cloud_tab6', '日志')}</TabsTrigger>
+              <TabsTrigger value='log'>
+                {t('common_cloud_tab6', '日志')}
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value='info'>
@@ -720,10 +730,7 @@ export function CommonDetailPage({
                         </SelectTrigger>
                         <SelectContent>
                           {controlList.map((item) => (
-                            <SelectItem
-                              key={item.func}
-                              value={item.func ?? ''}
-                            >
+                            <SelectItem key={item.func} value={item.func ?? ''}>
                               {item.name}
                             </SelectItem>
                           ))}
@@ -791,11 +798,14 @@ export function CommonDetailPage({
           <DialogHeader>
             <DialogTitle>
               {t('common_cloud_text9', '确定执行')}{' '}
-              {controlList.find((c) => c.func === effectivePowerStatus)?.name ?? ''}？
+              {controlList.find((c) => c.func === effectivePowerStatus)?.name ??
+                ''}
+              ？
             </DialogTitle>
             <DialogDescription>
               {t('common_cloud_text9', '确定执行')}对实例「{host?.name}」执行
-              {controlList.find((c) => c.func === effectivePowerStatus)?.name ?? ''}
+              {controlList.find((c) => c.func === effectivePowerStatus)?.name ??
+                ''}
               操作？
             </DialogDescription>
           </DialogHeader>
@@ -820,7 +830,10 @@ export function CommonDetailPage({
             <DialogTitle>
               {t('common_cloud_title13', '重置密码')}
               <span className='ml-2 text-xs font-normal text-muted-foreground'>
-                {t('common_cloud_text23', '如您忘记密码，可直接输入新密码进行破解')}
+                {t(
+                  'common_cloud_text23',
+                  '如您忘记密码，可直接输入新密码进行破解'
+                )}
               </span>
             </DialogTitle>
           </DialogHeader>
@@ -926,15 +939,17 @@ function PasswordCopy({ value }: { value: string }) {
         className='text-muted-foreground hover:text-primary'
         onClick={() => setShow((prev) => !prev)}
       >
-        {show ? <EyeOff className='h-3.5 w-3.5' /> : <Eye className='h-3.5 w-3.5' />}
+        {show ? (
+          <EyeOff className='h-3.5 w-3.5' />
+        ) : (
+          <Eye className='h-3.5 w-3.5' />
+        )}
       </button>
       <button
         type='button'
         aria-label='复制密码'
         className='text-muted-foreground hover:text-primary'
-        onClick={() =>
-          copyText(value).then(() => toast.success('已复制'))
-        }
+        onClick={() => copyText(value).then(() => toast.success('已复制'))}
       >
         <Copy className='h-3.5 w-3.5' />
       </button>
@@ -959,7 +974,7 @@ function InfoTab({
             <span className='w-24 shrink-0 truncate text-sm text-muted-foreground'>
               {item.option_name}：
             </span>
-            <span className='min-w-0 flex-1 break-all text-sm text-foreground'>
+            <span className='min-w-0 flex-1 text-sm break-all text-foreground'>
               {item.option_type === 'cascade'
                 ? (item.cascade_path ?? '--')
                 : item.option_type === 'quantity' ||
@@ -981,7 +996,7 @@ function InfoTab({
               {field.field_name}：
             </span>
             <span className='flex min-w-0 flex-1 items-center gap-1.5'>
-              <span className='break-all text-sm text-foreground'>
+              <span className='text-sm break-all text-foreground'>
                 {field.field_type === 'password'
                   ? '********'
                   : String(field.value || '--')}
@@ -1025,7 +1040,6 @@ function PanelContentView({ html }: { html: string }) {
     return <PanelIframe html={html} />
   }
 
-
   // 富交互面板（带 script/button 或解析不出卡片）→ srcDoc iframe 保留脚本与按钮
   if (shouldUseIframe(html, content)) {
     return <PanelIframe html={html} />
@@ -1046,11 +1060,11 @@ function PanelContentView({ html }: { html: string }) {
       {content.cards.length > 0 && (
         <div className='grid gap-3 sm:grid-cols-2'>
           {content.cards.map((card, i) => (
-            <div key={i} className='rounded-lg border bg-card p-4'>
+            <div key={i} className='rounded-lg bg-muted/40 p-4'>
               <p className='text-xs font-medium text-muted-foreground'>
                 {card.label || '信息'}
               </p>
-              <p className='mt-1 break-all font-medium text-foreground'>
+              <p className='mt-1 font-medium break-all text-foreground'>
                 {card.value || '--'}
               </p>
             </div>
@@ -1107,11 +1121,11 @@ function CustomPanelView({
       {content.cards.length > 0 && (
         <div className='grid gap-3 sm:grid-cols-2'>
           {content.cards.map((card, i) => (
-            <div key={i} className='rounded-lg border bg-card p-4'>
+            <div key={i} className='rounded-lg bg-muted/40 p-4'>
               <p className='text-xs font-medium text-muted-foreground'>
                 {card.label || '信息'}
               </p>
-              <p className='mt-1 break-all font-medium text-foreground'>
+              <p className='mt-1 font-medium break-all text-foreground'>
                 {card.value || '--'}
               </p>
             </div>
@@ -1171,10 +1185,7 @@ function PanelIframe({ html }: { html: string }) {
   const syncHeight = useCallback(() => {
     const doc = ref.current?.contentDocument
     if (!doc?.body) return
-    const h = Math.max(
-      doc.body.scrollHeight,
-      doc.documentElement.scrollHeight
-    )
+    const h = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight)
     setHeight(Math.max(120, h + 8))
   }, [])
 
@@ -1228,7 +1239,15 @@ function ChartTab({
   // selects 整对象已在 key 中，索引读取只用于拼请求参数
   // eslint-disable-next-line @tanstack/query/exhaustive-deps
   const chartQuery = useQuery({
-    queryKey: ['common-chart', ns, hostId, range, chartDefs, selects, isFinanceCommon],
+    queryKey: [
+      'common-chart',
+      ns,
+      hostId,
+      range,
+      chartDefs,
+      selects,
+      isFinanceCommon,
+    ],
     queryFn: async () => {
       const seconds =
         range === '1' ? 24 * 3600 : range === '2' ? 3 * 86400 : 7 * 86400
@@ -1277,9 +1296,15 @@ function ChartTab({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='1'>{t('common_cloud_label15', '过去24H')}</SelectItem>
-            <SelectItem value='2'>{t('common_cloud_label16', '过去3天')}</SelectItem>
-            <SelectItem value='3'>{t('common_cloud_label17', '过去7天')}</SelectItem>
+            <SelectItem value='1'>
+              {t('common_cloud_label15', '过去24H')}
+            </SelectItem>
+            <SelectItem value='2'>
+              {t('common_cloud_label16', '过去3天')}
+            </SelectItem>
+            <SelectItem value='3'>
+              {t('common_cloud_label17', '过去7天')}
+            </SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -1340,7 +1365,7 @@ function ChartItem({
   const data = series ?? []
   const max = Math.max(1, ...data.map((p) => Number(p.value) || 0))
   return (
-    <div className='rounded-[3px] border border-[#E6E7EB] p-3 dark:border-border'>
+    <Card className='gap-0 p-3'>
       <p className='mb-2 text-sm font-medium text-foreground'>{title}</p>
       {data.length === 0 ? (
         <p className='py-8 text-center text-sm text-muted-foreground'>
@@ -1352,16 +1377,16 @@ function ChartItem({
             <div
               key={i}
               className='min-w-[2px] flex-1 rounded-t bg-primary/70'
-              style={{ height: `${Math.max(4, (Number(point.value) || 0) / max * 100)}%` }}
+              style={{
+                height: `${Math.max(4, ((Number(point.value) || 0) / max) * 100)}%`,
+              }}
               title={`${point.time ?? ''} ${point.value ?? ''}`}
             />
           ))}
         </div>
       )}
-      <p className='mt-1 text-xs text-muted-foreground'>
-        {labels.join(' / ')}
-      </p>
-    </div>
+      <p className='mt-1 text-xs text-muted-foreground'>{labels.join(' / ')}</p>
+    </Card>
   )
 }
 
@@ -1458,7 +1483,7 @@ function LogTab({
             上一页
           </Button>
           <span className='text-sm text-muted-foreground'>
-            {page}/{totalPages}
+            第 {page} 页，共 {totalPages} 页
           </span>
           <Button
             size='sm'

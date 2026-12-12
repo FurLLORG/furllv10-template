@@ -454,7 +454,8 @@ export async function uploadTicketFile(
   formData.append('file', file)
   const { data } = await api.post('/upload', formData, {
     onUploadProgress: (e) => {
-      if (e.total) onProgress?.(Math.min(100, Math.round((e.loaded / e.total) * 100)))
+      if (e.total)
+        onProgress?.(Math.min(100, Math.round((e.loaded / e.total) * 100)))
     },
   })
   return data
@@ -552,6 +553,19 @@ export interface FurllHomeBanner {
   button_text: string
 }
 
+/** 首屏视频（视频 Hero，插件 1.3.0+） */
+export interface FurllHomeHero {
+  id: number
+  label: string
+  title: string
+  subtitle: string
+  video: string
+  url: string
+  button_text: string
+  sub_url: string
+  sub_button_text: string
+}
+
 export interface FurllHomeRecommend {
   id: number
   product_id: number
@@ -576,6 +590,17 @@ export interface FurllHomeData {
   recommend_enabled: string
   recommends: FurllHomeRecommend[]
   partners: FurllHomePartner[]
+  /** 首页样式 1经典首屏 2视频Hero（插件 1.3.0+，缺省按视频Hero处理） */
+  home_style?: string
+  /** 首屏视频列表（插件 1.3.0+） */
+  hero_videos?: FurllHomeHero[]
+  /** 首屏与产品区文案（插件 1.2.0+，旧版本接口不返回） */
+  nav_logo?: string
+  hero_logo?: string
+  hero_title?: string
+  hero_subtitle?: string
+  products_title?: string
+  products_desc?: string
 }
 
 /** 官网首页配置（FurllHome 插件，需已安装；未安装时接口返回 status 404 或网络错误） */
@@ -859,6 +884,8 @@ export async function fetchProductDetail(
 export interface ProductConfigOptionData {
   product_name: string
   content: string
+  /** 模块路由名（如 mf_finance / remf_finance / idcsmart_common / reidcsmart_common） */
+  module?: string
 }
 
 /**
@@ -1063,7 +1090,11 @@ export interface RemfConfigSystemGroup {
 }
 
 export type RemfConfigSub =
-  | Array<RemfConfigRangeSub | RemfConfigAreaSub | { id: number; option_name: string; pricing?: string }>
+  | Array<
+      | RemfConfigRangeSub
+      | RemfConfigAreaSub
+      | { id: number; option_name: string; pricing?: string }
+    >
   | RemfConfigSystemGroup
 
 /** 通用商品配置项（order_page.option，option_type 与官方 remf_finance 模块一致） */
@@ -1143,7 +1174,13 @@ export interface RemfOrderPageData {
     password: {
       show: string
       modify?: number
-      rule: { len_num: string; upper: string; lower: string; num: string; special: string }
+      rule: {
+        len_num: string
+        upper: string
+        lower: string
+        num: string
+        special: string
+      }
       password: string
     }
     allow_qty: number
@@ -1162,7 +1199,9 @@ export async function fetchRemfFinanceOrderPage(
   id: number,
   module: RemfModule = 'mf_finance'
 ): Promise<RemfOrderPageData> {
-  const { data } = await api.get(`/product/${id}/${REMF_API_BASE[module]}/order_page`)
+  const { data } = await api.get(
+    `/product/${id}/${REMF_API_BASE[module]}/order_page`
+  )
   return data
 }
 
@@ -1180,7 +1219,172 @@ export async function fetchRemfCascader(
   params: { cid: number; sub_id: number | string },
   module: RemfModule = 'mf_finance'
 ): Promise<ApiResponse<Array<{ son?: RemfConfigSonItem[] }>>> {
-  const { data } = await api.get(`/product/${id}/${REMF_API_BASE[module]}/link`, { params })
+  const { data } = await api.get(
+    `/product/${id}/${REMF_API_BASE[module]}/link`,
+    { params }
+  )
+  return data
+}
+
+// ---------- 独立资源（idcsmart_common）配置页原生渲染 ----------
+
+/** idcsmart_common API 命名空间：server 自营 / reserver 代理 */
+export type CommonModuleNamespace = 'idcsmart_common' | 'reidcsmart_common'
+
+/** 配置项类型（官方 common_product.js 的字符串 option_type） */
+export type CommonOptionType =
+  | 'os'
+  | 'select'
+  | 'multi_select'
+  | 'yes_no'
+  | 'quantity'
+  | 'quantity_range'
+  | 'radio'
+  | 'area'
+  | 'cascade'
+
+/** 镜像版本（option_type=os 的 version 列表项） */
+export interface CommonOsVersion {
+  id: number
+  option_name: string
+}
+
+/** 配置子项 */
+export interface CommonConfigSub {
+  id: number
+  option_name: string
+  /** option_type=os 的系统分组名 */
+  os?: string
+  /** option_type=os 的版本列表 */
+  version?: CommonOsVersion[]
+  /** 数量类子项区间 */
+  qty_min?: number
+  qty_max?: number
+  /** option_type=area 的国家代码（图片 /upload/common/country/{country}.png） */
+  country?: string
+  [key: string]: unknown
+}
+
+/** 级联节点价格区间 */
+export interface CommonCascadePriceRange {
+  qty_min: number
+  qty_max: number
+}
+
+/** 级联树节点（option_type=cascade） */
+export interface CommonCascadeNode {
+  item_id: number
+  item_name: string
+  /** 1=叶子节点 */
+  is_leaf: number
+  /** fixed=固定价（数量固定 1），其余按 price 区间计价 */
+  fee_type?: string
+  price?: CommonCascadePriceRange[]
+  children?: CommonCascadeNode[]
+}
+
+/** 配置项 */
+export interface CommonConfigOption {
+  id: number
+  option_name: string
+  option_type: CommonOptionType | string
+  subs: CommonConfigSub[]
+  qty_min?: number
+  qty_max?: number
+  qty_change?: number
+  unit?: string
+  description?: string
+  is_show?: number
+  /** option_type=cascade 的级联树 */
+  tree?: CommonCascadeNode[]
+  /** option_type=cascade 的层级名 */
+  cascade_group?: Array<{ group_name?: string }>
+  /** option_type=quantity_range 的可选数量（运行时派生） */
+  rangeOption?: number[]
+}
+
+/** 高级规则条件/结果取值 */
+export interface CommonAdvancedRuleValue {
+  configoption_sub_id?: number | string
+  qty_min?: number | string | null
+  qty_max?: number | string | null
+}
+
+/** 高级规则项（role=condition 条件 / role=result 结果） */
+export interface CommonAdvancedRuleTerm {
+  role: 'condition' | 'result' | string
+  configoption_id: number
+  operator?: 'in' | 'not_in' | string
+  values?: CommonAdvancedRuleValue[]
+}
+
+/** 高级规则（官方 advanced_config_rules.js） */
+export interface CommonAdvancedRule {
+  enabled?: number | string | boolean
+  combine_mode?: 'all' | 'any' | 'and' | 'or' | string
+  terms?: CommonAdvancedRuleTerm[]
+}
+
+/** 周期项 */
+export interface CommonCycleItem {
+  id: number | string
+  name: string
+  amount?: string | number
+  cycle_amount?: string | number
+  is_default?: number
+}
+
+/** 商品基础信息（common_product） */
+export interface CommonProductBasic {
+  pay_type?:
+    | 'onetime'
+    | 'free'
+    | 'recurring_prepayment'
+    | 'recurring_postpaid'
+    | string
+  allow_qty?: number
+  order_page_description?: string
+  [key: string]: unknown
+}
+
+/** 商品配置页初始化数据（官方 GET /console/v1/{ns}/product/:id/configoption） */
+export interface CommonConfigOptionData {
+  common_product: CommonProductBasic
+  configoptions: CommonConfigOption[]
+  advanced_rules: CommonAdvancedRule[]
+  custom_cycles: CommonCycleItem[]
+  cycles: { onetime?: string }
+}
+
+/** 配置变更后重算周期（官方 POST /console/v1/{ns}/product/:id/configoption/calculate） */
+export interface CommonConfigCalculateData {
+  custom_cycles: CommonCycleItem[]
+  cycles: { onetime?: string }
+}
+
+/** 配置页初始化（官方 getCommonDetail） */
+export async function fetchCommonConfigOption(
+  id: number,
+  namespace: CommonModuleNamespace
+): Promise<ApiResponse<CommonConfigOptionData>> {
+  const { data } = await api.get(`/${namespace}/product/${id}/configoption`)
+  return data
+}
+
+/** 配置变更后重算周期（官方 calculate） */
+export async function fetchCommonConfigCalculate(
+  id: number,
+  namespace: CommonModuleNamespace,
+  params: {
+    id?: number
+    config_options?: Record<string, unknown>
+    qty?: number
+  }
+): Promise<ApiResponse<CommonConfigCalculateData>> {
+  const { data } = await api.post(
+    `/${namespace}/product/${id}/configoption/calculate`,
+    params
+  )
   return data
 }
 
@@ -1191,6 +1395,8 @@ export interface AddCartParams {
     cycle: string
     host?: string
     password?: string
+    /** idcsmart_common 级联配置项结果（官方 cascade_configoption） */
+    cascade_configoption?: Record<string, unknown>
   }
   qty: number
   customfield: Record<string, unknown>
@@ -1554,7 +1760,12 @@ export interface CloudDetailData {
     value?: string
     [key: string]: unknown
   }>
-  data_center?: { id?: number; iso?: string; country_name?: string; city?: string }
+  data_center?: {
+    id?: number
+    iso?: string
+    country_name?: string
+    city?: string
+  }
   /** DCIM 机型配置（官方 dcimDetail：model_config.cpu/memory/disk/gpu） */
   model_config?: {
     cpu?: string
@@ -1605,7 +1816,12 @@ export interface CloudDetailData {
     bill_type?: string
   }
   cloud_os_group?: Array<{ id: number; name?: string }>
-  cloud_os?: Array<{ id: number; group?: number; name?: string; version?: string }>
+  cloud_os?: Array<{
+    id: number
+    group?: number
+    name?: string
+    version?: string
+  }>
   system_button?: {
     upgrade?: { disabled?: boolean }
     upgrade_option?: { disabled?: boolean }
@@ -2030,7 +2246,12 @@ export async function fetchCloudNatWebList(
 export async function addCloudNatAcl(
   ns: CloudApiNamespace,
   id: number,
-  params: { name: string; int_port: number; ext_port?: number; protocol: number }
+  params: {
+    name: string
+    int_port: number
+    ext_port?: number
+    protocol: number
+  }
 ): Promise<ApiResponse> {
   const { data } = await api.post(`/${ns}/${id}/nat_acl`, {
     id,
@@ -2276,10 +2497,9 @@ export async function deleteCloudSnapshot(
   id: number,
   snapshotId: number
 ): Promise<ApiResponse> {
-  const { data } = await api.delete(
-    `/${ns}/${id}/snapshot/${snapshotId}`,
-    { data: { id } }
-  )
+  const { data } = await api.delete(`/${ns}/${id}/snapshot/${snapshotId}`, {
+    data: { id },
+  })
   return data
 }
 
@@ -2296,7 +2516,9 @@ export async function fetchCloudUpgradeProduct(
 export async function fetchCloudUpgradeConfig(
   ns: CloudApiNamespace,
   id: number
-): Promise<ApiResponse<{ host?: CloudUpgradeConfigItem[]; links?: RemfConfigLink[] }>> {
+): Promise<
+  ApiResponse<{ host?: CloudUpgradeConfigItem[]; links?: RemfConfigLink[] }>
+> {
   const { data } = await api.get(`/${ns}/${id}/upgrade_config`)
   return data
 }
@@ -2400,14 +2622,27 @@ export interface CommonDetailData {
   }>
   client_area?: Array<{ key?: string; name?: string; [key: string]: unknown }>
   client_button?: {
-    console?: Array<{ func?: string; name?: string; type?: string; [key: string]: unknown }>
-    control?: Array<{ func?: string; name?: string; type?: string; [key: string]: unknown }>
+    console?: Array<{
+      func?: string
+      name?: string
+      type?: string
+      [key: string]: unknown
+    }>
+    control?: Array<{
+      func?: string
+      name?: string
+      type?: string
+      [key: string]: unknown
+    }>
     [key: string]: unknown
   }
   os?: Array<{
     id: number
     option_name?: string
-    subs?: Array<{ os?: string; version?: Array<{ id: number; option_name?: string }> }>
+    subs?: Array<{
+      os?: string
+      version?: Array<{ id: number; option_name?: string }>
+    }>
     [key: string]: unknown
   }>
   [key: string]: unknown
@@ -2441,28 +2676,29 @@ export async function fetchFinanceCommonDetail(
     host: hostData,
     configoptions: (
       (raw.config_options as Array<Record<string, unknown>>) ?? []
-    ).map(
-      (item): NonNullable<CommonDetailData['configoptions']>[number] => ({
-        id: Number(item.id ?? 0),
-        option_name: (item.option_name as string) ?? (item.name as string) ?? '',
-        option_type: (item.option_type as string) ?? undefined,
-        ...(item.subs
-          ? { subs: item.subs as NonNullable<CommonDetailData['configoptions']>[number]['subs'] }
-          : item.sub_name
-            ? { subs: [{ option_name: (item.sub_name as string) ?? '' }] }
-            : {}),
-      })
-    ),
+    ).map((item): NonNullable<CommonDetailData['configoptions']>[number] => ({
+      id: Number(item.id ?? 0),
+      option_name: (item.option_name as string) ?? (item.name as string) ?? '',
+      option_type: (item.option_type as string) ?? undefined,
+      ...(item.subs
+        ? {
+            subs: item.subs as NonNullable<
+              CommonDetailData['configoptions']
+            >[number]['subs'],
+          }
+        : item.sub_name
+          ? { subs: [{ option_name: (item.sub_name as string) ?? '' }] }
+          : {}),
+    })),
     self_defined_field:
       (raw.self_defined_field as CommonDetailData['self_defined_field']) ?? [],
     chart: (raw.module_chart as CommonDetailData['chart']) ?? [],
     client_area:
       (raw.module_client_area as CommonDetailData['client_area']) ?? [],
-    client_button:
-      (raw.module_button as CommonDetailData['client_button']) ?? {
-        console: [],
-        control: [],
-      },
+    client_button: (raw.module_button as CommonDetailData['client_button']) ?? {
+      console: [],
+      control: [],
+    },
     os: (raw.os as CommonDetailData['os']) ?? [],
   }
   return { ...data, data: normalized }
@@ -2676,7 +2912,9 @@ export async function updateOperationPassword(params: {
 }
 
 /** 验证原手机（官方 PUT /console/v1/account/phone/old） */
-export async function verifyOldPhone(params: { code: string }): Promise<ApiResponse> {
+export async function verifyOldPhone(params: {
+  code: string
+}): Promise<ApiResponse> {
   const { data } = await api.put('/account/phone/old', params)
   return data
 }
@@ -2692,7 +2930,9 @@ export async function updatePhone(params: {
 }
 
 /** 验证原邮箱（官方 PUT /console/v1/account/email/old） */
-export async function verifyOldEmail(params: { code: string }): Promise<ApiResponse> {
+export async function verifyOldEmail(params: {
+  code: string
+}): Promise<ApiResponse> {
   const { data } = await api.put('/account/email/old', params)
   return data
 }
@@ -2741,7 +2981,10 @@ export async function createLoginCertification(params: {
   phone_code?: string
   security_verify_token?: string
 }): Promise<ApiResponse<{ certify_id: string; certify_url: string }>> {
-  const { data } = await api.post('/login/exception/certification/create', params)
+  const { data } = await api.post(
+    '/login/exception/certification/create',
+    params
+  )
   return data
 }
 
@@ -2771,9 +3014,7 @@ export interface WxQrCodeData {
 }
 
 /** 生成微信登录二维码（官方 GET /console/v1/mp_weixin_notice/qrcode） */
-export async function fetchWxQrCode(): Promise<
-  ApiResponse<WxQrCodeData>
-> {
+export async function fetchWxQrCode(): Promise<ApiResponse<WxQrCodeData>> {
   const { data } = await api.get('/mp_weixin_notice/qrcode')
   return data
 }
@@ -2800,7 +3041,10 @@ export async function selectWxClientLogin(params: {
   token?: string
   client_id?: string | number
 }): Promise<ApiResponse<{ jwt: string }>> {
-  const { data } = await api.post('/mp_weixin_notice/qrcode/select_client_login', params)
+  const { data } = await api.post(
+    '/mp_weixin_notice/qrcode/select_client_login',
+    params
+  )
   return data
 }
 
@@ -3142,7 +3386,9 @@ export interface AuthNode {
 }
 
 /** 权限列表（官方 GET /console/v1/auth，树形结构） */
-export async function fetchAuthList(): Promise<ApiResponse<{ list: AuthNode[] }>> {
+export async function fetchAuthList(): Promise<
+  ApiResponse<{ list: AuthNode[] }>
+> {
   const { data } = await api.get('/auth')
   return data
 }
@@ -3222,7 +3468,11 @@ export async function fetchClientMails(params?: {
   type?: string
   read?: number | string
 }): Promise<
-  ApiResponse<{ list: ClientMailItem[]; count: number; type?: ClientMailTypeItem[] }>
+  ApiResponse<{
+    list: ClientMailItem[]
+    count: number
+    type?: ClientMailTypeItem[]
+  }>
 > {
   const { data } = await api.get('/client_care/mail/list', { params })
   return data
@@ -3294,9 +3544,9 @@ export interface CreateApiKeyResult {
 }
 
 /** 创建API密钥（官方 POST /console/v1/api，name 必填且 ≤10字符） */
-export async function createApiKey(
-  params: { name: string }
-): Promise<ApiResponse<CreateApiKeyResult>> {
+export async function createApiKey(params: {
+  name: string
+}): Promise<ApiResponse<CreateApiKeyResult>> {
   const { data } = await api.post('/api', params)
   return data
 }
@@ -3566,9 +3816,7 @@ export async function unlinkSecurityGroupHost(
   groupId: number,
   hostId: number
 ): Promise<ApiResponse> {
-  const { data } = await api.delete(
-    `/security_group/${groupId}/host/${hostId}`
-  )
+  const { data } = await api.delete(`/security_group/${groupId}/host/${hostId}`)
   return data
 }
 

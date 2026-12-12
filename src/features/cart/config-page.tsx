@@ -29,9 +29,9 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAuthStore } from '@/stores/auth-store'
 import { getErrorMessage } from '@/lib/api'
 import { stripPreviewPrefix } from '@/lib/preview'
-import { useAuthStore } from '@/stores/auth-store'
 import { PreviewIcon } from '@/lib/preview-icon'
 import { remfHasLinkRoute, type RemfModule } from '@/lib/remf-module'
 import { cn } from '@/lib/utils'
@@ -685,7 +685,12 @@ export function MfFinanceConfigPage({
     }
 
     // 联动限制
-    const applied = applyInitLimits(prepared, prepared, initForm, data.links ?? [])
+    const applied = applyInitLimits(
+      prepared,
+      prepared,
+      initForm,
+      data.links ?? []
+    )
     setOptions(applied.options)
     setForm(applied.form)
     setCurSystem(initSystem)
@@ -893,7 +898,14 @@ export function MfFinanceConfigPage({
     }
     const params = buildCartParams()
     if (!params) return
-    sessionStorage.setItem('product_information', JSON.stringify(params))
+    const storedParams = {
+      ...params,
+      config_options: {
+        ...params.config_options,
+        password: undefined,
+      },
+    }
+    sessionStorage.setItem('product_information', JSON.stringify(storedParams))
     window.location.href = `/cart/settlement.htm?id=${id}`
   }
 
@@ -939,7 +951,7 @@ export function MfFinanceConfigPage({
     <div className='space-y-4'>
       {loading && (
         <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
-          <div className='overflow-hidden rounded-lg border bg-card shadow-sm'>
+          <Card className='gap-0 overflow-hidden py-0'>
             <div className='border-b bg-muted/40 px-5 py-4 sm:px-6'>
               <Skeleton className='h-5 w-2/5' />
             </div>
@@ -954,7 +966,7 @@ export function MfFinanceConfigPage({
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
           <Skeleton className='hidden h-80 lg:block' />
         </div>
       )}
@@ -973,7 +985,7 @@ export function MfFinanceConfigPage({
       {!loading && !orderQuery.error && initialized && (
         <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]'>
           {/* 左侧：配置区 */}
-          <div className='min-w-0 overflow-hidden rounded-lg border bg-card shadow-sm'>
+          <Card className='min-w-0 gap-0 overflow-hidden py-0'>
             <div className='divide-y divide-border/70'>
               {/* 同分组产品（推荐套餐 → 同分组全部产品，点击切换） */}
               {sameGroupProducts.length > 1 && (
@@ -1249,8 +1261,8 @@ export function MfFinanceConfigPage({
                 </div>
               </Section>
             </div>
-          </div>
-          <div className='w-full shrink-0 overflow-hidden rounded-lg border bg-card shadow-sm lg:sticky lg:top-24 lg:w-80'>
+          </Card>
+          <Card className='w-full shrink-0 gap-0 overflow-hidden py-0 lg:sticky lg:top-24 lg:w-80'>
             <div className='border-b bg-muted/40 px-4 py-3'>
               <h3 className='text-sm font-bold text-foreground'>配置概要</h3>
             </div>
@@ -1444,7 +1456,7 @@ export function MfFinanceConfigPage({
                 )}
               </div>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, UserPlus } from 'lucide-react'
 import {
   fetchRegistCustomField,
   register,
@@ -8,19 +7,14 @@ import {
   type ClientCustomFieldItem,
   type CountryItem,
 } from '@/api'
-import { ApiError } from '@/lib/api'
-import { useClientLang } from '@/hooks/use-client-lang'
+import { Loader2, UserPlus } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
 import { installedAddons } from '@/lib/addons'
+import { ApiError } from '@/lib/api'
+import { useClientLang } from '@/hooks/use-client-lang'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { PasswordInput } from '@/components/password-input'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  CountdownButton,
-  type CountdownButtonHandle,
-} from '@/components/countdown-button'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -28,16 +22,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { PhoneCodeInput } from '../../components/phone-code-input'
-import { CaptchaDialog } from '../../components/captcha-dialog'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  CountdownButton,
+  type CountdownButtonHandle,
+} from '@/components/countdown-button'
+import { PasswordInput } from '@/components/password-input'
 import {
   asBool,
   afterLogin,
   checkStrongPassword,
   type AuthCommonConfig,
 } from '../../auth-common'
+import { CaptchaDialog } from '../../components/captcha-dialog'
+import { EmailPhoneSwitch } from '../../components/email-phone-switch'
+import { PhoneCodeInput } from '../../components/phone-code-input'
 
-const EMAIL_RE = /^\w+((-\w+)|(\.\w+))*@[A-Za-z0-9]+((\.|-)[A-Za-z0-9]+)*\.[A-Za-z0-9]+$/
+const EMAIL_RE =
+  /^\w+((-\w+)|(\.\w+))*@[A-Za-z0-9]+((\.|-)[A-Za-z0-9]+)*\.[A-Za-z0-9]+$/
 const CODE_RE = /^\d+$/
 
 function fieldOptions(item: ClientCustomFieldItem): string[] {
@@ -63,7 +65,9 @@ export function SignUpForm({ common, countryList }: SignUpFormProps) {
   })
   // URL 携带销售编号直接勾选并填充
   const initialSale = (() => {
-    const saleNo = new URLSearchParams(window.location.search).get('sale_number')
+    const saleNo = new URLSearchParams(window.location.search).get(
+      'sale_number'
+    )
     return saleNo
       ? { checked1: true, saleNumber: saleNo }
       : { checked1: false, saleNumber: '' }
@@ -100,8 +104,8 @@ export function SignUpForm({ common, countryList }: SignUpFormProps) {
   const commonRef = useRef(common)
   commonRef.current = common
 
-  const hasCustomFieldPlugin = installedAddons().some((n) =>
-    n.toLowerCase() === 'clientcustomfield'
+  const hasCustomFieldPlugin = installedAddons().some(
+    (n) => n.toLowerCase() === 'clientcustomfield'
   )
   const hasSalePlugin = installedAddons().some(
     (n) => n.toLowerCase() === 'idcsmartsale'
@@ -352,7 +356,9 @@ export function SignUpForm({ common, countryList }: SignUpFormProps) {
         customFieldList.forEach((item) => {
           if (item.type === 'dropdown_text') {
             addon[String(item.id)] =
-              (item.select_select ?? '') + '|' + (ruleForm[String(item.id)] ?? '')
+              (item.select_select ?? '') +
+              '|' +
+              (ruleForm[String(item.id)] ?? '')
           }
         })
         params.customfield!.addon_client_custom_field = addon
@@ -375,9 +381,7 @@ export function SignUpForm({ common, countryList }: SignUpFormProps) {
   const registerOpen = emailTabShow || phoneTabShow
 
   if (!registerOpen) {
-    return (
-      <p className='text-sm text-muted-foreground'>注册功能暂未开启</p>
-    )
+    return <p className='text-sm text-muted-foreground'>注册功能暂未开启</p>
   }
 
   return (
@@ -385,26 +389,15 @@ export function SignUpForm({ common, countryList }: SignUpFormProps) {
       <div className='grid gap-3'>
         {/* 注册方式切换 */}
         {(emailTabShow || phoneTabShow) && (
-          <div className='flex border-b text-sm'>
-            {emailTabShow && (
-              <button
-                type='button'
-                className={`border-b-2 px-4 py-2 ${isEmailOrPhone ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground'}`}
-                onClick={() => changeType(true)}
-              >
-                {t('login_email', '邮箱')}
-              </button>
-            )}
-            {phoneTabShow && (
-              <button
-                type='button'
-                className={`border-b-2 px-4 py-2 ${!isEmailOrPhone ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground'}`}
-                onClick={() => changeType(false)}
-              >
-                {t('login_phone', '手机号')}
-              </button>
-            )}
-          </div>
+          <EmailPhoneSwitch
+            isEmail={isEmailOrPhone}
+            emailLabel={t('login_email', '邮箱')}
+            phoneLabel={t('login_phone', '手机号')}
+            showEmail={emailTabShow}
+            showPhone={phoneTabShow}
+            onChange={changeType}
+            label='注册方式'
+          />
         )}
 
         {isEmailOrPhone ? (
@@ -463,16 +456,42 @@ export function SignUpForm({ common, countryList }: SignUpFormProps) {
           />
           {showStrongPasswordRule && passwordFocused && password && (
             <div className='absolute inset-x-0 top-full z-10 mt-1 rounded-md border bg-background p-3 text-sm shadow-md'>
-              <p className='mb-1 font-medium'>{t('password_rule_title', '密码需满足以下要求：')}</p>
+              <p className='mb-1 font-medium'>
+                {t('password_rule_title', '密码需满足以下要求：')}
+              </p>
               <ul className='space-y-1 text-xs'>
-                <li className={passwordStatus.length ? 'text-emerald-600' : 'text-muted-foreground'}>
-                  {passwordStatus.length ? '✓' : '○'} {t('password_rule_length', '至少 8 个字符')}
+                <li
+                  className={
+                    passwordStatus.length
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-muted-foreground'
+                  }
+                >
+                  {passwordStatus.length ? '✓' : '○'}{' '}
+                  {t('password_rule_length', '至少 8 个字符')}
                 </li>
-                <li className={passwordStatus.composition ? 'text-emerald-600' : 'text-muted-foreground'}>
-                  {passwordStatus.composition ? '✓' : '○'} {t('password_rule_composition', '需同时包含数字、字母以及特殊符号')}
+                <li
+                  className={
+                    passwordStatus.composition
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-muted-foreground'
+                  }
+                >
+                  {passwordStatus.composition ? '✓' : '○'}{' '}
+                  {t(
+                    'password_rule_composition',
+                    '需同时包含数字、字母以及特殊符号'
+                  )}
                 </li>
-                <li className={passwordStatus.sequence ? 'text-emerald-600' : 'text-muted-foreground'}>
-                  {passwordStatus.sequence ? '✓' : '○'} {t('password_rule_sequence', '不使用连续或重复字符')}
+                <li
+                  className={
+                    passwordStatus.sequence
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-muted-foreground'
+                  }
+                >
+                  {passwordStatus.sequence ? '✓' : '○'}{' '}
+                  {t('password_rule_sequence', '不使用连续或重复字符')}
                 </li>
               </ul>
             </div>
@@ -494,7 +513,9 @@ export function SignUpForm({ common, countryList }: SignUpFormProps) {
             <div key={item.id} className='grid gap-1.5'>
               <label className='text-sm font-medium'>
                 {item.name}
-                {item.required === 1 && <span className='text-destructive'> *</span>}
+                {item.required === 1 && (
+                  <span className='text-destructive'> *</span>
+                )}
               </label>
               {item.type === 'dropdown' && (
                 <Select
@@ -558,7 +579,10 @@ export function SignUpForm({ common, countryList }: SignUpFormProps) {
                     className='rounded-none border-0 shadow-none focus-visible:ring-0'
                     value={value}
                     onChange={(e) =>
-                      setRuleForm((prev) => ({ ...prev, [key]: e.target.value }))
+                      setRuleForm((prev) => ({
+                        ...prev,
+                        [key]: e.target.value,
+                      }))
                     }
                     placeholder={item.description || item.name}
                   />
@@ -609,7 +633,10 @@ export function SignUpForm({ common, countryList }: SignUpFormProps) {
                   </SelectTrigger>
                   <SelectContent>
                     {salesList.map((s) => (
-                      <SelectItem key={s.sale_number} value={String(s.sale_number)}>
+                      <SelectItem
+                        key={s.sale_number}
+                        value={String(s.sale_number)}
+                      >
                         {s.name}
                       </SelectItem>
                     ))}

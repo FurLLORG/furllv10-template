@@ -10,7 +10,7 @@ echo "└───────────────────────�
 
 # 1. 依赖安装（首次运行或 node_modules 缺失时自动安装）
 echo ""
-echo "→ [1/6] 检查依赖 ..."
+echo "→ [1/7] 检查依赖 ..."
 if [ ! -d node_modules ]; then
     echo "      未检测到 node_modules，执行 pnpm install ..."
     pnpm install
@@ -20,7 +20,7 @@ fi
 
 # 2. 站点配置
 echo ""
-echo "→ [2/6] 站点配置 ..."
+echo "→ [2/7] 站点配置 ..."
 echo "      各项可直接回车使用默认值；生产部署无需填写开发代理。"
 
 read -r -p "      VITE_API_PROXY_TARGET（开发代理，本地调试用，可留空）: " api_proxy_target
@@ -35,20 +35,26 @@ DEFAULT_APP_KEYWORDS="云服务器, VPS, 服务器, 服务器租用, 独立服�
 app_description="${app_description:-$DEFAULT_APP_DESCRIPTION}"
 app_keywords="${app_keywords:-$DEFAULT_APP_KEYWORDS}"
 
-# 3. 弹出提示位置
+# 3. 弹出提示位置（固定中上，不再询问）
 echo ""
-echo "→ [3/6] 弹出提示位置 ..."
-echo "      1) 右下（默认）  2) 右上  3) 顶部居中  4) 页面中间"
-while true; do
-    read -r -p "      请选择 [1-4，默认 1]: " toast_position_choice
-    case "${toast_position_choice:-1}" in
-        1) toast_position="bottom-right"; break ;;
-        2) toast_position="top-right"; break ;;
-        3) toast_position="top-center"; break ;;
-        4) toast_position="center"; break ;;
-        *) echo "      请输入 1、2、3 或 4。" ;;
-    esac
-done
+echo "→ [3/7] 弹出提示位置 ..."
+toast_position="top-center"
+echo "      ✓ 已固定为顶部居中（top-center）"
+
+# 4. 版权与备案信息（写死在 index.html 静态块，留空则整项不显示）
+echo ""
+echo "→ [4/7] 版权与备案信息（全部可留空，留空的项不会出现在页面里） ..."
+read -r -p "      版权信息（可留空）: " filing_copyright
+read -r -p "      IDC/ISP证号（可留空）: " filing_telecom
+read -r -p "      IDC/ISP证号链接（回车使用 https://tsm.miit.gov.cn/）: " filing_telecom_link
+read -r -p "      网站备案号（可留空）: " filing_icp
+read -r -p "      网站备案号链接（回车使用 https://beian.miit.gov.cn/）: " filing_icp_link
+read -r -p "      公安备案号（可留空）: " filing_police
+read -r -p "      公安备案号链接（回车使用 https://beian.mps.gov.cn/）: " filing_police_link
+
+filing_telecom_link="${filing_telecom_link:-https://tsm.miit.gov.cn/}"
+filing_icp_link="${filing_icp_link:-https://beian.miit.gov.cn/}"
+filing_police_link="${filing_police_link:-https://beian.mps.gov.cn/}"
 
 # 统一写入构建环境，避免 toast 配置覆盖站点配置。
 escape_env_value() {
@@ -69,12 +75,19 @@ escape_env_value() {
     printf 'VITE_TOAST_POSITION="%s"\n' "$toast_position"
     printf 'VITE_FORCE_OFFICIAL_CONSOLE="1"\n'
     printf 'VITE_FORCE_OFFICIAL_GOODS="1"\n'
+    printf 'VITE_FILING_COPYRIGHT="%s"\n' "$(escape_env_value "$filing_copyright")"
+    printf 'VITE_FILING_TELECOM="%s"\n' "$(escape_env_value "$filing_telecom")"
+    printf 'VITE_FILING_TELECOM_LINK="%s"\n' "$(escape_env_value "$filing_telecom_link")"
+    printf 'VITE_FILING_ICP="%s"\n' "$(escape_env_value "$filing_icp")"
+    printf 'VITE_FILING_ICP_LINK="%s"\n' "$(escape_env_value "$filing_icp_link")"
+    printf 'VITE_FILING_POLICE="%s"\n' "$(escape_env_value "$filing_police")"
+    printf 'VITE_FILING_POLICE_LINK="%s"\n' "$(escape_env_value "$filing_police_link")"
 } > .env
 echo "      ✓ 已生成 .env"
 
-# 4. 构建（tsc 类型检查失败时回退 vite build，产物一致）
+# 5. 构建（tsc 类型检查失败时回退 vite build，产物一致）
 echo ""
-echo "→ [4/6] 构建 React 产物 ..."
+echo "→ [5/7] 构建 React 产物 ..."
 if pnpm build >/dev/null 2>&1; then
     echo "      ✓ pnpm build 完成"
 else
@@ -83,14 +96,14 @@ else
     echo "      ✓ vite build 完成"
 fi
 
-# 5. 分发
+# 6. 分发
 echo ""
-echo "→ [5/6] 分发模板到 public/ ..."
+echo "→ [6/7] 分发模板到 public/ ..."
 node deploy.mjs
 
-# 6. 清理构建中间产物
+# 7. 清理构建中间产物
 echo ""
-echo "→ [6/6] 清理 dist/（构建中间产物，无需上传） ..."
+echo "→ [7/7] 清理 dist/（构建中间产物，无需上传） ..."
 rm -rf dist
 echo "      ✓ 已删除 dist/"
 

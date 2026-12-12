@@ -1,7 +1,7 @@
+import type { CreateApiKeyResult } from '@/api'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useClientLang } from '@/hooks/use-client-lang'
-import { formatTimeFull } from '@/features/client/finance/shared'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -14,12 +14,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import type { CreateApiKeyResult } from '@/api'
+import { formatTimeFull } from '@/features/client/finance/shared'
 
 function ErrorAlert({ text }: { text: string }) {
   if (!text) return null
   return (
-    <div className='rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/40'>
+    <div className='rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400'>
       {text}
     </div>
   )
@@ -210,7 +210,11 @@ export function CreateApiSuccessDialog({
     { label: 'ID', value: `${data.id}` },
     { label: t('security_api_adrress', 'API接口地址'), value: data.api_url },
     { label: 'Token', value: data.token, copyable: true },
-    { label: t('security_label9', '私钥'), value: data.private_key, copyable: true },
+    {
+      label: t('security_label9', '私钥'),
+      value: data.private_key,
+      copyable: true,
+    },
     {
       label: t('security_label4', '创建时间'),
       value: formatTimeFull(data.create_time),
@@ -233,11 +237,11 @@ export function CreateApiSuccessDialog({
           {items.map((item) => (
             <div
               key={item.label}
-              className='flex min-w-0 max-w-full items-center gap-2 text-sm text-muted-foreground'
+              className='flex max-w-full min-w-0 items-center gap-2 text-sm text-muted-foreground'
             >
               <span className='w-24 shrink-0'>{item.label}:</span>
               {/* 超长值：右侧渐变淡出，避免溢出弹窗 */}
-              <div className='relative min-w-0 max-w-full flex-1 self-stretch overflow-hidden'>
+              <div className='relative max-w-full min-w-0 flex-1 self-stretch overflow-hidden'>
                 <span className='block truncate' title={item.value}>
                   {item.value}
                 </span>
@@ -266,7 +270,10 @@ export function CreateApiSuccessDialog({
         <span>
           {t('security_tips', '为了保证数据安全，')}
           <span className='text-yellow-600'>
-            {t('security_tips2', '以上信息仅在创建时候显示一次，请务必妥善保存。')}
+            {t(
+              'security_tips2',
+              '以上信息仅在创建时候显示一次，请务必妥善保存。'
+            )}
           </span>
         </span>
       </label>
@@ -315,7 +322,10 @@ export function WhiteListDialog({
       }
     >
       <div className='rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300'>
-        {t('security_tips3', 'IP白名单功能可以指定IP地址进行API调用，以保证密钥安全')}
+        {t(
+          'security_tips3',
+          'IP白名单功能可以指定IP地址进行API调用，以保证密钥安全'
+        )}
       </div>
       <div className='flex items-center justify-between'>
         <Label>{t('security_label5', '开启状态')}</Label>
