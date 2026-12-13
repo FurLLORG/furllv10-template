@@ -36,7 +36,7 @@ public/plugins/addon/furll_home/
 
 ## demo
 
-**`The demo is coming soon`**
+**https://demo.furdev.cn 账号demo@furdev.cn密码demo1145**
 
 ### 
 
