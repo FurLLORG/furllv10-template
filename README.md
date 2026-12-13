@@ -20,6 +20,8 @@ FurLLV10，魔方业务系统V10的React前台模板，包含官网与会员中�
 
 - [ ] 多语言支持
 
+- [ ] 首页加载信息优化
+
 ## 前置插件
 
 必须安装 [`furllv10-home-plugin`](https://github.com/FurLLORG/furllv10-home-plugin)：
